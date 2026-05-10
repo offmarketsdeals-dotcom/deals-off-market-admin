@@ -1,0 +1,175 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { createQueryFetcher, createMutationFn } from './useApiCall';
+
+// Query keys for consistent caching
+export const adminQueryKeys = {
+  users: (page, limit) => ['admin', 'users', page, limit],
+  properties: (page, limit) => ['admin', 'properties', page, limit],
+  property: (propertyId) => ['admin', 'property', propertyId],
+  userChats: (userId, page, limit) => ['admin', 'userChats', userId, page, limit],
+  chatMessages: (chatId, page, limit) => ['admin', 'chatMessages', chatId, page, limit],
+  chatBetweenUsers: (userA, userB) => ['admin', 'chatBetweenUsers', userA, userB],
+};
+
+// Admin Users Hooks
+export const useAdminUsers = (page = 1, limit = 10) => {
+  return useQuery({
+    queryKey: adminQueryKeys.users(page, limit),
+    queryFn: createQueryFetcher(`/admin/users?page=${page}&limit=${limit}`),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
+  });
+};
+
+// Admin Properties Hooks
+export const useAdminProperties = (page = 1, limit = 10) => {
+  return useQuery({
+    queryKey: adminQueryKeys.properties(page, limit),
+    queryFn: createQueryFetcher(`/admin/properties?page=${page}&limit=${limit}`),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
+  });
+};
+
+// Admin Single Property Hook
+export const useAdminProperty = (propertyId) => {
+  return useQuery({
+    queryKey: adminQueryKeys.property(propertyId),
+    queryFn: createQueryFetcher(`/property/get/${propertyId}`),
+    enabled: !!propertyId, // Only run query if propertyId exists
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
+  });
+};
+
+// Admin User Chats Hooks
+export const useAdminUserChats = (userId, page = 1, limit = 20) => {
+  return useQuery({
+    queryKey: adminQueryKeys.userChats(userId, page, limit),
+    queryFn: createQueryFetcher(`/admin/chats/user/${userId}?page=${page}&limit=${limit}`),
+    enabled: !!userId, // Only run query if userId exists
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    retry: 1,
+  });
+};
+
+// Admin Chat Messages Hooks
+export const useAdminChatMessages = (chatId, page = 1, limit = 50) => {
+  return useQuery({
+    queryKey: adminQueryKeys.chatMessages(chatId, page, limit),
+    queryFn: createQueryFetcher(`/admin/chats/${chatId}/messages?page=${page}&limit=${limit}`),
+    enabled: !!chatId, // Only run query if chatId exists
+    staleTime: 1 * 60 * 1000, // 1 minute for messages
+    retry: 1,
+  });
+};
+
+// Admin Chat Between Users Hooks
+export const useAdminChatBetweenUsers = (userA, userB) => {
+  return useQuery({
+    queryKey: adminQueryKeys.chatBetweenUsers(userA, userB),
+    queryFn: createQueryFetcher(`/admin/chats/between?userA=${userA}&userB=${userB}`),
+    enabled: !!userA && !!userB, // Only run query if both users exist
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    retry: 1,
+  });
+};
+
+// Mutations for admin actions
+export const useMarkPropertyAsSold = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: (propertyId) => 
+      createMutationFn(`/property/mark-sold/${propertyId}`, 'PUT')({}),
+    onSuccess: () => {
+      // Invalidate and refetch properties queries
+      queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'userProperties'] });
+    },
+  });
+};
+
+export const useUpdateAllPropertiesToActive = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: createMutationFn('/property/update-all-to-active', 'PATCH'),
+    onSuccess: () => {
+      // Invalidate and refetch all properties queries
+      queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'userProperties'] });
+    },
+  });
+};
+
+// Authentication hooks
+export const useAdminAuth = () => {
+  return useQuery({
+    queryKey: ['admin', 'auth'],
+    queryFn: createQueryFetcher('/auth'),
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    retry: false, // Don't retry auth failures
+  });
+};
+
+export const useAdminLogin = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: (credentials) => 
+      createMutationFn('/auth/login', 'POST')(credentials).then((data) => {
+        if (data.data?.token) {
+          localStorage.setItem('token', data.data.token);
+        }
+        return data;
+      }),
+    onSuccess: () => {
+      // Invalidate auth query to refetch user data
+      queryClient.invalidateQueries({ queryKey: ['admin', 'auth'] });
+    },
+  });
+};
+
+export const useAdminGoogleLogin = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (googleIdToken) => 
+      createMutationFn('/auth/google', 'POST')({ token: googleIdToken }).then((data) => {
+        if (data.data?.token) {
+          localStorage.setItem('token', data.data.token);
+        }
+        return data;
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'auth'] });
+    },
+  });
+};
+
+export const useAdminLogout = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: () => {
+      localStorage.removeItem('token');
+      return Promise.resolve();
+    },
+    onSuccess: () => {
+      // Clear all queries and reset to login state
+      queryClient.clear();
+    },
+  });
+};
+
+// Admin User Buy Box Hook
+export const useAdminUserBuybox = (userId) => {
+  return useQuery({
+    queryKey: ['admin', 'userBuybox', userId],
+    queryFn: createQueryFetcher(`/admin/buybox/${userId}`),
+    enabled: !!userId, // Only run query if userId exists
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
+  });
+};

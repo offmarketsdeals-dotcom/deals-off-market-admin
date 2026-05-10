@@ -1,0 +1,183 @@
+.social-media-form {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.form-header {
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.form-header h3 {
+  color: #000;
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+}
+
+.form-header p {
+  color: #6C6C6C;
+  margin: 0;
+  font-size: 0.875rem;
+  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+}
+
+.social-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #000;
+  font-weight: 500;
+  font-size: 0.875rem;
+  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+}
+
+.social-icon {
+  font-size: 1.25rem;
+}
+
+.social-input {
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+}
+
+.social-input:focus {
+  outline: none;
+  border-color: #C49A00;
+  box-shadow: 0 0 0 3px rgba(196, 154, 0, 0.1);
+}
+
+.save-button {
+  background: #C49A00;
+  color: white;
+  border: none;
+  padding: 0.875rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+}
+
+.save-button:hover:not(:disabled) {
+  background: #2F4050;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.message {
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+.message.success {
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  color: #16a34a;
+}
+
+.message.error {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+.current-links {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 1.5rem;
+}
+
+.current-links h4 {
+  color: #000;
+  margin: 0 0 1rem 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+}
+
+.links-display {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.current-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  font-size: 0.875rem;
+}
+
+.current-link.facebook {
+  background: #1877f2;
+  color: white;
+}
+
+.current-link.facebook:hover {
+  background: #166fe5;
+  transform: translateY(-1px);
+}
+
+.current-link.instagram {
+  background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  color: white;
+}
+
+.current-link.instagram:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.no-link {
+  color: #9ca3af;
+  font-style: italic;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  .social-media-form {
+    padding: 1.5rem;
+    margin: 1rem;
+  }
+  
+  .form-header h3 {
+    font-size: 1.25rem;
+  }
+}

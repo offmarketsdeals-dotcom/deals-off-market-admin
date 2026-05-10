@@ -1,0 +1,51 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
+import AdminLayout from './components/Layout/AdminLayout'
+import Dashboard from './pages/Dashboard'
+import AdminUsers from './pages/AdminUsers'
+import AdminProperties from './pages/AdminProperties'
+import AdminChats from './pages/AdminChats'
+import Login from './pages/Login'
+import './App.css'
+
+function App() {
+  const { isAuthenticated, loading } = useAuth()
+
+  if (loading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh',
+        background: '#f5f7fa'
+      }}>
+        <div style={{ fontSize: '1.2rem', color: '#6b7280' }}>Loading...</div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <Routes>
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="properties" element={<AdminProperties />} />
+        <Route path="chats" element={<AdminChats />} />
+      </Route>
+      <Route path="/login" element={<Navigate to="/admin" replace />} />
+      <Route path="/" element={<Navigate to="/admin" replace />} />
+    </Routes>
+  )
+}
+
+export default App
