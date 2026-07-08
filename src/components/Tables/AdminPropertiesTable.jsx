@@ -1,19 +1,13 @@
 import { useState } from 'react'
-import { useAdminProperty } from '../../hooks/useAdminQueries'
 import config from '../../api/config'
+import PropertyDetailsModal from '../PropertyDetailsModal'
 import './Tables.css'
 
 const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageChange }) => {
   const [selectedPropertyId, setSelectedPropertyId] = useState(null)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
-
-  const { data: propertyDetails, isLoading: detailsLoading } = useAdminProperty(selectedPropertyId)
 
   const handleViewDetails = (propertyId) => {
     setSelectedPropertyId(propertyId)
-    setCurrentImageIndex(0)
-    setIsDialogOpen(true)
   }
 
   const handleOpenProperty = (propertyId) => {
@@ -22,178 +16,7 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
   }
 
   const handleCloseDialog = () => {
-    setIsDialogOpen(false)
     setSelectedPropertyId(null)
-    setCurrentImageIndex(0)
-  }
-
-  const handlePreviousImage = () => {
-    if (propertyDetails?.data?.images && propertyDetails.data.images.length > 0) {
-      setCurrentImageIndex((prev) => 
-        prev === 0 ? propertyDetails.data.images.length - 1 : prev - 1
-      )
-    }
-  }
-
-  const handleNextImage = () => {
-    if (propertyDetails?.data?.images && propertyDetails.data.images.length > 0) {
-      setCurrentImageIndex((prev) => 
-        prev === propertyDetails.data.images.length - 1 ? 0 : prev + 1
-      )
-    }
-  }
-
-  const renderPropertyDetails = () => {
-    if (detailsLoading) {
-      return <div className="loading-spinner">Loading property details...</div>
-    }
-
-    if (!propertyDetails?.data) {
-      return <p className="no-data">Property details not found.</p>
-    }
-
-    const property = propertyDetails.data
-
-    return (
-      <div className="property-details-container">
-        {/* Image Carousel */}
-        {property.images && property.images.length > 0 && (
-          <div className="property-carousel-container">
-            <div className="property-carousel-image-wrapper">
-              <button 
-                className="carousel-button carousel-button-prev" 
-                onClick={handlePreviousImage}
-                aria-label="Previous image"
-              >
-                ‹
-              </button>
-              <img 
-                src={property.images[currentImageIndex]} 
-                alt={`${property.title} - Image ${currentImageIndex + 1}`}
-                className="property-carousel-image"
-              />
-              <button 
-                className="carousel-button carousel-button-next" 
-                onClick={handleNextImage}
-                aria-label="Next image"
-              >
-                ›
-              </button>
-            </div>
-            {property.images.length > 1 && (
-              <div className="carousel-indicators">
-                {property.images.map((_, index) => (
-                  <button
-                    key={index}
-                    className={`carousel-dot ${index === currentImageIndex ? 'active' : ''}`}
-                    onClick={() => setCurrentImageIndex(index)}
-                    aria-label={`Go to image ${index + 1}`}
-                  />
-                ))}
-              </div>
-            )}
-            <div className="carousel-counter">
-              {currentImageIndex + 1} / {property.images.length}
-            </div>
-          </div>
-        )}
-
-        {/* Title and Basic Info */}
-        <div className="property-details-section">
-          <h3 className="property-details-title">{property.title || 'No Title'}</h3>
-          <div className="property-details-stats">
-            <div className="stat-item">
-              <span className="stat-label">Price:</span>
-              <span className="stat-value">{property.price ? `$${property.price.toLocaleString()}` : 'N/A'}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Bedrooms:</span>
-              <span className="stat-value">{property.bedrooms ?? 'N/A'}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Bathrooms:</span>
-              <span className="stat-value">{property.bathrooms ?? 'N/A'}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Area:</span>
-              <span className="stat-value">{property.area ? `${property.area} sq ft` : 'N/A'}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Status:</span>
-              <span className={`status-badge ${property.propertyStatus || 'unknown'}`}>
-                {property.propertyStatus || 'Unknown'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Description */}
-        {property.description && (
-          <div className="property-details-section">
-            <h4 className="property-details-subtitle">Description</h4>
-            <p className="property-details-text">{property.description}</p>
-          </div>
-        )}
-
-        {/* Location */}
-        {property.location && (
-          <div className="property-details-section">
-            <h4 className="property-details-subtitle">Location</h4>
-            <div className="property-details-text">
-              {property.location.address ? (
-                <div>
-                  <p><strong>Street:</strong> {property.location.address.streetAddress || 'N/A'}</p>
-                  <p><strong>City:</strong> {property.location.address.city || 'N/A'}</p>
-                  <p><strong>State:</strong> {property.location.address.state || 'N/A'}</p>
-                  <p><strong>ZIP Code:</strong> {property.location.address.zipCode || 'N/A'}</p>
-                  <p><strong>Country:</strong> {property.location.address.country || 'N/A'}</p>
-                </div>
-              ) : (
-                <p>No address information available</p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Additional Details */}
-        <div className="property-details-section">
-          <h4 className="property-details-subtitle">Additional Details</h4>
-          <div className="property-details-grid">
-            {property.condition && (
-              <div className="detail-item">
-                <span className="detail-label">Condition:</span>
-                <span className="detail-value">{property.condition}</span>
-              </div>
-            )}
-            {property.status && (
-              <div className="detail-item">
-                <span className="detail-label">Occupancy:</span>
-                <span className="detail-value">{property.status}</span>
-              </div>
-            )}
-            {property.yearBuilt && (
-              <div className="detail-item">
-                <span className="detail-label">Year Built:</span>
-                <span className="detail-value">{property.yearBuilt}</span>
-              </div>
-            )}
-            {property.propertyType?.name && (
-              <div className="detail-item">
-                <span className="detail-label">Property Type:</span>
-                <span className="detail-value">{property.propertyType.name}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    )
-  }
-  if (loading && properties.length === 0) {
-    return (
-      <div className="table-loading">
-        <div className="loading-spinner">Loading properties...</div>
-      </div>
-    )
   }
 
   if (error) {
@@ -204,11 +27,14 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
     )
   }
 
+  const showSkeleton = loading && properties.length === 0
+
   return (
     <>
     <div className="table-container">
       <div className="table-header">
-        <h3>Properties ({meta.count})</h3>
+        <h3>Properties</h3>
+        <span className="table-count-badge">{meta.count}</span>
       </div>
       
       <div className="table-wrapper">
@@ -228,7 +54,22 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
             </tr>
           </thead>
           <tbody>
-            {properties.length > 0 ? (
+            {showSkeleton ? (
+              [...Array(6)].map((_, i) => (
+                <tr key={i}>
+                  <td><div className="skeleton-cell" style={{ width: 20 }} /></td>
+                  <td><div className="skeleton-cell thumb" /></td>
+                  <td><div className="skeleton-cell" style={{ width: 160 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 90 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 80 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 40 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 40 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 50 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 70 }} /></td>
+                  <td><div className="skeleton-cell" style={{ width: 140 }} /></td>
+                </tr>
+              ))
+            ) : properties.length > 0 ? (
               properties.map((property, idx) => (
                 <tr key={property._id}>
                   <td>{(page - 1) * 10 + idx + 1}</td>
@@ -261,8 +102,8 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
                     </div>
                   </td>
                   <td>
-                    <span className={`status-badge ${property.status || 'unknown'}`}>
-                      {property.status || 'Unknown'}
+                    <span className={`status-badge ${property.propertyStatus || 'unknown'}`}>
+                      {(property.propertyStatus || 'unknown').replace('_', ' ')}
                     </span>
                   </td>
                   <td>
@@ -271,13 +112,22 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
                         className="action-button primary"
                         onClick={() => handleViewDetails(property._id)}
                       >
-                        👁️ View Details
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        View
                       </button>
                       <button
-                        className="action-button primary"
+                        className="action-button ghost"
                         onClick={() => handleOpenProperty(property._id)}
                       >
-                        🔗 Open
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                          <polyline points="15 3 21 3 21 9" />
+                          <line x1="10" y1="14" x2="21" y2="3" />
+                        </svg>
+                        Open
                       </button>
                     </div>
                   </td>
@@ -319,19 +169,11 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
         )}
     </div>
 
-    {/* Property Details Modal */}
-    {isDialogOpen && (
-      <div className="modal-overlay" onClick={handleCloseDialog}>
-        <div className="modal-content large" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-header">
-            <h3>Property Details</h3>
-            <button className="modal-close" onClick={handleCloseDialog}>×</button>
-          </div>
-          <div className="modal-body">
-            {renderPropertyDetails()}
-          </div>
-        </div>
-      </div>
+    {selectedPropertyId && (
+      <PropertyDetailsModal
+        propertyId={selectedPropertyId}
+        onClose={handleCloseDialog}
+      />
     )}
     </>
   )

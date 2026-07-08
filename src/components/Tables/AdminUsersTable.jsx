@@ -1,15 +1,23 @@
 import './Tables.css'
 import AdminBuyBoxView from '../AdminBuyBoxView'
 
-const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) => {
-  if (loading && users.length === 0) {
-    return (
-      <div className="table-loading">
-        <div className="loading-spinner">Loading users...</div>
-      </div>
-    )
-  }
+const SkeletonRows = () => (
+  <>
+    {[...Array(6)].map((_, i) => (
+      <tr key={i}>
+        <td><div className="skeleton-cell" style={{ width: 20 }} /></td>
+        <td><div className="skeleton-cell circle" /></td>
+        <td><div className="skeleton-cell" style={{ width: 120 }} /></td>
+        <td><div className="skeleton-cell" style={{ width: 180 }} /></td>
+        <td><div className="skeleton-cell" style={{ width: 90 }} /></td>
+        <td><div className="skeleton-cell" style={{ width: 70 }} /></td>
+        <td><div className="skeleton-cell" style={{ width: 80 }} /></td>
+      </tr>
+    ))}
+  </>
+)
 
+const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) => {
   if (error) {
     return (
       <div className="error-message">
@@ -18,10 +26,13 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
     )
   }
 
+  const showSkeleton = loading && users.length === 0
+
   return (
     <div className="table-container">
       <div className="table-header">
-        <h3>Users ({meta.count})</h3>
+        <h3>Users</h3>
+        <span className="table-count-badge">{meta.count}</span>
       </div>
       
       <div className="table-wrapper">
@@ -38,7 +49,9 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
             </tr>
           </thead>
           <tbody>
-            {users.length > 0 ? (
+            {showSkeleton ? (
+              <SkeletonRows />
+            ) : users.length > 0 ? (
               users.map((user, idx) => (
                 <tr key={user._id}>
                   <td>{(page - 1) * 10 + idx + 1}</td>

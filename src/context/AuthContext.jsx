@@ -16,24 +16,32 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
+  const hasToken = Boolean(localStorage.getItem('token'))
   const { data: authData, isLoading: authLoading, error: authError } = useAdminAuth()
   const logoutMutation = useAdminLogout()
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      setIsAuthenticated(true)
-    } else {
+    // Without a token we know immediately the user is unauthenticated.
+    // With a token we stay in "loading" until /auth confirms the account.
+    if (!hasToken) {
       setIsAuthenticated(false)
       setUser(null)
     }
     setLoading(false)
-  }, [])
+  }, [hasToken])
 
   useEffect(() => {
     if (authData?.data) {
-      setUser(authData.data)
-      setIsAuthenticated(true)
+      // Only treat admins as authenticated for this panel; a valid but
+      // non-admin token would otherwise get 403 on every admin request.
+      if (authData.data.isAdmin === true) {
+        setUser(authData.data)
+        setIsAuthenticated(true)
+      } else {
+        setUser(null)
+        setIsAuthenticated(false)
+        localStorage.removeItem('token')
+      }
     } else if (authError) {
       setUser(null)
       setIsAuthenticated(false)
@@ -54,7 +62,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     isAuthenticated,
     user,
-    loading: loading || authLoading,
+    loading: loading || (hasToken && authLoading),
     logout,
     refetchAuth: () => {
       // Trigger auth refetch if needed
