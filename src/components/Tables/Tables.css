@@ -282,10 +282,19 @@
   color: #a37f00;
 }
 
-.action-button.primary:hover {
+.action-button.primary:hover:not(:disabled) {
   background: #C49A00;
   color: #fff;
   transform: translateY(-1px);
+}
+
+.action-button.primary.solid {
+  background: #C49A00;
+  color: #fff;
+}
+
+.action-button.primary.solid:hover:not(:disabled) {
+  background: #a37f00;
 }
 
 .action-button.ghost {
@@ -293,10 +302,16 @@
   color: #2F4050;
 }
 
-.action-button.ghost:hover {
+.action-button.ghost:hover:not(:disabled) {
   background: #2F4050;
   color: #fff;
   transform: translateY(-1px);
+}
+
+.action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
 /* Pagination */

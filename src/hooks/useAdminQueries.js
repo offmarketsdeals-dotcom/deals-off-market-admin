@@ -76,6 +76,18 @@ export const useAdminChatBetweenUsers = (userA, userB) => {
 };
 
 // Mutations for admin actions
+export const useDeleteAdminUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId) =>
+      createMutationFn(`/admin/users/${userId}`, 'DELETE')({}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+  });
+};
+
 export const useMarkPropertyAsSold = () => {
   const queryClient = useQueryClient();
   
