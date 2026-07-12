@@ -84,7 +84,7 @@ export const createMutationFn = (endpoint, method = 'POST') => {
     const response = await fetch(`${config.baseurl}${endpoint}`, {
       method,
       headers,
-      ...(method !== 'GET' && method !== 'DELETE' ? { body: JSON.stringify(variables) } : {}),
+      body: JSON.stringify(variables),
     });
 
     if (!response.ok) {

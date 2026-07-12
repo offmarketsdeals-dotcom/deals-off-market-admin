@@ -76,18 +76,6 @@ export const useAdminChatBetweenUsers = (userA, userB) => {
 };
 
 // Mutations for admin actions
-export const useDeleteAdminUser = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (userId) =>
-      createMutationFn(`/admin/users/${userId}`, 'DELETE')({}),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
-    },
-  });
-};
-
 export const useMarkPropertyAsSold = () => {
   const queryClient = useQueryClient();
   
@@ -117,12 +105,9 @@ export const useUpdateAllPropertiesToActive = () => {
 
 // Authentication hooks
 export const useAdminAuth = () => {
-  const hasToken = Boolean(localStorage.getItem('token'));
-
   return useQuery({
     queryKey: ['admin', 'auth'],
     queryFn: createQueryFetcher('/auth'),
-    enabled: hasToken,
     staleTime: 10 * 60 * 1000, // 10 minutes
     retry: false, // Don't retry auth failures
   });
