@@ -1,11 +1,16 @@
-// Production is pinned to the working live API.
-// deals-off-market-backend.vercel.app currently returns 500 on /auth/login,
-// so do not point the admin at it until that backend is fixed.
-//
-// Local `npm run dev` → localhost. Production / Vercel builds → brain API.
+const LIVE_API = 'https://deals-off-market-backend.vercel.app'
+const LOCAL_API = 'http://localhost:3000'
+
+const stripTrailingSlash = (url) => (url || '').replace(/\/+$/, '')
+
+// Prefer explicit env override, otherwise:
+// - Vite production build → live Vercel API
+// - Vite dev → localhost (override with VITE_API_URL or `npm run dev:live`)
+const DEFAULT_API = import.meta.env.PROD ? LIVE_API : LOCAL_API
+
 export default {
-  baseurl: import.meta.env.DEV
-    ? 'http://localhost:3000'
-    : 'https://brain.dealsoffmarket.com',
-  weburl: 'https://dealsoffmarket.com',
+  baseurl: stripTrailingSlash(import.meta.env.VITE_API_URL || DEFAULT_API),
+  weburl: stripTrailingSlash(import.meta.env.VITE_WEB_URL || 'https://dealsoffmarket.com'),
+  liveApi: LIVE_API,
+  localApi: LOCAL_API,
 }
