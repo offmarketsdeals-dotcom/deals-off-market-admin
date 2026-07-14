@@ -17,6 +17,9 @@ const AdminLayout = () => {
     { path: '/admin', label: 'Dashboard', icon: '📊' },
     { path: '/admin/users', label: 'All Users', icon: '👥' },
     { path: '/admin/properties', label: 'All Properties', icon: '🏠' },
+    { path: '/admin/views', label: 'Property Views', icon: '👁' },
+    { path: '/admin/email', label: 'Email Report', icon: '✉️' },
+    { path: '/admin/pending', label: 'Pending Queue', icon: '🟠' },
     { path: '/admin/chats', label: 'User Chats', icon: '💬' },
   ]
 

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import config from '../../api/config'
 import PropertyDetailsModal from '../PropertyDetailsModal'
 import './Tables.css'
 
 const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageChange }) => {
+  const navigate = useNavigate()
   const [selectedPropertyId, setSelectedPropertyId] = useState(null)
 
   const handleViewDetails = (propertyId) => {
@@ -13,6 +15,10 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
   const handleOpenProperty = (propertyId) => {
     const propertyUrl = `${config.weburl}/property/${propertyId}`
     window.open(propertyUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const handleInsights = (propertyId, tab = 'views') => {
+    navigate(`/admin/properties/${propertyId}/insights?tab=${tab}`)
   }
 
   const handleCloseDialog = () => {
@@ -96,10 +102,16 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
                   <td>{property.bedrooms ?? '-'}</td>
                   <td>{property.bathrooms ?? '-'}</td>
                   <td>
-                    <div className="view-count">
+                    <button
+                      type="button"
+                      className="view-count"
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                      onClick={() => handleInsights(property._id, 'views')}
+                      title="See who viewed this property"
+                    >
                       <span className="view-icon">👁️</span>
                       <span className="view-number">{property.totalViews || 0}</span>
-                    </div>
+                    </button>
                   </td>
                   <td>
                     <span className={`status-badge ${property.propertyStatus || 'unknown'}`}>
@@ -110,13 +122,19 @@ const AdminPropertiesTable = ({ properties, meta, loading, error, page, onPageCh
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <button
                         className="action-button primary"
-                        onClick={() => handleViewDetails(property._id)}
+                        onClick={() => handleInsights(property._id)}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
-                        View
+                        Insights
+                      </button>
+                      <button
+                        className="action-button ghost"
+                        onClick={() => handleViewDetails(property._id)}
+                      >
+                        Details
                       </button>
                       <button
                         className="action-button ghost"

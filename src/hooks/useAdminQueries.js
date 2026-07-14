@@ -4,8 +4,18 @@ import { createQueryFetcher, createMutationFn } from './useApiCall';
 // Query keys for consistent caching
 export const adminQueryKeys = {
   users: (page, limit) => ['admin', 'users', page, limit],
+  userDetails: (userId) => ['admin', 'userDetails', userId],
   properties: (page, limit) => ['admin', 'properties', page, limit],
   property: (propertyId) => ['admin', 'property', propertyId],
+  propertyInsights: (propertyId) => ['admin', 'propertyInsights', propertyId],
+  propertyViewers: (propertyId) => ['admin', 'propertyViewers', propertyId],
+  propertySaves: (propertyId) => ['admin', 'propertySaves', propertyId],
+  propertyQuestions: (propertyId) => ['admin', 'propertyQuestions', propertyId],
+  propertyOffers: (propertyId) => ['admin', 'propertyOffers', propertyId],
+  viewsOverview: (page, limit) => ['admin', 'views', page, limit],
+  controlCenter: () => ['admin', 'controlCenter'],
+  emailLogs: (metric, page, limit) => ['admin', 'emailLogs', metric, page, limit],
+  pendingQueue: (type) => ['admin', 'pending', type],
   userChats: (userId, page, limit) => ['admin', 'userChats', userId, page, limit],
   chatMessages: (chatId, page, limit) => ['admin', 'chatMessages', chatId, page, limit],
   chatBetweenUsers: (userA, userB) => ['admin', 'chatBetweenUsers', userA, userB],
@@ -38,6 +48,102 @@ export const useAdminProperty = (propertyId) => {
     queryFn: createQueryFetcher(`/property/get/${propertyId}`),
     enabled: !!propertyId, // Only run query if propertyId exists
     staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
+  });
+};
+
+export const useAdminUserDetails = (userId) => {
+  return useQuery({
+    queryKey: adminQueryKeys.userDetails(userId),
+    queryFn: createQueryFetcher(`/admin/users/${userId}`),
+    enabled: !!userId,
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminViewsOverview = (page = 1, limit = 25) => {
+  return useQuery({
+    queryKey: adminQueryKeys.viewsOverview(page, limit),
+    queryFn: createQueryFetcher(`/admin/views?page=${page}&limit=${limit}`),
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminPropertyInsights = (propertyId) => {
+  return useQuery({
+    queryKey: adminQueryKeys.propertyInsights(propertyId),
+    queryFn: createQueryFetcher(`/admin/properties/${propertyId}/insights`),
+    enabled: !!propertyId,
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminPropertyViewers = (propertyId, enabled = true) => {
+  return useQuery({
+    queryKey: adminQueryKeys.propertyViewers(propertyId),
+    queryFn: createQueryFetcher(`/admin/properties/${propertyId}/viewers`),
+    enabled: !!propertyId && enabled,
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminPropertySaves = (propertyId, enabled = true) => {
+  return useQuery({
+    queryKey: adminQueryKeys.propertySaves(propertyId),
+    queryFn: createQueryFetcher(`/admin/properties/${propertyId}/saves`),
+    enabled: !!propertyId && enabled,
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminPropertyQuestions = (propertyId, enabled = true) => {
+  return useQuery({
+    queryKey: adminQueryKeys.propertyQuestions(propertyId),
+    queryFn: createQueryFetcher(`/admin/properties/${propertyId}/questions`),
+    enabled: !!propertyId && enabled,
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminPropertyOffers = (propertyId, enabled = true) => {
+  return useQuery({
+    queryKey: adminQueryKeys.propertyOffers(propertyId),
+    queryFn: createQueryFetcher(`/admin/properties/${propertyId}/offers`),
+    enabled: !!propertyId && enabled,
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminControlCenter = () => {
+  return useQuery({
+    queryKey: adminQueryKeys.controlCenter(),
+    queryFn: createQueryFetcher('/admin/control-center'),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminEmailLogs = (metric = 'sent', page = 1, limit = 40) => {
+  return useQuery({
+    queryKey: adminQueryKeys.emailLogs(metric, page, limit),
+    queryFn: createQueryFetcher(`/admin/email-logs?metric=${metric}&page=${page}&limit=${limit}`),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminPendingQueue = (type = 'approval') => {
+  return useQuery({
+    queryKey: adminQueryKeys.pendingQueue(type),
+    queryFn: createQueryFetcher(`/admin/pending?type=${type}`),
+    staleTime: 60 * 1000,
     retry: 1,
   });
 };
