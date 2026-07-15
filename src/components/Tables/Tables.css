@@ -337,6 +337,13 @@
   background: #f3f4f6;
   position: relative;
   border: 1px solid #eef0f2;
+  flex-shrink: 0;
+}
+
+.property-image.lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
 }
 
 .property-image img {
@@ -351,9 +358,106 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
-  color: #9ca3af;
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-weight: 700;
 }
+
+.property-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+
+.property-cell-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.property-title-link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c2434;
+  cursor: pointer;
+  font-family: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.property-title-link:hover { color: #C49A00; }
+
+.property-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8b95a7;
+}
+
+.price-cell {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1c2434;
+  font-variant-numeric: tabular-nums;
+}
+
+.views-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: #f6f7f9;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2F4050;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.views-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.views-chip:hover {
+  background: #2F4050;
+  color: #fff;
+}
+
+.status-pill-sm.prop-active {
+  background: #e8f8ef;
+  color: #15803d;
+  text-transform: capitalize;
+}
+
+.status-pill-sm.prop-sold {
+  background: #fbf6e4;
+  color: #9a7a00;
+  text-transform: capitalize;
+}
+
+.status-pill-sm.prop-under_contract {
+  background: #eff6ff;
+  color: #2563eb;
+  text-transform: capitalize;
+}
+
+.status-pill-sm.prop-unknown {
+  background: #f3f4f6;
+  color: #64748b;
+  text-transform: capitalize;
+}
+
 
 .property-title {
   max-width: 200px;
@@ -434,23 +538,24 @@
 }
 
 .action-button.primary {
-  background: rgba(196, 154, 0, 0.12);
-  color: #a37f00;
+  background: rgba(182, 138, 55, 0.12);
+  color: #B68A37;
 }
 
 .action-button.primary:hover:not(:disabled) {
-  background: #C49A00;
+  background: #B68A37;
   color: #fff;
   transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(182, 138, 55, 0.28);
 }
 
 .action-button.primary.solid {
-  background: #C49A00;
+  background: #B68A37;
   color: #fff;
 }
 
 .action-button.primary.solid:hover:not(:disabled) {
-  background: #a37f00;
+  background: #7B5A1F;
 }
 
 .action-button.ghost {
