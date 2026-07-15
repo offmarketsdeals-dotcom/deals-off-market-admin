@@ -4,7 +4,7 @@
   width: 100vw;
   margin: 0;
   padding: 0;
-  background-color: #f5f5f5;
+  background-color: #e4e8ed;
   overflow: hidden;
 }
 
@@ -208,9 +208,12 @@
 
 .content-area {
   flex: 1;
-  padding: 2rem;
+  padding: 1.75rem 2rem 2.5rem;
   overflow-y: auto;
-  background-color: #D9D9D9;
+  background:
+    radial-gradient(ellipse 80% 50% at 0% 0%, rgba(196, 154, 0, 0.08), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(47, 64, 80, 0.06), transparent 50%),
+    linear-gradient(180deg, #eceff3 0%, #e4e8ed 100%);
   height: calc(100vh - 80px);
 }
 
