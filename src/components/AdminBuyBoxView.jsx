@@ -23,7 +23,7 @@ const AdminBuyBoxView = ({ userId, userName }) => {
         onClick={handleOpen}
         title="View Buy Box Preferences"
       >
-        🛒 View
+        View
       </button>
 
       {isOpen && (

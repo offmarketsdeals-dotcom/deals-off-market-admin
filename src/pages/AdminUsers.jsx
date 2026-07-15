@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useAdminUsers } from '../hooks/useAdminQueries'
 import AdminUsersTable from '../components/Tables/AdminUsersTable'
 import './AdminPages.css'
@@ -34,20 +34,28 @@ const icons = {
       <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </>
+  ),
 }
 
-const StatIcon = ({ name }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+const Icon = ({ name, size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     {icons[name]}
   </svg>
 )
 
 const AdminUsers = () => {
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [buyBoxFilter, setBuyBoxFilter] = useState('all')
   const limit = 10
 
-  const { data, isLoading, error, refetch } = useAdminUsers(page, limit)
-  const { data: allData, isLoading: statsLoading } = useAdminUsers(1, 1000)
+  const { isLoading, error, refetch } = useAdminUsers(page, limit)
+  const { data: allData, isLoading: statsLoading, refetch: refetchAll } = useAdminUsers(1, 1000)
 
   const stats = useMemo(() => {
     const all = allData?.data || []
@@ -61,56 +69,116 @@ const AdminUsers = () => {
       newThisMonth,
       withBuyBox,
       activeUsers,
+      withoutBuyBox: Math.max(0, (allData?.meta?.count ?? all.length) - withBuyBox),
     }
   }, [allData])
 
-  const handleRefresh = () => refetch()
+  const filteredUsers = useMemo(() => {
+    const all = allData?.data || []
+    const q = search.trim().toLowerCase()
+    return all.filter((u) => {
+      if (buyBoxFilter === 'done' && !u.buyBoxCompleted) return false
+      if (buyBoxFilter === 'pending' && u.buyBoxCompleted) return false
+      if (!q) return true
+      return [u.name, u.email, u.phone].some((v) => String(v || '').toLowerCase().includes(q))
+    })
+  }, [allData, search, buyBoxFilter])
+
+  const pages = Math.max(1, Math.ceil(filteredUsers.length / limit) || 1)
+  const pageUsers = filteredUsers.slice((page - 1) * limit, page * limit)
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, buyBoxFilter])
+
+  useEffect(() => {
+    if (page > pages) setPage(pages)
+  }, [page, pages])
+
+  const handleRefresh = () => {
+    refetch()
+    refetchAll()
+  }
 
   const cards = [
-    { label: 'Total Users', value: stats.total, icon: 'users', accent: 'gold' },
-    { label: 'Active Users', value: stats.activeUsers, icon: 'active', accent: 'success' },
-    { label: 'New This Month', value: stats.newThisMonth, icon: 'new', accent: 'info' },
-    { label: 'Completed Buy Box', value: stats.withBuyBox, icon: 'buybox', accent: 'navy' },
+    { label: 'Total Users', value: stats.total, icon: 'users', featured: true },
+    { label: 'Active Alerts', value: stats.activeUsers, icon: 'active' },
+    { label: 'New This Month', value: stats.newThisMonth, icon: 'new' },
+    { label: 'Buy Box Done', value: stats.withBuyBox, icon: 'buybox' },
   ]
 
   return (
     <div className="admin-page">
       <div className="admin-page-header">
         <div>
-          <h1>Users Management</h1>
-          <p>Manage all registered users in the system</p>
+          <h1>Users</h1>
+          <p>Manage registered investors, sellers, and their buy boxes.</p>
         </div>
-        <button
-          className={`refresh-button ${isLoading ? 'spinning' : ''}`}
-          onClick={handleRefresh}
-          disabled={isLoading}
-        >
-          <StatIcon name="refresh" />
-          {isLoading ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <div className="admin-page-header-actions">
+          <button
+            type="button"
+            className={`ap-btn ap-btn-secondary ${isLoading || statsLoading ? 'spinning' : ''}`}
+            onClick={handleRefresh}
+            disabled={isLoading || statsLoading}
+          >
+            <Icon name="refresh" size={16} />
+            {isLoading || statsLoading ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
       </div>
 
       <div className="page-stats">
         {cards.map((c) => (
-          <div key={c.label} className={`page-stat-card ${c.accent}`}>
-            <div className="page-stat-icon">
-              <StatIcon name={c.icon} />
+          <div key={c.label} className={`page-stat-card${c.featured ? ' featured' : ''}`}>
+            <div className="page-stat-top">
+              <span className="page-stat-label">{c.label}</span>
+              <span className="page-stat-icon"><Icon name={c.icon} size={16} /></span>
             </div>
-            <div>
-              <div className="page-stat-label">{c.label}</div>
-              <div className="page-stat-value">
-                {statsLoading ? <span className="mini-skeleton" /> : Number(c.value).toLocaleString()}
+            <div className="page-stat-value">
+              {statsLoading ? <span className="mini-skeleton" /> : Number(c.value).toLocaleString()}
+            </div>
+            {c.featured && (
+              <div className="page-stat-foot">
+                {stats.withoutBuyBox.toLocaleString()} still need a buy box
               </div>
-            </div>
+            )}
           </div>
         ))}
       </div>
 
+      <div className="admin-page-toolbar">
+        <div className="ap-search">
+          <Icon name="search" size={16} />
+          <input
+            type="search"
+            placeholder="Search by name, email, or phone…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="ap-filters">
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'done', label: 'Buy Box Done' },
+            { id: 'pending', label: 'No Buy Box' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`ap-chip${buyBoxFilter === f.id ? ' active' : ''}`}
+              onClick={() => setBuyBoxFilter(f.id)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="admin-page-content">
         <AdminUsersTable
-          users={data?.data || []}
-          meta={data?.meta || { count: 0, pages: 1 }}
-          loading={isLoading}
+          users={pageUsers}
+          meta={{ count: filteredUsers.length, pages }}
+          loading={statsLoading}
           error={error}
           page={page}
           onPageChange={setPage}

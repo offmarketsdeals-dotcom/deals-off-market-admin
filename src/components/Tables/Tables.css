@@ -24,43 +24,202 @@
 
 /* Table Container */
 .table-container {
-  padding: 1.5rem;
+  padding: 1.25rem 1.35rem 1.35rem;
   width: 100%;
   margin: 0;
   background-color: white;
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(47, 64, 80, 0.04);
-  border: 1px solid rgba(47, 64, 80, 0.06);
+  border-radius: 22px;
+  box-shadow: 0 8px 24px rgba(28, 36, 52, 0.04);
+  border: 1px solid rgba(28, 36, 52, 0.05);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 .table-header {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1.1rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .table-header h3 {
-  color: #1f2937;
+  color: #1c2434;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-family: inherit;
+}
+
+.table-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
   font-weight: 600;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+  color: #8b95a7;
 }
 
 .table-count-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
-  height: 24px;
-  padding: 0 0.55rem;
-  background: rgba(196, 154, 0, 0.14);
-  color: #a37f00;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 0.65rem;
+  background: #fbf6e4;
+  color: #9a7a00;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+/* Users table enhancements */
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+
+.user-cell-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.user-name-link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c2434;
+  cursor: pointer;
+  font-family: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.user-name-link:hover { color: #C49A00; }
+
+.user-email {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8b95a7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.muted-cell {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.buybox-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill-sm {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-pill-sm.done {
+  background: #e8f8ef;
+  color: #15803d;
+}
+
+.status-pill-sm.pending {
+  background: #fff7e6;
+  color: #b45309;
+}
+
+.social-links.compact {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f6f7f9;
+  color: #2F4050;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.social-pill:hover {
+  background: #2F4050;
+  color: #fff;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.action-button.icon-only {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.action-button.danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.action-button.danger:hover:not(:disabled) {
+  background: #dc2626;
+  color: #fff;
+}
+
+.action-button.danger.solid {
+  background: #dc2626;
+  color: #fff;
+}
+
+.action-button.danger.solid:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.modal-footer-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.delete-copy {
+  margin: 0 0 1rem;
+  color: #374151;
+  line-height: 1.5;
 }
 
 /* Table Wrapper */
@@ -84,33 +243,29 @@
 .admin-table th {
   padding: 0.9rem 0.85rem;
   text-align: left;
-  font-weight: 600;
-  color: #6C6C6C;
-  border-bottom: 1px solid #eef0f2;
-  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8b95a7;
+  border-bottom: 1px solid #ebedf2;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   position: sticky;
   top: 0;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+  font-family: inherit;
 }
 
 .admin-table td {
-  padding: 0.85rem;
+  padding: 0.95rem 0.85rem;
   border-bottom: 1px solid #f3f4f6;
-  color: #1f2937;
+  color: #1c2434;
   font-size: 0.875rem;
   vertical-align: middle;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
-}
-
-.admin-table tbody tr {
-  transition: background-color 0.15s ease;
+  font-family: inherit;
 }
 
 .admin-table tbody tr:hover {
-  background: #fafaf7;
+  background: #f8f9fb;
 }
 
 .admin-table tbody tr:last-child td {
@@ -152,12 +307,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #C49A00, #a37f00);
+  background: #2F4050;
   color: white;
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 700;
+  font-size: 0.9rem;
   text-transform: uppercase;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+  font-family: inherit;
+  flex-shrink: 0;
 }
 
 .user-avatar img {
@@ -264,12 +420,12 @@
   gap: 0.35rem;
   padding: 0.5rem 0.85rem;
   border: none;
-  border-radius: 9px;
-  font-size: 0.78rem;
-  font-weight: 500;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+  transition: all 0.15s ease;
+  font-family: inherit;
 }
 
 .action-button svg {
@@ -326,21 +482,21 @@
 }
 
 .pagination-button {
-  padding: 0.5rem 1.1rem;
-  border: 1px solid #e5e7eb;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid #ebedf2;
   background: white;
   color: #2F4050;
-  border-radius: 9px;
+  border-radius: 999px;
   cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  font-family: 'Poppins', 'Roboto', 'Helvetica', 'Arial', 'sans-serif';
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+  font-family: inherit;
 }
 
 .pagination-button:hover:not(:disabled) {
-  background: #C49A00;
-  border-color: #C49A00;
+  background: #2F4050;
+  border-color: #2F4050;
   color: #fff;
 }
 

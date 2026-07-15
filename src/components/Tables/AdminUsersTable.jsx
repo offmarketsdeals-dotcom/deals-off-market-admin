@@ -8,11 +8,17 @@ const SkeletonRows = () => (
   <>
     {[...Array(6)].map((_, i) => (
       <tr key={i}>
-        <td><div className="skeleton-cell" style={{ width: 20 }} /></td>
-        <td><div className="skeleton-cell circle" /></td>
-        <td><div className="skeleton-cell" style={{ width: 120 }} /></td>
-        <td><div className="skeleton-cell" style={{ width: 180 }} /></td>
+        <td>
+          <div className="user-cell">
+            <div className="skeleton-cell circle" />
+            <div style={{ flex: 1 }}>
+              <div className="skeleton-cell" style={{ width: 120, marginBottom: 8 }} />
+              <div className="skeleton-cell" style={{ width: 160 }} />
+            </div>
+          </div>
+        </td>
         <td><div className="skeleton-cell" style={{ width: 90 }} /></td>
+        <td><div className="skeleton-cell" style={{ width: 100 }} /></td>
         <td><div className="skeleton-cell" style={{ width: 70 }} /></td>
         <td><div className="skeleton-cell" style={{ width: 80 }} /></td>
         <td><div className="skeleton-cell" style={{ width: 140 }} /></td>
@@ -70,26 +76,31 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
   }
 
   const showSkeleton = loading && users.length === 0
+  const from = users.length === 0 ? 0 : (page - 1) * 10 + 1
+  const to = (page - 1) * 10 + users.length
 
   return (
     <>
-      <div className="table-container">
+      <div className="table-container users-table-card">
         <div className="table-header">
-          <h3>Users</h3>
-          <span className="table-count-badge">{meta.count}</span>
+          <div>
+            <h3>All Users</h3>
+            <p className="table-subtitle">
+              Showing {from}-{to} of {meta.count.toLocaleString()}
+            </p>
+          </div>
+          <span className="table-count-badge">{meta.count.toLocaleString()}</span>
         </div>
 
         <div className="table-wrapper">
-          <table className="admin-table">
+          <table className="admin-table users-table">
             <thead>
               <tr>
-                <th>No.</th>
-                <th>Avatar</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Social Links</th>
+                <th>User</th>
+                <th>Phone</th>
+                <th>Social</th>
                 <th>Buy Box</th>
-                <th>Created At</th>
+                <th>Joined</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -97,31 +108,43 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
               {showSkeleton ? (
                 <SkeletonRows />
               ) : users.length > 0 ? (
-                users.map((user, idx) => (
+                users.map((user) => (
                   <tr key={user._id}>
-                    <td>{(page - 1) * 10 + idx + 1}</td>
                     <td>
-                      <div className="user-avatar">
-                        {user.imgUrl ? (
-                          <img src={user.imgUrl} alt={user.name} />
-                        ) : (
-                          <span>{user.name?.charAt(0) || '👤'}</span>
-                        )}
+                      <div className="user-cell">
+                        <div className="user-avatar">
+                          {user.imgUrl ? (
+                            <img src={user.imgUrl} alt={user.name || 'User'} />
+                          ) : (
+                            <span>{(user.name || user.email || '?').charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                        <div className="user-cell-text">
+                          <button
+                            type="button"
+                            className="user-name-link"
+                            onClick={() => navigate(`/admin/users/${user._id}`)}
+                          >
+                            {user.name || 'Unnamed user'}
+                          </button>
+                          <span className="user-email">{user.email || '—'}</span>
+                        </div>
                       </div>
                     </td>
-                    <td>{user.name || '-'}</td>
-                    <td>{user.email}</td>
                     <td>
-                      <div className="social-links">
+                      <span className="muted-cell">{user.phone || '—'}</span>
+                    </td>
+                    <td>
+                      <div className="social-links compact">
                         {user.facebook && (
                           <a
                             href={user.facebook}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="social-link facebook"
-                            title={`Facebook Profile: ${user.facebook}`}
+                            className="social-pill"
+                            title="Facebook"
                           >
-                            📘 Facebook
+                            FB
                           </a>
                         )}
                         {user.instagram && (
@@ -129,23 +152,32 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                             href={user.instagram}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="social-link instagram"
-                            title={`Instagram Profile: ${user.instagram}`}
+                            className="social-pill"
+                            title="Instagram"
                           >
-                            📷 Instagram
+                            IG
                           </a>
                         )}
                         {!user.facebook && !user.instagram && (
-                          <span className="no-social">Not provided</span>
+                          <span className="no-social">—</span>
                         )}
                       </div>
                     </td>
                     <td>
-                      <AdminBuyBoxView userId={user._id} userName={user.name} />
+                      <div className="buybox-cell">
+                        <span className={`status-pill-sm ${user.buyBoxCompleted ? 'done' : 'pending'}`}>
+                          {user.buyBoxCompleted ? 'Done' : 'Pending'}
+                        </span>
+                        <AdminBuyBoxView userId={user._id} userName={user.name} />
+                      </div>
                     </td>
-                    <td>{new Date(user.createdAt).toLocaleDateString()}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span className="muted-cell">
+                        {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="row-actions">
                         <button
                           type="button"
                           className="action-button primary"
@@ -157,15 +189,15 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                         </button>
                         <button
                           type="button"
-                          className="action-button ghost"
+                          className="action-button ghost icon-only"
                           onClick={() => setUserToView(user)}
                           title="Quick view"
                         >
-                          View
+                          <EyeIcon />
                         </button>
                         <button
                           type="button"
-                          className="action-button ghost"
+                          className="action-button danger icon-only"
                           onClick={() => {
                             setDeleteError('')
                             setUserToDelete(user)
@@ -174,7 +206,6 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                           title="Remove user"
                         >
                           <TrashIcon />
-                          Remove
                         </button>
                       </div>
                     </td>
@@ -182,8 +213,8 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={8} className="no-data">
-                    No users found.
+                  <td colSpan={6} className="no-data">
+                    No users match your filters.
                   </td>
                 </tr>
               )}
@@ -200,11 +231,9 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
             >
               Previous
             </button>
-
             <div className="pagination-info">
               Page {page} of {meta.pages}
             </div>
-
             <button
               onClick={() => onPageChange(page + 1)}
               disabled={page === meta.pages}
@@ -231,7 +260,7 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                   {userToView.imgUrl ? (
                     <img src={userToView.imgUrl} alt={userToView.name || 'User'} />
                   ) : (
-                    <span>{userToView.name?.charAt(0) || '👤'}</span>
+                    <span>{(userToView.name || userToView.email || '?').charAt(0).toUpperCase()}</span>
                   )}
                 </div>
                 <div className="user-view-fields">
@@ -293,7 +322,17 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                   </div>
                 </div>
               </div>
-              <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="modal-footer-actions">
+                <button
+                  type="button"
+                  className="action-button ghost"
+                  onClick={() => {
+                    setUserToView(null)
+                    navigate(`/admin/users/${userToView._id}`)
+                  }}
+                >
+                  Open Profile
+                </button>
                 <button
                   type="button"
                   className="action-button primary solid"
@@ -317,7 +356,7 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
               </button>
             </div>
             <div className="modal-body">
-              <p style={{ margin: '0 0 1rem 0', color: '#374151', lineHeight: 1.5 }}>
+              <p className="delete-copy">
                 Are you sure you want to remove{' '}
                 <strong>{userToDelete.name || userToDelete.email}</strong>?
                 This will permanently delete their account and buy box.
@@ -327,7 +366,7 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                   {deleteError}
                 </div>
               )}
-              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <div className="modal-footer-actions">
                 <button
                   className="action-button ghost"
                   onClick={handleCloseDeleteModal}
@@ -336,7 +375,7 @@ const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) =>
                   Cancel
                 </button>
                 <button
-                  className="action-button primary solid"
+                  className="action-button danger solid"
                   onClick={handleConfirmDelete}
                   disabled={deleteUserMutation.isPending}
                 >
