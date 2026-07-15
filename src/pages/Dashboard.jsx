@@ -65,24 +65,25 @@ const SAMPLE = {
 
 const money = (n) => (n == null ? '—' : `$${Number(n).toLocaleString()}`)
 
-const MetricGrid = ({ items, onNavigate }) => (
-  <div className="metric-flow">
+const MetricGrid = ({ items, onNavigate, variant = 'default' }) => (
+  <div className={`stat-rail${variant === 'commerce' ? ' commerce' : ''}`}>
     {items.map((m, i) => (
-      <div key={m.label} className="metric-flow-wrap">
-        {i > 0 && <span className="metric-flow-rule" aria-hidden />}
-        <div
-          className={`metric-flow-item${m.href ? ' clickable' : ''}`}
-          role={m.href ? 'button' : undefined}
-          tabIndex={m.href ? 0 : undefined}
-          onClick={m.href ? () => onNavigate(m.href) : undefined}
-          onKeyDown={m.href ? (e) => { if (e.key === 'Enter') onNavigate(m.href) } : undefined}
-        >
-          <span className="metric-flow-label">{m.label}</span>
-          <span className="metric-flow-value">
-            {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
-          </span>
-          {m.note && <span className="metric-flow-note">{m.note}</span>}
-        </div>
+      <div
+        key={m.label}
+        className={`stat-rail-item${m.href ? ' clickable' : ''}${String(m.value).startsWith('$') ? ' money' : ''}`}
+        role={m.href ? 'button' : undefined}
+        tabIndex={m.href ? 0 : undefined}
+        onClick={m.href ? () => onNavigate(m.href) : undefined}
+        onKeyDown={m.href ? (e) => { if (e.key === 'Enter') onNavigate(m.href) } : undefined}
+        style={{ '--i': i }}
+      >
+        <span className="stat-rail-index">{String(i + 1).padStart(2, '0')}</span>
+        <span className="stat-rail-label">{m.label}</span>
+        <span className="stat-rail-value">
+          {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+        </span>
+        {m.note && <span className="stat-rail-note">{m.note}</span>}
+        <span className="stat-rail-line" aria-hidden />
       </div>
     ))}
   </div>
@@ -511,10 +512,9 @@ const Dashboard = () => {
         ))}
       </section>
 
-      {/* Executive KPIs — glance layer */}
-      <section className="exec-strip">
+        <section className="exec-strip elegant">
         <div className="section-label">Dashboard KPIs</div>
-        <MetricGrid items={executiveItems} onNavigate={navigate} />
+        <MetricGrid items={executiveItems} onNavigate={navigate} variant="commerce" />
       </section>
 
       <div className="cc-stack">
@@ -550,88 +550,82 @@ const Dashboard = () => {
           </div>
         </Panel>
 
-        <Panel className="row-panel" title="Marketplace Health" note="today">
+        <Panel className="row-panel elegant" title="Marketplace Health" note="today">
           <MetricGrid items={healthItems} onNavigate={navigate} />
         </Panel>
 
-        <Panel className="row-panel" title="Marketplace Activity" note="today">
+        <Panel className="row-panel elegant" title="Marketplace Activity" note="today">
           <MetricGrid items={activityItems} onNavigate={navigate} />
         </Panel>
 
-        <Panel className="row-panel" title="Business Metrics" note="platform owner">
-          <MetricGrid items={businessItems} onNavigate={navigate} />
+        <Panel className="row-panel elegant" title="Business Metrics" note="platform owner">
+          <MetricGrid items={businessItems} onNavigate={navigate} variant="commerce" />
         </Panel>
 
-        <Panel className="row-panel" title="Conversion Funnel" note="where users drop off">
+        <Panel className="row-panel elegant" title="Conversion Funnel" note="where users drop off">
           <div className="conversion-track">
-            {funnelStages.map((stage, i) => (
-              <div className="conversion-node" key={stage.label}>
-                {i > 0 && (
-                  <div className="conversion-link">
-                    <span className="conversion-chevron" aria-hidden />
-                    {funnelStages[i - 1].value > 0 && (
-                      <span className="conversion-rate">
-                        {Math.round((stage.value / funnelStages[i - 1].value) * 1000) / 10}%
-                      </span>
-                    )}
+            {funnelStages.map((stage, i) => {
+              const prev = i > 0 ? funnelStages[i - 1].value : null
+              const rate = prev > 0 ? Math.round((stage.value / prev) * 1000) / 10 : null
+              return (
+                <div className="conversion-node" key={stage.label}>
+                  {i > 0 && (
+                    <div className="conversion-link">
+                      <span className="conversion-chevron" aria-hidden />
+                      {rate != null && (
+                        <span className={`conversion-rate${rate >= 100 ? ' hot' : rate < 40 ? ' cold' : ''}`}>
+                          {rate}%
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className={`conversion-orb${i === funnelStages.length - 1 ? ' final' : ''}`}>
+                    <strong>{Number(stage.value).toLocaleString()}</strong>
                   </div>
-                )}
-                <div className="conversion-orb">
-                  <strong>{Number(stage.value).toLocaleString()}</strong>
+                  <div className="conversion-label">{stage.label}</div>
+                  <div className="conversion-step">Step {i + 1}</div>
                 </div>
-                <div className="conversion-label">{stage.label}</div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </Panel>
 
-        {/* Buy Box — full-width horizontal */}
+        {/* Buy Box — full-width elegant rail */}
         <Panel
-          className="row-panel"
+          className="row-panel elegant"
           title="Buy Box Activity"
           action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending?type=buybox')}>View All <Icon name="arrowRight" size={14} /></button>}
         >
-          <div className="row-metrics">
-            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/pending?type=buybox')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/pending?type=buybox') }}>
-              <div className="row-metric-value">{metrics.activeBuyBoxes.toLocaleString()}</div>
-              <div className="row-metric-label">Total Buy Boxes</div>
-            </div>
-            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/pending?type=buybox')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/pending?type=buybox') }}>
-              <div className="row-metric-value">{metrics.activeBuyBoxes.toLocaleString()}</div>
-              <div className="row-metric-label">Active Buy Boxes</div>
-            </div>
-            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/users')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/users') }}>
-              <div className="row-metric-value">{metrics.newBuyBoxThisWeek}</div>
-              <div className="row-metric-label">New This Week</div>
-            </div>
-            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/properties')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/properties') }}>
-              <div className="row-metric-value">{metrics.active}</div>
-              <div className="row-metric-label">Properties Matched</div>
-            </div>
-          </div>
+          <MetricGrid
+            items={[
+              { label: 'Total Buy Boxes', value: metrics.activeBuyBoxes, href: '/admin/pending?type=buybox' },
+              { label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, href: '/admin/pending?type=buybox' },
+              { label: 'New This Week', value: metrics.newBuyBoxThisWeek, href: '/admin/users' },
+              { label: 'Properties Matched', value: metrics.active, href: '/admin/properties' },
+            ]}
+            onNavigate={navigate}
+          />
         </Panel>
 
-        {/* Marketplace Funnel — full-width horizontal */}
-        <Panel className="row-panel" title="Marketplace Funnel">
-          <div className="funnel-row-h">
+        {/* Marketplace Funnel — editorial columns */}
+        <Panel className="row-panel elegant" title="Marketplace Funnel">
+          <div className="funnel-editorial">
             {funnel.map((f, i) => (
               <button
                 type="button"
-                className="funnel-h-item"
+                className="funnel-ed-item"
                 key={f.label}
                 onClick={() => f.href && navigate(f.href)}
               >
-                {i > 0 && <span className="funnel-h-sep" aria-hidden />}
-                <span className={`funnel-item-icon ${f.tone}`}><Icon name={f.icon} size={16} /></span>
-                <div className="funnel-h-copy">
-                  <span className="funnel-item-title">{f.label}</span>
-                  {f.delta !== null && (
-                    <span className={f.delta >= 0 ? 'delta up' : 'delta down'}>
-                      {f.delta >= 0 ? '▲' : '▼'} {Math.abs(f.delta)}%
-                    </span>
-                  )}
-                </div>
-                <span className="funnel-item-value">{f.value.toLocaleString()}</span>
+                <span className="funnel-ed-step">{String(i + 1).padStart(2, '0')}</span>
+                <span className={`funnel-ed-icon ${f.tone}`}><Icon name={f.icon} size={18} /></span>
+                <span className="funnel-ed-label">{f.label}</span>
+                {f.delta !== null && (
+                  <span className={f.delta >= 0 ? 'delta up' : 'delta down'}>
+                    {f.delta >= 0 ? '▲' : '▼'} {Math.abs(f.delta)}%
+                  </span>
+                )}
+                <span className="funnel-ed-value">{f.value.toLocaleString()}</span>
               </button>
             ))}
           </div>
@@ -833,7 +827,7 @@ const Dashboard = () => {
           </div>
         </Panel>
 
-        <Panel className="row-panel" title="User Health" note="users that need attention">
+        <Panel className="row-panel elegant" title="User Health" note="users that need attention">
           <MetricGrid items={userHealthItems} onNavigate={navigate} />
         </Panel>
 
