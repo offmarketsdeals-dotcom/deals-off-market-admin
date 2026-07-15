@@ -47,6 +47,7 @@ const Icon = ({ name, size = 20 }) => (
 const SAMPLE = {
   subscribers: { total: 2478, free: 183, premium: 41, vip: 12 },
   revenueMTD: 4890,
+  revenueToday: 420,
   funnelExtras: { saved: 920, savedDelta: 10.9, questions: 214, questionsDelta: 23.3, offers: 37, offersDelta: 17.3, viewedDelta: -92.3 },
   topPropertyExtras: { watchlists: 18, questions: 7, offers: 3 },
   smsFallback: {
@@ -61,6 +62,60 @@ const SAMPLE = {
     { date: 'Jun 14, 2026', type: 'Subscription', desc: 'VIP Plan - Legacy Holdings', amount: 297, status: 'Completed' },
   ],
 }
+
+const money = (n) => (n == null ? '—' : `$${Number(n).toLocaleString()}`)
+
+const MetricGrid = ({ items, onNavigate }) => (
+  <div className="metric-flow">
+    {items.map((m, i) => (
+      <div key={m.label} className="metric-flow-wrap">
+        {i > 0 && <span className="metric-flow-rule" aria-hidden />}
+        <div
+          className={`metric-flow-item${m.href ? ' clickable' : ''}`}
+          role={m.href ? 'button' : undefined}
+          tabIndex={m.href ? 0 : undefined}
+          onClick={m.href ? () => onNavigate(m.href) : undefined}
+          onKeyDown={m.href ? (e) => { if (e.key === 'Enter') onNavigate(m.href) } : undefined}
+        >
+          <span className="metric-flow-label">{m.label}</span>
+          <span className="metric-flow-value">
+            {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+          </span>
+          {m.note && <span className="metric-flow-note">{m.note}</span>}
+        </div>
+      </div>
+    ))}
+  </div>
+)
+
+const LeaderBoard = ({ title, rows, valueLabel, onNavigate }) => (
+  <div className="leader-card">
+    <div className="leader-card-head">{title}</div>
+    <div className="leader-list">
+      {rows?.length ? rows.map((r, i) => (
+        <button
+          type="button"
+          className="leader-row"
+          key={`${title}-${r.userId || i}`}
+          onClick={() => r.userId && onNavigate(`/admin/users/${r.userId}`)}
+        >
+          <span className="leader-rank">{i + 1}</span>
+          {r.imgUrl ? (
+            <img className="seller-avatar" src={r.imgUrl} alt="" />
+          ) : (
+            <div className="seller-avatar">{(r.name || '?').charAt(0).toUpperCase()}</div>
+          )}
+          <div className="leader-copy">
+            <div className="seller-name">{r.name}</div>
+            <div className="seller-sub">{valueLabel}</div>
+          </div>
+          <strong className="leader-value">{Number(r.value || 0).toLocaleString()}</strong>
+        </button>
+      )) : <p className="no-data">No rankings yet</p>}
+    </div>
+  </div>
+)
+
 
 const daysAgo = (n) => {
   const d = new Date()
@@ -318,10 +373,97 @@ const Dashboard = () => {
     ? Math.round(((metrics.sold || 0) / metrics.totalProperties) * 100)
     : 0
 
+  const health = cc.health || {}
+  const mActivity = cc.marketplaceActivity || {}
+  const business = cc.business || {}
+  const userHealth = cc.userHealth || {}
+  const leaderboards = cc.leaderboards || {}
+  const conversionFunnel = cc.conversionFunnel || {}
+  const alerts = cc.alerts || []
+  const exec = cc.executiveKpis || {}
+
+  const executiveItems = [
+    { label: 'Revenue Today', value: money(exec.revenueToday ?? SAMPLE.revenueToday), href: null, note: 'est.' },
+    { label: 'Active Users Today', value: exec.activeUsersToday ?? 0, href: '/admin/users' },
+    { label: 'New Listings Today', value: exec.newListingsToday ?? health.newListingsToday ?? 0, href: '/admin/properties' },
+    { label: 'Pending Approvals', value: exec.pendingApprovals ?? pending.waitingApproval ?? 0, href: '/admin/pending?type=approval' },
+    { label: 'New Chats Today', value: exec.newChatsToday ?? 0, href: '/admin/chats' },
+    { label: 'Buy Box Matches Today', value: exec.buyBoxMatchesToday ?? 0, href: '/admin/pending?type=buybox' },
+    { label: 'New Leads Today', value: exec.newLeadsToday ?? 0, href: '/admin/views' },
+    { label: 'Offers Submitted Today', value: exec.offersSubmittedToday ?? 0, href: '/admin/views' },
+  ]
+
+  const healthItems = [
+    { label: 'New Users Today', value: health.newUsersToday ?? 0, href: '/admin/users' },
+    { label: 'New Sellers Today', value: health.newSellersToday ?? 0, href: '/admin/users' },
+    { label: 'New Buyers Today', value: health.newBuyersToday ?? 0, href: '/admin/users' },
+    { label: 'New Listings Today', value: health.newListingsToday ?? 0, href: '/admin/properties' },
+    { label: 'Active Listings', value: health.activeListings ?? metrics.active ?? 0, href: '/admin/properties' },
+    { label: 'Listings Pending Approval', value: health.listingsPendingApproval ?? 0, href: '/admin/pending?type=approval' },
+    { label: 'Rejected Listings', value: health.rejectedListings ?? 0, href: '/admin/properties', note: 'soon' },
+    { label: 'Sold Listings', value: health.soldListings ?? metrics.sold ?? 0, href: '/admin/properties' },
+    { label: 'Expired Listings', value: health.expiredListings ?? 0, href: '/admin/properties', note: 'under contract' },
+  ]
+
+  const activityItems = [
+    { label: 'Property Views Today', value: mActivity.propertyViewsToday ?? 0, href: '/admin/views' },
+    { label: 'Saved to Watchlist Today', value: mActivity.watchlistSavesToday ?? 0, href: '/admin/views' },
+    { label: 'Offers Submitted Today', value: mActivity.offersSubmittedToday ?? 0, href: '/admin/views' },
+    { label: 'New Conversations Started', value: mActivity.newConversationsToday ?? 0, href: '/admin/chats' },
+    { label: 'Messages Sent Today', value: mActivity.messagesSentToday ?? 0, href: '/admin/chats' },
+    { label: 'Buy Box Matches Today', value: mActivity.buyBoxMatchesToday ?? 0, href: '/admin/pending?type=buybox' },
+    { label: 'Contact Requests', value: mActivity.contactRequestsToday ?? 0, href: '/admin/views' },
+  ]
+
+  const businessItems = [
+    { label: 'Monthly Recurring Revenue', value: money(business.mrr ?? 0), href: '/admin/users' },
+    { label: 'Revenue Today', value: money(business.revenueToday ?? SAMPLE.revenueToday), href: null, note: 'est.' },
+    { label: 'Revenue This Month', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), href: null, note: 'est.' },
+    { label: 'Active Subscriptions', value: business.activeSubscriptions ?? 0, href: '/admin/users' },
+    { label: 'Renewals This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users' },
+    { label: 'Failed Payments', value: business.failedPayments ?? 0, href: '/admin/users' },
+    { label: 'Trial Users', value: business.trialUsers ?? 0, href: '/admin/users' },
+    { label: 'Free Users', value: business.freeUsers ?? SAMPLE.subscribers.free, href: '/admin/users' },
+    { label: 'Premium Users', value: business.premiumUsers ?? SAMPLE.subscribers.premium, href: '/admin/users' },
+    { label: 'VIP Users', value: business.vipUsers ?? SAMPLE.subscribers.vip, href: '/admin/users' },
+  ]
+
+  const userHealthItems = [
+    { label: 'Never Logged In', value: userHealth.neverLoggedIn ?? 0, href: '/admin/users' },
+    { label: 'Without a Buy Box', value: userHealth.withoutBuyBox ?? metrics.withoutBuyBox ?? 0, href: '/admin/pending?type=buybox' },
+    { label: 'Without Profile Photo', value: userHealth.withoutPhoto ?? 0, href: '/admin/users' },
+    { label: 'Sellers Without Active Listings', value: userHealth.sellersWithoutActiveListings ?? 0, href: '/admin/users' },
+    { label: 'Inactive 30+ Days', value: userHealth.inactive30d ?? 0, href: '/admin/users' },
+  ]
+
+  const funnelStages = [
+    { label: 'Listings', value: conversionFunnel.listings ?? metrics.totalProperties ?? 0 },
+    { label: 'Views', value: conversionFunnel.views ?? metrics.totalViews ?? 0 },
+    { label: 'Watchlist Saves', value: conversionFunnel.watchlistSaves ?? SAMPLE.funnelExtras.saved },
+    { label: 'Conversations', value: conversionFunnel.conversations ?? 0 },
+    { label: 'Offers', value: conversionFunnel.offers ?? SAMPLE.funnelExtras.offers },
+    { label: 'Deals Closed', value: conversionFunnel.dealsClosed ?? metrics.sold ?? 0 },
+  ]
+
+  const metricItems = [
+    {
+      label: 'Subscribers',
+      value: SAMPLE.subscribers.total,
+      sub: `${SAMPLE.subscribers.free} Free · ${SAMPLE.subscribers.premium} Prem · ${SAMPLE.subscribers.vip} VIP`,
+      href: '/admin/users',
+    },
+    ...kpis.map((k) => ({
+      label: k.label,
+      value: k.value,
+      delta: k.delta,
+      href: k.href,
+    })),
+  ]
+
   const notifCount = notifications.length || 0
 
   return (
-    <div className="cc-dashboard">
+    <div className="cc-dashboard cc-rows">
       <div className="cc-topbar">
         <div>
           <h1>Dashboard</h1>
@@ -346,281 +488,58 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* KPI strip — Donezo style: first card featured */}
-      <div className="cc-row-kpis">
-        <div
-          className="kpi-card featured clickable"
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate('/admin/users')}
-          onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/users') }}
-        >
-          <div className="kpi-top">
-            <span className="kpi-label">Subscribers</span>
-            <span className="kpi-icon"><Icon name="star" size={16} /></span>
-          </div>
-          <div>
-            <div className="kpi-value">{SAMPLE.subscribers.total.toLocaleString()}</div>
-            <div className="subs-breakdown">
-              <span><b>{SAMPLE.subscribers.free}</b> Free</span>
-              <span><b>{SAMPLE.subscribers.premium}</b> Premium</span>
-              <span><b>{SAMPLE.subscribers.vip}</b> VIP</span>
-            </div>
-          </div>
-        </div>
-        {kpis.map((k) => (
-          <div
-            key={k.label}
-            className={`kpi-card${k.href ? ' clickable' : ''}`}
-            role={k.href ? 'button' : undefined}
-            tabIndex={k.href ? 0 : undefined}
-            onClick={k.href ? () => navigate(k.href) : undefined}
-            onKeyDown={k.href ? (e) => { if (e.key === 'Enter') navigate(k.href) } : undefined}
-          >
-            <div className="kpi-top">
-              <span className="kpi-label">{k.label}</span>
-              <span className="kpi-icon"><Icon name={k.icon} size={16} /></span>
-            </div>
-            <div>
-              <div className="kpi-value">{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</div>
-              {k.delta !== null && <Delta value={k.delta} />}
+      {/* Borderless metrics row */}
+      <section className="metrics-strip">
+        {metricItems.map((m, i) => (
+          <div key={m.label} className="metrics-strip-item-wrap">
+            {i > 0 && <div className="metrics-divider" aria-hidden />}
+            <div
+              className={`metrics-item${m.href ? ' clickable' : ''}`}
+              role={m.href ? 'button' : undefined}
+              tabIndex={m.href ? 0 : undefined}
+              onClick={m.href ? () => navigate(m.href) : undefined}
+              onKeyDown={m.href ? (e) => { if (e.key === 'Enter') navigate(m.href) } : undefined}
+            >
+              <span className="metrics-label">{m.label}</span>
+              <span className="metrics-value">
+                {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+              </span>
+              {m.sub && <span className="metrics-sub">{m.sub}</span>}
+              {m.delta !== null && m.delta !== undefined && <Delta value={m.delta} />}
             </div>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div className="cc-bento">
-        <div className="cc-bento-left">
-          {/* Analytics = Email Performance */}
-          <Panel
-            title="Email Performance"
-            note="(this week)"
-            action={<button type="button" className="link-btn" onClick={() => navigate('/admin/email')}>Report <Icon name="arrowRight" size={14} /></button>}
-          >
-            <div className="analytics-metrics">
-              {emailMetrics.slice(0, 4).map((m) => (
-                <div
-                  key={m.label}
-                  className="perf-metric clickable"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate(m.href)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') navigate(m.href) }}
-                >
-                  <div className="pm-value">{m.value}</div>
-                  <div className="pm-label">{m.label}</div>
-                  {m.sub && <span className="pm-pct">{m.sub}</span>}
-                </div>
-              ))}
-            </div>
-            <div className="perf-chart">
-              <EmailPerfLine labels={emailSeriesLabels} sent={emailSeries.sent} opened={emailSeries.opened} clicked={emailSeries.clicked} />
-            </div>
-            <div className="analytics-metrics" style={{ marginTop: 4 }}>
-              {emailMetrics.slice(4).map((m) => (
-                <div
-                  key={m.label}
-                  className="perf-metric clickable"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate(m.href)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') navigate(m.href) }}
-                >
-                  <div className="pm-value">{m.value}</div>
-                  <div className="pm-label">{m.label}</div>
-                </div>
-              ))}
-              <div
-                className="perf-metric clickable"
-                role="button"
-                tabIndex={0}
-                onClick={() => navigate('/admin/sms')}
-                onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/sms') }}
+      {/* Executive KPIs — glance layer */}
+      <section className="exec-strip">
+        <div className="section-label">Dashboard KPIs</div>
+        <MetricGrid items={executiveItems} onNavigate={navigate} />
+      </section>
+
+      <div className="cc-stack">
+        {/* Live alerts */}
+        <Panel className="row-panel" title="Alerts" note="needs attention">
+          <div className="alerts-row">
+            {alerts.length > 0 ? alerts.map((a) => (
+              <button
+                type="button"
+                key={a.id}
+                className={`alert-chip ${a.severity || 'info'}`}
+                onClick={() => a.href && navigate(a.href)}
               >
-                <div className="pm-value">{sms.deliveryRate}%</div>
-                <div className="pm-label">SMS Delivery</div>
-              </div>
-            </div>
-          </Panel>
-
-          {/* Team = Top Sellers */}
-          <Panel
-            title="Top Sellers"
-            note="(this week)"
-            action={<button type="button" className="link-btn" onClick={() => navigate('/admin/users')}>View All <Icon name="arrowRight" size={14} /></button>}
-          >
-            <div className="seller-list">
-              {metrics.topSellers.length > 0 ? metrics.topSellers.map((s) => {
-                const badges = sellerBadges(s.user, s.tier)
-                const statusTone = s.tier === 'vip' || s.tier === 'premium' ? 'done' : s.count > 0 ? 'progress' : 'pending'
-                const statusLabel = s.tier === 'vip' ? 'VIP' : s.tier === 'premium' ? 'Premium' : s.count > 0 ? 'Active' : 'Pending'
-                return (
-                  <div
-                    className="seller-row clickable"
-                    key={s.userId}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => navigate(`/admin/users/${s.userId}`)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/admin/users/${s.userId}`) }}
-                  >
-                    {s.user?.imgUrl ? (
-                      <img className="seller-avatar" src={s.user.imgUrl} alt="" />
-                    ) : (
-                      <div className="seller-avatar">{(s.user?.name || s.user?.email || '?')?.charAt(0)?.toUpperCase() || '?'}</div>
-                    )}
-                    <div>
-                      <div className="seller-name">{s.user?.name || s.user?.email || 'Unknown seller'}</div>
-                      <div className="seller-sub">{s.count} {s.count === 1 ? 'listing' : 'listings'} · {s.views.toLocaleString()} views</div>
-                      {badges.length > 0 && (
-                        <div className="seller-badges">
-                          {badges.map((b) => (
-                            <span key={b.label} className={`seller-badge ${b.tone}`}>{b.label}</span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <span className={`status-pill ${statusTone}`}>{statusLabel}</span>
-                  </div>
-                )
-              }) : <p className="no-data">No sellers yet</p>}
-            </div>
-          </Panel>
-
-          {/* Buy Box activity strip */}
-          <Panel
-            title="Buy Box Activity"
-            action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending?type=buybox')}>View All <Icon name="arrowRight" size={14} /></button>}
-          >
-            <div className="buybox-strip">
-              <div className="mini-stat clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/pending?type=buybox')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/pending?type=buybox') }}>
-                <div className="mini-value">{metrics.activeBuyBoxes.toLocaleString()}</div>
-                <div className="mini-label">Total Buy Boxes</div>
-              </div>
-              <div className="mini-stat clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/pending?type=buybox')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/pending?type=buybox') }}>
-                <div className="mini-value">{metrics.activeBuyBoxes.toLocaleString()}</div>
-                <div className="mini-label">Active Buy Boxes</div>
-              </div>
-              <div className="mini-stat clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/users')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/users') }}>
-                <div className="mini-value">{metrics.newBuyBoxThisWeek}</div>
-                <div className="mini-label">New This Week</div>
-              </div>
-              <div className="mini-stat clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/properties')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/properties') }}>
-                <div className="mini-value">{metrics.active}</div>
-                <div className="mini-label">Properties Matched</div>
-              </div>
-            </div>
-          </Panel>
-        </div>
-
-        <div className="cc-bento-right">
-          {/* Reminder = Top Property */}
-          <Panel className="reminder-card" title="Top Performing Property" note="(this week)">
-            {topProp ? (
-              <>
-                <div
-                  className="top-prop-img clickable"
-                  onClick={() => goTopProp('views')}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('views') }}
-                >
-                  {topPropImg ? <img src={topPropImg} alt={topProp.title} /> : <div className="top-prop-ph"><Icon name="home" size={24} /></div>}
-                </div>
-                <div>
-                  <h4
-                    className="top-prop-title clickable-text"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => goTopProp()}
-                    onKeyDown={(e) => { if (e.key === 'Enter') goTopProp() }}
-                  >
-                    {topProp.title || 'Untitled'}
-                  </h4>
-                  <div className="top-prop-city">
-                    {topProp.location?.address?.city || ''}
-                    {topProp.location?.address?.state ? `, ${topProp.location.address.state}` : ''}
-                  </div>
-                  <button type="button" className="btn-gold" onClick={() => goTopProp()}>
-                    View Analytics <Icon name="arrowRight" size={12} />
-                  </button>
-                </div>
-                <div className="top-prop-stats">
-                  <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('views')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('views') }}>
-                    <Icon name="eye" size={14} />
-                    <b>{(topInsights?.totalViews ?? topProp.totalViews ?? 0).toLocaleString()}</b>
-                    <span>Views</span>
-                  </div>
-                  <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('saves')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('saves') }}>
-                    <Icon name="heart" size={14} />
-                    <b>{(topInsights?.saves ?? SAMPLE.topPropertyExtras.watchlists).toLocaleString()}</b>
-                    <span>Saved</span>
-                  </div>
-                  <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('questions')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('questions') }}>
-                    <Icon name="help" size={14} />
-                    <b>{(topInsights?.questions ?? SAMPLE.topPropertyExtras.questions).toLocaleString()}</b>
-                    <span>Qs</span>
-                  </div>
-                  <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('offers')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('offers') }}>
-                    <Icon name="tag" size={14} />
-                    <b>{(topInsights?.offers ?? SAMPLE.topPropertyExtras.offers).toLocaleString()}</b>
-                    <span>Offers</span>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="no-data">No properties yet</p>
+                <span className="alert-dot" />
+                <span>{a.text}</span>
+                {a.sample && <em>sample</em>}
+              </button>
+            )) : (
+              <p className="no-data">No active alerts — marketplace looks healthy</p>
             )}
-          </Panel>
+          </div>
+        </Panel>
 
-          {/* Project list = Funnel */}
-          <Panel title="Marketplace Funnel">
-            <div className="funnel-list">
-              {funnel.map((f) => (
-                <button
-                  type="button"
-                  className="funnel-item"
-                  key={f.label}
-                  onClick={() => f.href && navigate(f.href)}
-                >
-                  <span className={`funnel-item-icon ${f.tone}`}><Icon name={f.icon} size={16} /></span>
-                  <div>
-                    <div className="funnel-item-title">{f.label}</div>
-                    {f.delta !== null && (
-                      <div className="funnel-item-sub">
-                        <span className={f.delta >= 0 ? 'delta up' : 'delta down'}>
-                          {f.delta >= 0 ? '▲' : '▼'} {Math.abs(f.delta)}% vs last week
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  <span className="funnel-item-value">{f.value.toLocaleString()}</span>
-                </button>
-              ))}
-            </div>
-          </Panel>
-
-          {/* Progress doughnut */}
-          <Panel title="Listing Progress">
-            <div className="progress-wrap">
-              <div className="progress-ring">
-                <StatusDoughnut
-                  active={metrics.active || 0}
-                  sold={metrics.sold || 0}
-                  pending={metrics.pendingProps || Math.max(0, (metrics.totalProperties || 0) - (metrics.active || 0) - (metrics.sold || 0))}
-                />
-              </div>
-              <div className="progress-center">
-                <strong>{endedPct}%</strong>
-                <span>Listings Sold</span>
-              </div>
-            </div>
-          </Panel>
-        </div>
-      </div>
-
-      {/* Full-width Quick Actions */}
-      <div className="cc-row-actions">
-        <Panel className="dark" title="Quick Actions" note="Admin tools">
+        {/* Quick Actions full width */}
+        <Panel className="dark row-panel" title="Quick Actions" note="Admin tools">
           <div className="qa-dark-grid">
             {quickActions.map((q) => (
               <button type="button" className="qa-btn" key={q.label} onClick={q.onClick}>
@@ -630,34 +549,241 @@ const Dashboard = () => {
             ))}
           </div>
         </Panel>
-      </div>
 
-      {/* Bottom row */}
-      <div className="cc-row-bottom">
-        <Panel title="Recent Activity" action={<button type="button" className="link-btn" onClick={() => navigate('/admin/views')}>View All <Icon name="arrowRight" size={14} /></button>}>
-          <div className="activity-list">
-            {activity.length > 0 ? activity.slice(0, 7).map((a) => (
-              <div
-                className="activity-row clickable"
-                key={a.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => a.href && navigate(a.href)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && a.href) navigate(a.href) }}
-              >
-                <span className="activity-dot green" />
-                <div>
-                  <div className="activity-title">{a.text}</div>
-                  <div className="activity-sub">{a.sub}</div>
+        <Panel className="row-panel" title="Marketplace Health" note="today">
+          <MetricGrid items={healthItems} onNavigate={navigate} />
+        </Panel>
+
+        <Panel className="row-panel" title="Marketplace Activity" note="today">
+          <MetricGrid items={activityItems} onNavigate={navigate} />
+        </Panel>
+
+        <Panel className="row-panel" title="Business Metrics" note="platform owner">
+          <MetricGrid items={businessItems} onNavigate={navigate} />
+        </Panel>
+
+        <Panel className="row-panel" title="Conversion Funnel" note="where users drop off">
+          <div className="conversion-track">
+            {funnelStages.map((stage, i) => (
+              <div className="conversion-node" key={stage.label}>
+                {i > 0 && (
+                  <div className="conversion-link">
+                    <span className="conversion-chevron" aria-hidden />
+                    {funnelStages[i - 1].value > 0 && (
+                      <span className="conversion-rate">
+                        {Math.round((stage.value / funnelStages[i - 1].value) * 1000) / 10}%
+                      </span>
+                    )}
+                  </div>
+                )}
+                <div className="conversion-orb">
+                  <strong>{Number(stage.value).toLocaleString()}</strong>
                 </div>
-                <span className="activity-time">{timeAgo(a.at)}</span>
+                <div className="conversion-label">{stage.label}</div>
               </div>
-            )) : <p className="no-data">No marketplace activity yet</p>}
+            ))}
           </div>
         </Panel>
 
-        <Panel title="Recent Transactions" note="(sample)" action={<button type="button" className="link-btn">View All <Icon name="arrowRight" size={14} /></button>}>
-          <div className="tx-table">
+        {/* Buy Box — full-width horizontal */}
+        <Panel
+          className="row-panel"
+          title="Buy Box Activity"
+          action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending?type=buybox')}>View All <Icon name="arrowRight" size={14} /></button>}
+        >
+          <div className="row-metrics">
+            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/pending?type=buybox')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/pending?type=buybox') }}>
+              <div className="row-metric-value">{metrics.activeBuyBoxes.toLocaleString()}</div>
+              <div className="row-metric-label">Total Buy Boxes</div>
+            </div>
+            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/pending?type=buybox')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/pending?type=buybox') }}>
+              <div className="row-metric-value">{metrics.activeBuyBoxes.toLocaleString()}</div>
+              <div className="row-metric-label">Active Buy Boxes</div>
+            </div>
+            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/users')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/users') }}>
+              <div className="row-metric-value">{metrics.newBuyBoxThisWeek}</div>
+              <div className="row-metric-label">New This Week</div>
+            </div>
+            <div className="row-metric clickable" role="button" tabIndex={0} onClick={() => navigate('/admin/properties')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/admin/properties') }}>
+              <div className="row-metric-value">{metrics.active}</div>
+              <div className="row-metric-label">Properties Matched</div>
+            </div>
+          </div>
+        </Panel>
+
+        {/* Marketplace Funnel — full-width horizontal */}
+        <Panel className="row-panel" title="Marketplace Funnel">
+          <div className="funnel-row-h">
+            {funnel.map((f, i) => (
+              <button
+                type="button"
+                className="funnel-h-item"
+                key={f.label}
+                onClick={() => f.href && navigate(f.href)}
+              >
+                {i > 0 && <span className="funnel-h-sep" aria-hidden />}
+                <span className={`funnel-item-icon ${f.tone}`}><Icon name={f.icon} size={16} /></span>
+                <div className="funnel-h-copy">
+                  <span className="funnel-item-title">{f.label}</span>
+                  {f.delta !== null && (
+                    <span className={f.delta >= 0 ? 'delta up' : 'delta down'}>
+                      {f.delta >= 0 ? '▲' : '▼'} {Math.abs(f.delta)}%
+                    </span>
+                  )}
+                </div>
+                <span className="funnel-item-value">{f.value.toLocaleString()}</span>
+              </button>
+            ))}
+          </div>
+        </Panel>
+
+        {/* Top property — wide horizontal listing row */}
+        <Panel className="row-panel" title="Top Performing Property" note="(this week)">
+          {topProp ? (
+            <div className="listing-row">
+              <div
+                className="listing-row-img clickable"
+                onClick={() => goTopProp('views')}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('views') }}
+              >
+                {topPropImg ? <img src={topPropImg} alt={topProp.title} /> : <div className="top-prop-ph"><Icon name="home" size={24} /></div>}
+              </div>
+              <div className="listing-row-main">
+                <h4
+                  className="top-prop-title clickable-text"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => goTopProp()}
+                  onKeyDown={(e) => { if (e.key === 'Enter') goTopProp() }}
+                >
+                  {topProp.title || 'Untitled'}
+                </h4>
+                <div className="top-prop-city">
+                  {topProp.location?.address?.city || ''}
+                  {topProp.location?.address?.state ? `, ${topProp.location.address.state}` : ''}
+                </div>
+                <button type="button" className="btn-gold listing-cta" onClick={() => goTopProp()}>
+                  View Analytics <Icon name="arrowRight" size={12} />
+                </button>
+              </div>
+              <div className="listing-row-stats">
+                <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('views')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('views') }}>
+                  <Icon name="eye" size={14} />
+                  <b>{(topInsights?.totalViews ?? topProp.totalViews ?? 0).toLocaleString()}</b>
+                  <span>Views</span>
+                </div>
+                <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('saves')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('saves') }}>
+                  <Icon name="heart" size={14} />
+                  <b>{(topInsights?.saves ?? SAMPLE.topPropertyExtras.watchlists).toLocaleString()}</b>
+                  <span>Saved</span>
+                </div>
+                <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('questions')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('questions') }}>
+                  <Icon name="help" size={14} />
+                  <b>{(topInsights?.questions ?? SAMPLE.topPropertyExtras.questions).toLocaleString()}</b>
+                  <span>Questions</span>
+                </div>
+                <div className="clickable" role="button" tabIndex={0} onClick={() => goTopProp('offers')} onKeyDown={(e) => { if (e.key === 'Enter') goTopProp('offers') }}>
+                  <Icon name="tag" size={14} />
+                  <b>{(topInsights?.offers ?? SAMPLE.topPropertyExtras.offers).toLocaleString()}</b>
+                  <span>Offers</span>
+                </div>
+              </div>
+              <div className="listing-row-progress">
+                <div className="progress-ring">
+                  <StatusDoughnut
+                    active={metrics.active || 0}
+                    sold={metrics.sold || 0}
+                    pending={metrics.pendingProps || Math.max(0, (metrics.totalProperties || 0) - (metrics.active || 0) - (metrics.sold || 0))}
+                  />
+                </div>
+                <div className="progress-center">
+                  <strong>{endedPct}%</strong>
+                  <span>Sold</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="no-data">No properties yet</p>
+          )}
+        </Panel>
+
+        {/* Email — full width */}
+        <Panel
+          className="row-panel"
+          title="Email Performance"
+          note="(this week)"
+          action={<button type="button" className="link-btn" onClick={() => navigate('/admin/email')}>Report <Icon name="arrowRight" size={14} /></button>}
+        >
+          <div className="analytics-metrics wide">
+            {emailMetrics.map((m) => (
+              <div
+                key={m.label}
+                className="perf-metric clickable"
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate(m.href)}
+                onKeyDown={(e) => { if (e.key === 'Enter') navigate(m.href) }}
+              >
+                <div className="pm-value">{m.value}</div>
+                <div className="pm-label">{m.label}</div>
+                {m.sub && <span className="pm-pct">{m.sub}</span>}
+              </div>
+            ))}
+          </div>
+          <div className="perf-chart tall">
+            <EmailPerfLine labels={emailSeriesLabels} sent={emailSeries.sent} opened={emailSeries.opened} clicked={emailSeries.clicked} />
+          </div>
+        </Panel>
+
+        {/* Top Sellers — full width horizontal scroller/list */}
+        <Panel
+          className="row-panel"
+          title="Top Sellers"
+          note="(this week)"
+          action={<button type="button" className="link-btn" onClick={() => navigate('/admin/users')}>View All <Icon name="arrowRight" size={14} /></button>}
+        >
+          <div className="seller-row-h">
+            {metrics.topSellers.length > 0 ? metrics.topSellers.map((s) => {
+              const badges = sellerBadges(s.user, s.tier)
+              const statusTone = s.tier === 'vip' || s.tier === 'premium' ? 'done' : s.count > 0 ? 'progress' : 'pending'
+              const statusLabel = s.tier === 'vip' ? 'VIP' : s.tier === 'premium' ? 'Premium' : s.count > 0 ? 'Active' : 'Pending'
+              return (
+                <div
+                  className="seller-h-card clickable"
+                  key={s.userId}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/admin/users/${s.userId}`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/admin/users/${s.userId}`) }}
+                >
+                  {s.user?.imgUrl ? (
+                    <img className="seller-avatar" src={s.user.imgUrl} alt="" />
+                  ) : (
+                    <div className="seller-avatar">{(s.user?.name || s.user?.email || '?')?.charAt(0)?.toUpperCase() || '?'}</div>
+                  )}
+                  <div className="seller-h-copy">
+                    <div className="seller-name">{s.user?.name || s.user?.email || 'Unknown seller'}</div>
+                    <div className="seller-sub">{s.count} listings · {s.views.toLocaleString()} views</div>
+                    {badges.length > 0 && (
+                      <div className="seller-badges">
+                        {badges.slice(0, 2).map((b) => (
+                          <span key={b.label} className={`seller-badge ${b.tone}`}>{b.label}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <span className={`status-pill ${statusTone}`}>{statusLabel}</span>
+                </div>
+              )
+            }) : <p className="no-data">No sellers yet</p>}
+          </div>
+        </Panel>
+
+        {/* Transactions — full width */}
+        <Panel className="row-panel" title="Recent Transactions" note="(sample)" action={<button type="button" className="link-btn">View All <Icon name="arrowRight" size={14} /></button>}>
+          <div className="tx-table wide">
             <div className="tx-head">
               <span>Date</span><span>Type</span><span>Description</span><span>Amount</span><span>Status</span>
             </div>
@@ -673,8 +799,30 @@ const Dashboard = () => {
           </div>
         </Panel>
 
-        <Panel title="Pending Approvals" action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending')}>Open Queue <Icon name="arrowRight" size={14} /></button>}>
-          <div className="priority-queue">
+        <Panel className="row-panel" title="Activity Feed" note="live marketplace events" action={<button type="button" className="link-btn" onClick={() => navigate('/admin/views')}>View All <Icon name="arrowRight" size={14} /></button>}>
+          <div className="activity-list wide">
+            {activity.length > 0 ? activity.slice(0, 12).map((a) => (
+              <div
+                className="activity-row clickable"
+                key={a.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => a.href && navigate(a.href)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && a.href) navigate(a.href) }}
+              >
+                <span className={`activity-dot ${a.tone === 'gold' ? 'gold' : 'green'}`} />
+                <div>
+                  <div className="activity-title">{a.text}</div>
+                  <div className="activity-sub">{a.sub}</div>
+                </div>
+                <span className="activity-time">{timeAgo(a.at)}</span>
+              </div>
+            )) : <p className="no-data">No marketplace activity yet</p>}
+          </div>
+        </Panel>
+
+        <Panel className="row-panel" title="Pending Approvals" action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending')}>Open Queue <Icon name="arrowRight" size={14} /></button>}>
+          <div className="priority-queue wide">
             {pendingQueue.map((p) => (
               <button type="button" className="priority-row" key={p.label} onClick={() => navigate(p.href)}>
                 <span className={`priority-dot ${p.tone}`} />
@@ -684,43 +832,33 @@ const Dashboard = () => {
             ))}
           </div>
         </Panel>
-      </div>
 
-      <div className="cc-row-bottom cc-row-alerts">
-        <Panel title="Notifications" action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending')}>View All <Icon name="arrowRight" size={14} /></button>}>
-          <div className="notif-list" id="cc-notifications">
-            {notifications.length > 0 ? notifications.map((n) => (
-              <button type="button" className="notif-row" key={n.id} onClick={() => n.href && navigate(n.href)}>
-                <span className="notif-bell"><Icon name="bell" size={14} /></span>
-                <span className="notif-text">{n.text}</span>
-                <span className="activity-time">{n.at ? timeAgo(n.at) : ''}</span>
-              </button>
-            )) : (
-              <p className="no-data">No notifications right now</p>
-            )}
+        <Panel className="row-panel" title="User Health" note="users that need attention">
+          <MetricGrid items={userHealthItems} onNavigate={navigate} />
+        </Panel>
+
+        <Panel className="row-panel" title="Leaderboards" note="marketplace rankings">
+          <div className="leaderboards-grid">
+            <LeaderBoard title="Top Sellers" rows={leaderboards.topSellers} valueLabel="Total views" onNavigate={navigate} />
+            <LeaderBoard title="Most Property Views" rows={leaderboards.mostPropertyViews} valueLabel="Views" onNavigate={navigate} />
+            <LeaderBoard title="Most Listings" rows={leaderboards.mostListings} valueLabel="Listings" onNavigate={navigate} />
+            <LeaderBoard title="Most Buyer Leads" rows={leaderboards.mostBuyerLeads} valueLabel="Leads / offers" onNavigate={navigate} />
+            <LeaderBoard title="Most Deals Closed" rows={leaderboards.mostDealsClosed} valueLabel="Sold deals" onNavigate={navigate} />
+            <LeaderBoard title="Top Buyers" rows={leaderboards.topBuyers} valueLabel="Offers submitted" onNavigate={navigate} />
+            <LeaderBoard title="Most Offers Submitted" rows={leaderboards.mostOffersSubmitted} valueLabel="Offers" onNavigate={navigate} />
+            <LeaderBoard title="Most Messages" rows={leaderboards.mostMessages} valueLabel="Messages" onNavigate={navigate} />
+            <LeaderBoard title="Most Buy Box Matches" rows={leaderboards.mostBuyBoxMatches} valueLabel="Matches" onNavigate={navigate} />
           </div>
         </Panel>
 
-        <Panel title="System Status">
-          <div className="system-grid">
-            {systemStatus.length > 0 ? systemStatus.map((s) => (
-              <div className="system-row" key={s.key}>
-                <span className={`system-dot ${s.ok ? 'ok' : 'bad'}`} />
-                <span>{s.label}</span>
-                <span className={`system-state ${s.ok ? 'ok' : 'bad'}`}>{s.ok ? 'Online' : 'Check'}</span>
-              </div>
-            )) : (
-              <p className="no-data">Status unavailable</p>
-            )}
-          </div>
-        </Panel>
-
+        {/* SMS full width */}
         <Panel
+          className="row-panel"
           title="SMS Performance"
           note="(this week)"
           action={<button type="button" className="link-btn" onClick={() => navigate('/admin/sms')}>Logs <Icon name="arrowRight" size={14} /></button>}
         >
-          <div className="sms-inline">
+          <div className="sms-inline wide">
             {smsMetrics.map((m) => (
               <div
                 key={m.label}
@@ -735,10 +873,41 @@ const Dashboard = () => {
               </div>
             ))}
           </div>
-          <div className="perf-chart perf-chart-sm">
+          <div className="perf-chart">
             <SmsPerfBar labels={emailSeriesLabels} delivered={sms.series} />
           </div>
         </Panel>
+
+        {/* Notifications + System */}
+        <div className="cc-row-split">
+          <Panel className="row-panel grow-2" title="Notifications" action={<button type="button" className="link-btn" onClick={() => navigate('/admin/pending')}>View All <Icon name="arrowRight" size={14} /></button>}>
+            <div className="notif-list" id="cc-notifications">
+              {notifications.length > 0 ? notifications.map((n) => (
+                <button type="button" className="notif-row" key={n.id} onClick={() => n.href && navigate(n.href)}>
+                  <span className="notif-bell"><Icon name="bell" size={14} /></span>
+                  <span className="notif-text">{n.text}</span>
+                  <span className="activity-time">{n.at ? timeAgo(n.at) : ''}</span>
+                </button>
+              )) : (
+                <p className="no-data">No notifications right now</p>
+              )}
+            </div>
+          </Panel>
+
+          <Panel className="row-panel grow-1" title="System Status">
+            <div className="system-grid single">
+              {systemStatus.length > 0 ? systemStatus.map((s) => (
+                <div className="system-row" key={s.key}>
+                  <span className={`system-dot ${s.ok ? 'ok' : 'bad'}`} />
+                  <span>{s.label}</span>
+                  <span className={`system-state ${s.ok ? 'ok' : 'bad'}`}>{s.ok ? 'Online' : 'Check'}</span>
+                </div>
+              )) : (
+                <p className="no-data">Status unavailable</p>
+              )}
+            </div>
+          </Panel>
+        </div>
       </div>
     </div>
   )
