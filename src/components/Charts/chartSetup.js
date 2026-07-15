@@ -42,7 +42,8 @@ export const chartColors = {
 }
 
 ChartJS.defaults.font.family =
-  "'Poppins', 'Roboto', 'Helvetica', 'Arial', sans-serif"
+  "'Plus Jakarta Sans', system-ui, sans-serif"
 ChartJS.defaults.color = chartColors.text
+ChartJS.defaults.font.size = 11
 
 export default ChartJS
