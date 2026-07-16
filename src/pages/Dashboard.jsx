@@ -389,7 +389,7 @@ const Dashboard = () => {
   const pendingQueue = [
     { tone: 'orange', label: 'Properties waiting for approval', value: pending.waitingApproval ?? 0, href: '/admin/pending?type=approval' },
     { tone: 'red', label: 'Properties missing photos', value: pending.missingPhotos ?? 0, href: '/admin/pending?type=photos' },
-    { tone: 'yellow', label: 'Users without Buy Box', value: pending.usersWithoutBuyBox ?? metrics.withoutBuyBox, href: '/admin/pending?type=buybox' },
+    { tone: 'gold', label: 'Users without Buy Box', value: pending.usersWithoutBuyBox ?? metrics.withoutBuyBox, href: '/admin/pending?type=buybox' },
     { tone: 'blue', label: 'Failed Email Campaigns', value: pending.failedEmailCampaigns ?? 0, href: '/admin/pending?type=email' },
     { tone: 'purple', label: 'Failed SMS Campaigns', value: pending.failedSmsCampaigns ?? 0, href: '/admin/pending?type=sms' },
     { tone: 'green', label: 'Pending Support Messages', value: pending.pendingSupportMessages ?? 0, href: '/admin/pending?type=support' },

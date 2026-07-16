@@ -27,15 +27,15 @@ ChartJS.register(
 
 // Brand palette shared across all admin charts
 export const chartColors = {
-  gold: '#C49A00',
-  goldSoft: 'rgba(196, 154, 0, 0.15)',
+  gold: '#B68A37',
+  goldSoft: 'rgba(182, 138, 55, 0.15)',
   navy: '#2F4050',
   navySoft: 'rgba(47, 64, 80, 0.15)',
   success: '#059669',
   successSoft: 'rgba(5, 150, 105, 0.15)',
   info: '#3b82f6',
   infoSoft: 'rgba(59, 130, 246, 0.15)',
-  warning: '#f59e0b',
+  warning: '#B68A37',
   danger: '#dc2626',
   grid: 'rgba(0, 0, 0, 0.05)',
   text: '#6C6C6C',
