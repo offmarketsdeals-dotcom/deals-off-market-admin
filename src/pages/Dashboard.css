@@ -899,10 +899,155 @@
   margin-bottom: 10px;
 }
 
-.exec-strip.elegant {
+.exec-strip {
   margin-bottom: var(--gap);
-  padding: 6px 0 18px;
-  border-bottom: 1px solid rgba(28, 36, 52, 0.07);
+}
+
+.exec-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.exec-strip-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(196, 154, 0, 0.85);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(196, 154, 0, 0.28);
+  background: rgba(196, 154, 0, 0.08);
+}
+
+.exec-kpi-bar {
+  position: relative;
+  border-radius: 18px;
+  padding: 2px;
+  background: linear-gradient(135deg, rgba(196, 154, 0, 0.55) 0%, rgba(47, 64, 80, 0.35) 45%, rgba(196, 154, 0, 0.4) 100%);
+  box-shadow: 0 14px 36px rgba(28, 36, 52, 0.12);
+}
+
+.exec-kpi-bar-inner {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 4px 6px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #2f4050 0%, #243442 52%, #1e2d3a 100%);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.exec-kpi-cell-wrap {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 118px;
+}
+
+.exec-kpi-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 14px 0;
+  background: linear-gradient(180deg, transparent, rgba(196, 154, 0, 0.35) 35%, rgba(196, 154, 0, 0.35) 65%, transparent);
+  flex-shrink: 0;
+}
+
+.exec-kpi-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.exec-kpi-cell.featured {
+  min-width: 148px;
+  margin: 4px 2px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #c49a00 0%, #a67f00 48%, #8f6d00 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.exec-kpi-cell.featured .exec-kpi-label {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.exec-kpi-cell.featured .exec-kpi-value {
+  color: #fff;
+  font-size: 36px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.exec-kpi-cell.featured .exec-kpi-note {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.exec-kpi-badge {
+  align-self: flex-start;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 999px;
+  padding: 3px 7px;
+  margin-bottom: 2px;
+}
+
+.exec-kpi-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+  line-height: 1.35;
+}
+
+.exec-kpi-value {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: #fff;
+}
+
+.exec-kpi-cell.money:not(.featured) .exec-kpi-value {
+  font-size: 24px;
+  color: #efd58a;
+}
+
+.exec-kpi-note {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(239, 213, 138, 0.75);
+}
+
+.exec-kpi-cell.clickable {
+  cursor: pointer;
+}
+
+.exec-kpi-cell.clickable:hover {
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
+}
+
+.exec-kpi-cell.featured.clickable:hover {
+  background: linear-gradient(145deg, #d4a800 0%, #b08800 48%, #967400 100%);
+  transform: translateY(-1px);
 }
 
 .panel.elegant {
@@ -1004,64 +1149,90 @@
 .stat-rail-spark,
 .stat-rail-line { display: none; }
 
-/* Visual style for the 3 requested sections */
-.stat-rail.showcase {
-  gap: 10px;
+/* Unique looks per section */
+.health-panel {
+  background: linear-gradient(180deg, #f7fbff 0%, #f3f8ff 100%);
 }
-
-.stat-rail.showcase .stat-rail-item {
-  min-height: 116px;
-  padding: 12px 12px 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(28, 36, 52, 0.08);
-  background:
-    radial-gradient(130% 120% at 0% 0%, rgba(182, 138, 55, 0.1) 0%, rgba(182, 138, 55, 0) 52%),
-    linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
-  box-shadow: 0 8px 18px rgba(28, 36, 52, 0.06);
+.health-panel .panel-head::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 8px;
+  background: #2563eb;
 }
-
-.stat-rail.showcase .stat-rail-item:hover {
-  border-color: rgba(182, 138, 55, 0.42);
-  box-shadow: 0 12px 22px rgba(182, 138, 55, 0.16);
+.stat-rail.health .stat-rail-item {
+  border-color: rgba(37, 99, 235, 0.2);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
 }
-
-.stat-rail.showcase .stat-rail-label {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-}
-
-.stat-rail.showcase .stat-rail-value {
-  font-size: 34px;
-  letter-spacing: -0.06em;
-}
-
-.stat-rail.showcase.commerce .stat-rail-value {
-  font-size: 30px;
-}
-
-.stat-rail.showcase .stat-rail-spark {
+.stat-rail.health .stat-rail-spark {
   display: block;
   width: 100%;
   height: 4px;
   border-radius: 999px;
-  background:
-    linear-gradient(90deg, #4f46e5 0%, #4f46e5 var(--pct), rgba(28, 36, 52, 0.1) var(--pct), rgba(28, 36, 52, 0.1) 100%);
   margin-top: auto;
 }
-
-.stat-rail.showcase .stat-rail-item:nth-child(3n + 1) .stat-rail-spark {
-  background:
-    linear-gradient(90deg, #b68a37 0%, #b68a37 var(--pct), rgba(28, 36, 52, 0.1) var(--pct), rgba(28, 36, 52, 0.1) 100%);
+.stat-rail.health .stat-rail-spark {
+  background: linear-gradient(90deg, #2563eb 0%, #2563eb var(--pct), rgba(28, 36, 52, 0.12) var(--pct), rgba(28, 36, 52, 0.12) 100%);
 }
 
-.stat-rail.showcase .stat-rail-item:nth-child(3n + 2) .stat-rail-spark {
-  background:
-    linear-gradient(90deg, #2563eb 0%, #2563eb var(--pct), rgba(28, 36, 52, 0.1) var(--pct), rgba(28, 36, 52, 0.1) 100%);
+.activity-panel {
+  background: linear-gradient(180deg, #f8fff8 0%, #f3fbf3 100%);
+}
+.activity-panel .panel-head::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 8px;
+  background: #16a34a;
+}
+.stat-rail.activity .stat-rail-item {
+  min-height: 78px;
+  border: none;
+  border-left: 3px solid rgba(22, 163, 74, 0.55);
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(22, 163, 74, 0.08), transparent 40%);
+  box-shadow: none;
+}
+.stat-rail.activity .stat-rail-index { color: rgba(22, 163, 74, 0.75); }
+.stat-rail.activity .stat-rail-value { font-size: 40px; color: #14532d; }
+.stat-rail.activity .stat-rail-label { font-size: 10px; }
+.stat-rail.activity .stat-rail-item:hover { border-left-color: #16a34a; box-shadow: none; }
+.stat-rail.activity .stat-rail-spark { display: none; }
+.stat-rail.activity .stat-rail-spark {
+  background: linear-gradient(90deg, #16a34a 0%, #16a34a var(--pct), rgba(28, 36, 52, 0.12) var(--pct), rgba(28, 36, 52, 0.12) 100%);
 }
 
-.stat-rail.showcase .stat-rail-item:nth-child(3n) .stat-rail-spark {
-  background:
-    linear-gradient(90deg, #059669 0%, #059669 var(--pct), rgba(28, 36, 52, 0.1) var(--pct), rgba(28, 36, 52, 0.1) 100%);
+.business-panel {
+  background: linear-gradient(180deg, #fffaf3 0%, #fdf6ea 100%);
+}
+.business-panel .panel-head::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 8px;
+  background: #b68a37;
+}
+.stat-rail.business .stat-rail-item {
+  background: linear-gradient(150deg, #2f4050 0%, #22313f 100%);
+  border-color: rgba(182, 138, 55, 0.4);
+  color: #fff;
+}
+.stat-rail.business .stat-rail-label { color: rgba(255, 255, 255, 0.72); }
+.stat-rail.business .stat-rail-index { color: rgba(239, 213, 138, 0.85); }
+.stat-rail.business .stat-rail-value { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+.stat-rail.business .stat-rail-note { color: #efd58a; }
+.stat-rail.business .stat-rail-spark {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  margin-top: auto;
+}
+.stat-rail.business .stat-rail-spark {
+  background: linear-gradient(90deg, #efd58a 0%, #b68a37 var(--pct), rgba(255, 255, 255, 0.2) var(--pct), rgba(255, 255, 255, 0.2) 100%);
 }
 
 .alerts-row {
@@ -1355,6 +1526,22 @@
 }
 
 @media (max-width: 720px) {
+  .exec-kpi-bar-inner {
+    flex-wrap: nowrap;
+    padding: 6px;
+  }
+  .exec-kpi-cell-wrap {
+    min-width: 108px;
+  }
+  .exec-kpi-cell.featured {
+    min-width: 132px;
+  }
+  .exec-kpi-value {
+    font-size: 22px;
+  }
+  .exec-kpi-cell.featured .exec-kpi-value {
+    font-size: 28px;
+  }
   .stat-rail,
   .stat-rail.commerce { grid-template-columns: 1fr 1fr; }
   .stat-rail-value { font-size: 26px; }

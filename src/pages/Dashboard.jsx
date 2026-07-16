@@ -65,6 +65,36 @@ const SAMPLE = {
 
 const money = (n) => (n == null ? '—' : `$${Number(n).toLocaleString()}`)
 
+const ExecutiveKpiStrip = ({ items, onNavigate }) => (
+  <div className="exec-kpi-bar">
+    <div className="exec-kpi-bar-inner">
+      {items.map((m, i) => {
+        const isFeatured = i === 0
+        const isMoney = String(m.value).startsWith('$')
+        return (
+          <div key={m.label} className="exec-kpi-cell-wrap">
+            {i > 0 && <div className="exec-kpi-divider" aria-hidden />}
+            <div
+              className={`exec-kpi-cell${isFeatured ? ' featured' : ''}${m.href ? ' clickable' : ''}${isMoney ? ' money' : ''}`}
+              role={m.href ? 'button' : undefined}
+              tabIndex={m.href ? 0 : undefined}
+              onClick={m.href ? () => onNavigate(m.href) : undefined}
+              onKeyDown={m.href ? (e) => { if (e.key === 'Enter') onNavigate(m.href) } : undefined}
+            >
+              {isFeatured && <span className="exec-kpi-badge">Today</span>}
+              <span className="exec-kpi-label">{m.label}</span>
+              <span className="exec-kpi-value">
+                {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+              </span>
+              {m.note && <span className="exec-kpi-note">{m.note}</span>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  </div>
+)
+
 const MetricGrid = ({ items, onNavigate, variant = 'default' }) => {
   const toNum = (v) => {
     if (typeof v === 'number') return v
@@ -74,11 +104,14 @@ const MetricGrid = ({ items, onNavigate, variant = 'default' }) => {
   const nums = items.map((m) => Math.max(0, toNum(m.value)))
   const max = Math.max(1, ...nums)
 
-  const isCommerce = variant.includes('commerce')
-  const isShowcase = variant.includes('showcase')
+  const variantClasses = variant
+    .split(' ')
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .join(' ')
 
   return (
-    <div className={`stat-rail${isCommerce ? ' commerce' : ''}${isShowcase ? ' showcase' : ''}`}>
+    <div className={`stat-rail ${variantClasses}`}>
       {items.map((m, i) => {
         const pct = Math.max(8, Math.min(100, Math.round((nums[i] / max) * 100)))
         return (
@@ -529,9 +562,12 @@ const Dashboard = () => {
         ))}
       </section>
 
-        <section className="exec-strip elegant">
-        <div className="section-label">Dashboard KPIs</div>
-        <MetricGrid items={executiveItems} onNavigate={navigate} variant="commerce" />
+      <section className="exec-strip">
+        <div className="exec-strip-head">
+          <div className="section-label">Dashboard KPIs</div>
+          <span className="exec-strip-tag">Live snapshot</span>
+        </div>
+        <ExecutiveKpiStrip items={executiveItems} onNavigate={navigate} />
       </section>
 
       <div className="cc-stack">
@@ -567,16 +603,16 @@ const Dashboard = () => {
           </div>
         </Panel>
 
-        <Panel className="row-panel elegant" title="Marketplace Health" note="today">
-          <MetricGrid items={healthItems} onNavigate={navigate} variant="showcase" />
+        <Panel className="row-panel elegant health-panel" title="Marketplace Health" note="today">
+          <MetricGrid items={healthItems} onNavigate={navigate} variant="health" />
         </Panel>
 
-        <Panel className="row-panel elegant" title="Marketplace Activity" note="today">
-          <MetricGrid items={activityItems} onNavigate={navigate} variant="showcase" />
+        <Panel className="row-panel elegant activity-panel" title="Marketplace Activity" note="today">
+          <MetricGrid items={activityItems} onNavigate={navigate} variant="activity" />
         </Panel>
 
-        <Panel className="row-panel elegant" title="Business Metrics" note="platform owner">
-          <MetricGrid items={businessItems} onNavigate={navigate} variant="showcase commerce" />
+        <Panel className="row-panel elegant business-panel" title="Business Metrics" note="platform owner">
+          <MetricGrid items={businessItems} onNavigate={navigate} variant="business commerce" />
         </Panel>
 
         <Panel className="row-panel elegant" title="Conversion Funnel" note="where users drop off">
