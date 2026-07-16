@@ -65,29 +65,46 @@ const SAMPLE = {
 
 const money = (n) => (n == null ? '—' : `$${Number(n).toLocaleString()}`)
 
-const MetricGrid = ({ items, onNavigate, variant = 'default' }) => (
-  <div className={`stat-rail${variant === 'commerce' ? ' commerce' : ''}`}>
-    {items.map((m, i) => (
-      <div
-        key={m.label}
-        className={`stat-rail-item${m.href ? ' clickable' : ''}${String(m.value).startsWith('$') ? ' money' : ''}`}
-        role={m.href ? 'button' : undefined}
-        tabIndex={m.href ? 0 : undefined}
-        onClick={m.href ? () => onNavigate(m.href) : undefined}
-        onKeyDown={m.href ? (e) => { if (e.key === 'Enter') onNavigate(m.href) } : undefined}
-        style={{ '--i': i }}
-      >
-        <span className="stat-rail-index">{String(i + 1).padStart(2, '0')}</span>
-        <span className="stat-rail-label">{m.label}</span>
-        <span className="stat-rail-value">
-          {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
-        </span>
-        {m.note && <span className="stat-rail-note">{m.note}</span>}
-        <span className="stat-rail-line" aria-hidden />
-      </div>
-    ))}
-  </div>
-)
+const MetricGrid = ({ items, onNavigate, variant = 'default' }) => {
+  const toNum = (v) => {
+    if (typeof v === 'number') return v
+    const n = Number(String(v || '').replace(/[^0-9.-]/g, ''))
+    return Number.isFinite(n) ? n : 0
+  }
+  const nums = items.map((m) => Math.max(0, toNum(m.value)))
+  const max = Math.max(1, ...nums)
+
+  const isCommerce = variant.includes('commerce')
+  const isShowcase = variant.includes('showcase')
+
+  return (
+    <div className={`stat-rail${isCommerce ? ' commerce' : ''}${isShowcase ? ' showcase' : ''}`}>
+      {items.map((m, i) => {
+        const pct = Math.max(8, Math.min(100, Math.round((nums[i] / max) * 100)))
+        return (
+          <div
+            key={m.label}
+            className={`stat-rail-item${m.href ? ' clickable' : ''}${String(m.value).startsWith('$') ? ' money' : ''}`}
+            role={m.href ? 'button' : undefined}
+            tabIndex={m.href ? 0 : undefined}
+            onClick={m.href ? () => onNavigate(m.href) : undefined}
+            onKeyDown={m.href ? (e) => { if (e.key === 'Enter') onNavigate(m.href) } : undefined}
+            style={{ '--i': i, '--pct': `${pct}%` }}
+          >
+            <span className="stat-rail-index">#{String(i + 1).padStart(2, '0')}</span>
+            <span className="stat-rail-label">{m.label}</span>
+            <span className="stat-rail-value">
+              {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+            </span>
+            {m.note && <span className="stat-rail-note">{m.note}</span>}
+            <span className="stat-rail-spark" aria-hidden />
+            <span className="stat-rail-line" aria-hidden />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 const LeaderBoard = ({ title, rows, valueLabel, onNavigate }) => (
   <div className="leader-card">
@@ -551,15 +568,15 @@ const Dashboard = () => {
         </Panel>
 
         <Panel className="row-panel elegant" title="Marketplace Health" note="today">
-          <MetricGrid items={healthItems} onNavigate={navigate} />
+          <MetricGrid items={healthItems} onNavigate={navigate} variant="showcase" />
         </Panel>
 
         <Panel className="row-panel elegant" title="Marketplace Activity" note="today">
-          <MetricGrid items={activityItems} onNavigate={navigate} />
+          <MetricGrid items={activityItems} onNavigate={navigate} variant="showcase" />
         </Panel>
 
         <Panel className="row-panel elegant" title="Business Metrics" note="platform owner">
-          <MetricGrid items={businessItems} onNavigate={navigate} variant="commerce" />
+          <MetricGrid items={businessItems} onNavigate={navigate} variant="showcase commerce" />
         </Panel>
 
         <Panel className="row-panel elegant" title="Conversion Funnel" note="where users drop off">
