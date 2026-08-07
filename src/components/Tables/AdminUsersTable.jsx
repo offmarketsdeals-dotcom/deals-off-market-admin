@@ -1,392 +1,294 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useDeleteAdminUser } from '../../hooks/useAdminQueries'
-import AdminBuyBoxView from '../AdminBuyBoxView'
-import './Tables.css'
+import { useEffect, useRef, useState } from 'react'
+import { formatDate, timeAgo, money } from '../../utils/userAdmin'
 
-const SkeletonRows = () => (
-  <>
-    {[...Array(6)].map((_, i) => (
-      <tr key={i}>
-        <td>
-          <div className="user-cell">
-            <div className="skeleton-cell circle" />
-            <div style={{ flex: 1 }}>
-              <div className="skeleton-cell" style={{ width: 120, marginBottom: 8 }} />
-              <div className="skeleton-cell" style={{ width: 160 }} />
-            </div>
-          </div>
-        </td>
-        <td><div className="skeleton-cell" style={{ width: 90 }} /></td>
-        <td><div className="skeleton-cell" style={{ width: 100 }} /></td>
-        <td><div className="skeleton-cell" style={{ width: 70 }} /></td>
-        <td><div className="skeleton-cell" style={{ width: 80 }} /></td>
-        <td><div className="skeleton-cell" style={{ width: 140 }} /></td>
-      </tr>
-    ))}
-  </>
-)
+const MENU = [
+  {
+    label: 'Account',
+    items: [
+      { id: 'view', label: 'View Profile' },
+      { id: 'edit', label: 'Edit User' },
+      { id: 'pause', label: 'Pause Account' },
+      { id: 'suspend', label: 'Suspend Account', danger: true },
+      { id: 'reactivate', label: 'Reactivate Account' },
+      { id: 'impersonate', label: 'Login as User (Impersonate)' },
+    ],
+  },
+  {
+    label: 'Subscription & Billing',
+    items: [
+      { id: 'upgrade', label: 'Upgrade / Change Subscription' },
+      { id: 'coupon', label: 'Give Coupon' },
+      { id: 'credit', label: 'Grant Credit' },
+      { id: 'payments', label: 'View Payment History' },
+      { id: 'invoices', label: 'View Invoices' },
+    ],
+  },
+  {
+    label: 'Communication',
+    items: [
+      { id: 'email', label: 'Send Email' },
+      { id: 'sms', label: 'Send SMS' },
+      { id: 'whatsapp', label: 'Send WhatsApp' },
+      { id: 'chats', label: 'View Conversations' },
+    ],
+  },
+  {
+    label: 'Security',
+    items: [
+      { id: 'loginHistory', label: 'View Login History' },
+      { id: 'ipHistory', label: 'View IP History' },
+      { id: 'devices', label: 'View Device & Browser' },
+      { id: 'resetPassword', label: 'Reset Password' },
+      { id: 'verifyEmail', label: 'Verify Email' },
+      { id: 'verifyPhone', label: 'Verify Phone' },
+    ],
+  },
+  {
+    label: 'Internal',
+    items: [
+      { id: 'notes', label: 'Add Admin Notes' },
+      { id: 'tags', label: 'Add Tags' },
+    ],
+  },
+]
 
-const EyeIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-)
+const AdminUsersTable = ({
+  users,
+  loading,
+  error,
+  selected,
+  onToggle,
+  onToggleAll,
+  page,
+  pages,
+  total,
+  pageSize,
+  onPageChange,
+  onPageSizeChange,
+  onRowClick,
+  openUserId,
+  onAction,
+}) => {
+  const [menuId, setMenuId] = useState(null)
+  const menuRef = useRef(null)
 
-const TrashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="3 6 5 6 21 6" />
-    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    <line x1="10" y1="11" x2="10" y2="17" />
-    <line x1="14" y1="11" x2="14" y2="17" />
-  </svg>
-)
-
-const AdminUsersTable = ({ users, meta, loading, error, page, onPageChange }) => {
-  const navigate = useNavigate()
-  const [userToView, setUserToView] = useState(null)
-  const [userToDelete, setUserToDelete] = useState(null)
-  const [deleteError, setDeleteError] = useState('')
-  const deleteUserMutation = useDeleteAdminUser()
-
-  const handleConfirmDelete = async () => {
-    if (!userToDelete?._id) return
-    setDeleteError('')
-    try {
-      await deleteUserMutation.mutateAsync(userToDelete._id)
-      setUserToDelete(null)
-    } catch (err) {
-      setDeleteError(err.message || 'Failed to delete user')
+  useEffect(() => {
+    const close = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuId(null)
     }
-  }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
 
-  const handleCloseDeleteModal = () => {
-    if (deleteUserMutation.isPending) return
-    setUserToDelete(null)
-    setDeleteError('')
+  const allOnPageSelected = users.length > 0 && users.every((u) => selected.has(u._id))
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const to = Math.min(page * pageSize, total)
+
+  const pageButtons = () => {
+    const btns = []
+    const max = Math.min(pages, 7)
+    let start = Math.max(1, page - 3)
+    let end = Math.min(pages, start + max - 1)
+    start = Math.max(1, end - max + 1)
+    for (let i = start; i <= end; i++) btns.push(i)
+    return btns
   }
 
   if (error) {
     return (
-      <div className="error-message">
-        Error: {error.message || 'Failed to load users'}
+      <div className="um-table-card">
+        <div className="um-empty">
+          <strong>Couldn&apos;t load users</strong>
+          {error.message || 'Please try again'}
+        </div>
       </div>
     )
   }
 
-  const showSkeleton = loading && users.length === 0
-  const from = users.length === 0 ? 0 : (page - 1) * 10 + 1
-  const to = (page - 1) * 10 + users.length
-
   return (
-    <>
-      <div className="table-container users-table-card">
-        <div className="table-header">
-          <div>
-            <h3>All Users</h3>
-            <p className="table-subtitle">
-              Showing {from}-{to} of {meta.count.toLocaleString()}
-            </p>
-          </div>
-          <span className="table-count-badge">{meta.count.toLocaleString()}</span>
-        </div>
-
-        <div className="table-wrapper">
-          <table className="admin-table users-table">
-            <thead>
+    <div className="um-table-card">
+      <div className="um-table-scroll">
+        <table className="um-table">
+          <thead>
+            <tr>
+              <th style={{ width: 40 }}>
+                <input
+                  type="checkbox"
+                  className="um-check"
+                  checked={allOnPageSelected}
+                  onChange={(e) => onToggleAll(e.target.checked)}
+                  aria-label="Select all on page"
+                />
+              </th>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Subscription</th>
+              <th>Status</th>
+              <th>Verified</th>
+              <th>Country</th>
+              <th>Last IP</th>
+              <th>Registered</th>
+              <th>Last Active</th>
+              <th>Revenue</th>
+              <th>Listings / BB</th>
+              <th style={{ width: 48 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {loading && users.length === 0 ? (
+              [...Array(6)].map((_, i) => (
+                <tr key={i}>
+                  <td colSpan={14}><div className="um-skel" style={{ height: 36, margin: '6px 0' }} /></td>
+                </tr>
+              ))
+            ) : users.length === 0 ? (
               <tr>
-                <th>User</th>
-                <th>Phone</th>
-                <th>Social</th>
-                <th>Buy Box</th>
-                <th>Joined</th>
-                <th>Actions</th>
+                <td colSpan={14}>
+                  <div className="um-empty">
+                    <strong>No users match your filters</strong>
+                    Try adjusting search or filter criteria
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {showSkeleton ? (
-                <SkeletonRows />
-              ) : users.length > 0 ? (
-                users.map((user) => (
-                  <tr key={user._id}>
+            ) : (
+              users.map((u) => {
+                const roleKey = String(u.role || 'buyer').toLowerCase()
+                const subKey = String(u.subscription || 'free').toLowerCase()
+                return (
+                  <tr
+                    key={u._id}
+                    className={`${selected.has(u._id) ? 'is-selected' : ''} ${openUserId === u._id ? 'is-open' : ''}`}
+                    onClick={() => onRowClick(u)}
+                  >
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        className="um-check"
+                        checked={selected.has(u._id)}
+                        onChange={() => onToggle(u._id)}
+                        aria-label={`Select ${u.name || u.email}`}
+                      />
+                    </td>
                     <td>
-                      <div className="user-cell">
-                        <div className="user-avatar">
-                          {user.imgUrl ? (
-                            <img src={user.imgUrl} alt={user.name || 'User'} />
-                          ) : (
-                            <span>{(user.name || user.email || '?').charAt(0).toUpperCase()}</span>
-                          )}
+                      <div className="um-user-cell">
+                        {u.imgUrl ? (
+                          <img className="um-avatar" src={u.imgUrl} alt="" />
+                        ) : (
+                          <span className="um-avatar">{(u.name || u.email || '?').charAt(0).toUpperCase()}</span>
+                        )}
+                        <div className="um-user-copy">
+                          <strong>{u.name || 'Unnamed user'}</strong>
+                          {u.phone && <span>{u.phone}</span>}
                         </div>
-                        <div className="user-cell-text">
-                          <button
-                            type="button"
-                            className="user-name-link"
-                            onClick={() => navigate(`/admin/users/${user._id}`)}
-                          >
-                            {user.name || 'Unnamed user'}
-                          </button>
-                          <span className="user-email">{user.email || '—'}</span>
-                        </div>
                       </div>
                     </td>
+                    <td><span className="um-email">{u.email || '—'}</span></td>
+                    <td><span className={`um-badge ${roleKey}`}>{u.role}</span></td>
+                    <td><span className={`um-sub ${subKey}`}>{u.subscription}</span></td>
                     <td>
-                      <span className="muted-cell">{user.phone || '—'}</span>
-                    </td>
-                    <td>
-                      <div className="social-links compact">
-                        {user.facebook && (
-                          <a
-                            href={user.facebook}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="social-pill"
-                            title="Facebook"
-                          >
-                            FB
-                          </a>
-                        )}
-                        {user.instagram && (
-                          <a
-                            href={user.instagram}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="social-pill"
-                            title="Instagram"
-                          >
-                            IG
-                          </a>
-                        )}
-                        {!user.facebook && !user.instagram && (
-                          <span className="no-social">—</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="buybox-cell">
-                        <span className={`status-pill-sm ${user.buyBoxCompleted ? 'done' : 'pending'}`}>
-                          {user.buyBoxCompleted ? 'Done' : 'Pending'}
-                        </span>
-                        <AdminBuyBoxView userId={user._id} userName={user.name} />
-                      </div>
-                    </td>
-                    <td>
-                      <span className="muted-cell">
-                        {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}
+                      <span className="um-status">
+                        <i className={`um-dot ${u.status}`} />
+                        {u.status.charAt(0).toUpperCase() + u.status.slice(1)}
                       </span>
                     </td>
                     <td>
-                      <div className="row-actions">
+                      <span className={`um-verify ${u.verified ? 'yes' : 'no'}`}>
+                        {u.verified ? '✓ Verified' : 'Unverified'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="um-country">{u.country}</span>
+                    </td>
+                    <td>
+                      <span className="um-muted">{u.lastIp}</span>
+                    </td>
+                    <td><span className="um-muted">{formatDate(u.registeredAt)}</span></td>
+                    <td><span className="um-muted">{timeAgo(u.lastActive)}</span></td>
+                    <td><span className="um-num money">{money(u.revenue)}</span></td>
+                    <td>
+                      <div className="um-counts">
+                        <span>{u.listingsCount} listings</span>
+                        <em>{u.buyBoxCount ? 'Buy Box done' : 'No Buy Box'}</em>
+                      </div>
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <div className="um-actions-wrap" ref={menuId === u._id ? menuRef : null}>
                         <button
                           type="button"
-                          className="action-button primary"
-                          onClick={() => navigate(`/admin/users/${user._id}`)}
-                          title="Open full admin profile"
+                          className={`um-more${menuId === u._id ? ' open' : ''}`}
+                          aria-label="Actions"
+                          onClick={() => setMenuId(menuId === u._id ? null : u._id)}
                         >
-                          <EyeIcon />
-                          Profile
+                          ⋮
                         </button>
-                        <button
-                          type="button"
-                          className="action-button ghost icon-only"
-                          onClick={() => setUserToView(user)}
-                          title="Quick view"
-                        >
-                          <EyeIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="action-button danger icon-only"
-                          onClick={() => {
-                            setDeleteError('')
-                            setUserToDelete(user)
-                          }}
-                          disabled={deleteUserMutation.isPending}
-                          title="Remove user"
-                        >
-                          <TrashIcon />
-                        </button>
+                        {menuId === u._id && (
+                          <div className="um-menu">
+                            {MENU.map((group, gi) => (
+                              <div key={group.label}>
+                                {gi > 0 && <div className="um-menu-sep" />}
+                                <div className="um-menu-label">{group.label}</div>
+                                {group.items.map((item) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    className={item.danger ? 'danger' : ''}
+                                    onClick={() => {
+                                      setMenuId(null)
+                                      onAction(item.id, u)
+                                    }}
+                                  >
+                                    {item.label}
+                                  </button>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="no-data">
-                    No users match your filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {meta.pages > 1 && (
-          <div className="table-pagination">
-            <button
-              onClick={() => onPageChange(page - 1)}
-              disabled={page === 1}
-              className="pagination-button"
-            >
-              Previous
-            </button>
-            <div className="pagination-info">
-              Page {page} of {meta.pages}
-            </div>
-            <button
-              onClick={() => onPageChange(page + 1)}
-              disabled={page === meta.pages}
-              className="pagination-button"
-            >
-              Next
-            </button>
-          </div>
-        )}
+                )
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
-      {userToView && (
-        <div className="modal-overlay" onClick={() => setUserToView(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>User Details</h3>
-              <button type="button" className="modal-close" onClick={() => setUserToView(null)}>
-                ×
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="user-view-layout">
-                <div className="user-view-avatar">
-                  {userToView.imgUrl ? (
-                    <img src={userToView.imgUrl} alt={userToView.name || 'User'} />
-                  ) : (
-                    <span>{(userToView.name || userToView.email || '?').charAt(0).toUpperCase()}</span>
-                  )}
-                </div>
-                <div className="user-view-fields">
-                  <div className="user-view-row">
-                    <span className="user-view-label">Name</span>
-                    <span className="user-view-value">{userToView.name || '-'}</span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Email</span>
-                    <span className="user-view-value">{userToView.email || '-'}</span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Phone</span>
-                    <span className="user-view-value">{userToView.phone || '-'}</span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Facebook</span>
-                    <span className="user-view-value">
-                      {userToView.facebook ? (
-                        <a href={userToView.facebook} target="_blank" rel="noopener noreferrer">
-                          {userToView.facebook}
-                        </a>
-                      ) : (
-                        '-'
-                      )}
-                    </span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Instagram</span>
-                    <span className="user-view-value">
-                      {userToView.instagram ? (
-                        <a href={userToView.instagram} target="_blank" rel="noopener noreferrer">
-                          {userToView.instagram}
-                        </a>
-                      ) : (
-                        '-'
-                      )}
-                    </span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Buy Box</span>
-                    <span className="user-view-value">
-                      {userToView.buyBoxCompleted ? 'Completed' : 'Not completed'}
-                    </span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Deal Alerts</span>
-                    <span className="user-view-value">
-                      {userToView.dealAlertsEnabled ? 'Enabled' : 'Disabled'}
-                    </span>
-                  </div>
-                  <div className="user-view-row">
-                    <span className="user-view-label">Created</span>
-                    <span className="user-view-value">
-                      {userToView.createdAt
-                        ? new Date(userToView.createdAt).toLocaleString()
-                        : '-'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="modal-footer-actions">
-                <button
-                  type="button"
-                  className="action-button ghost"
-                  onClick={() => {
-                    setUserToView(null)
-                    navigate(`/admin/users/${userToView._id}`)
-                  }}
-                >
-                  Open Profile
-                </button>
-                <button
-                  type="button"
-                  className="action-button primary solid"
-                  onClick={() => setUserToView(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
+      <div className="um-pager">
+        <div className="um-pager-info">
+          Showing {from}–{to} of {total.toLocaleString()}
         </div>
-      )}
-
-      {userToDelete && (
-        <div className="modal-overlay" onClick={handleCloseDeleteModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Remove User</h3>
-              <button className="modal-close" onClick={handleCloseDeleteModal} disabled={deleteUserMutation.isPending}>
-                ×
-              </button>
-            </div>
-            <div className="modal-body">
-              <p className="delete-copy">
-                Are you sure you want to remove{' '}
-                <strong>{userToDelete.name || userToDelete.email}</strong>?
-                This will permanently delete their account and buy box.
-              </p>
-              {deleteError && (
-                <div className="error-message" style={{ margin: '0 0 1rem 0' }}>
-                  {deleteError}
-                </div>
-              )}
-              <div className="modal-footer-actions">
-                <button
-                  className="action-button ghost"
-                  onClick={handleCloseDeleteModal}
-                  disabled={deleteUserMutation.isPending}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="action-button danger solid"
-                  onClick={handleConfirmDelete}
-                  disabled={deleteUserMutation.isPending}
-                >
-                  {deleteUserMutation.isPending ? 'Removing...' : 'Yes, Remove'}
-                </button>
-              </div>
-            </div>
-          </div>
+        <div className="um-pager-controls">
+          <button type="button" className="um-page-btn" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+            ‹
+          </button>
+          {pageButtons().map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={`um-page-btn${p === page ? ' active' : ''}`}
+              onClick={() => onPageChange(p)}
+            >
+              {p}
+            </button>
+          ))}
+          <button type="button" className="um-page-btn" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>
+            ›
+          </button>
         </div>
-      )}
-    </>
+        <select
+          className="um-select"
+          value={pageSize}
+          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          aria-label="Items per page"
+        >
+          {[10, 25, 50, 100].map((n) => (
+            <option key={n} value={n}>{n} per page</option>
+          ))}
+        </select>
+      </div>
+    </div>
   )
 }
 
