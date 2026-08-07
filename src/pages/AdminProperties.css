@@ -1,0 +1,229 @@
+/* Property marketplace admin — extends shared .um design tokens from AdminUsers.css */
+
+.pm-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pm-pill {
+  border: 1px solid var(--border, #ECEEF2);
+  background: #fff;
+  color: var(--ink-2, #374151);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pm-pill:hover { background: var(--page, #F7F8FA); }
+
+.pm-pill.active {
+  background: #FBF7EC;
+  border-color: #F1E4C6;
+  color: var(--gold, #B68A37);
+}
+
+.pm-pill .count {
+  margin-left: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.pm-metrics {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pm-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2, #374151);
+  white-space: nowrap;
+}
+
+.pm-metric em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--faint, #9CA3AF);
+  font-weight: 600;
+}
+
+.pm-prop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pm-thumb {
+  width: 52px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--page, #F7F8FA);
+  display: grid;
+  place-items: center;
+  color: var(--faint, #9CA3AF);
+  overflow: hidden;
+}
+
+.pm-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pm-prop-copy { min-width: 0; }
+
+.pm-prop-copy strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-prop-copy span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted, #6B7280);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-type {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pm-type.featured { background: #EFF6FF; color: #2563EB; }
+.pm-type.premium { background: #F5F3FF; color: #7C3AED; }
+.pm-type.exclusive { background: #FBF7EC; color: #B68A37; }
+.pm-type.standard { background: #F3F4F6; color: #6B7280; }
+
+.pm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.pm-status.active { background: #F0FDF4; color: #16A34A; }
+.pm-status.under_contract { background: #FFF7ED; color: #EA580C; }
+.pm-status.sold { background: #EFF6FF; color: #2563EB; }
+.pm-status.pending { background: #FEF9C3; color: #A16207; }
+.pm-status.paused { background: #F3F4F6; color: #6B7280; }
+.pm-status.rejected { background: #FEF2F2; color: #DC2626; }
+
+.um-table.pm-table { min-width: 1280px; }
+
+.um-table.pm-table th,
+.um-table.pm-table td { padding: 11px 12px; }
+
+/* Drawer media */
+.pm-drawer-media {
+  width: 100%;
+  height: 180px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--page, #F7F8FA);
+  margin-bottom: 4px;
+}
+
+.pm-drawer-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pm-drawer-media .ph {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--faint, #9CA3AF);
+}
+
+.pm-price {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 4px 0 2px;
+}
+
+.pm-drawer-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pm-drawer-stat {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--edge, #ECEEF2);
+  background: var(--tint, #F7F8FA);
+  text-align: center;
+}
+
+.pm-drawer-stat strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink, #111827);
+}
+
+.pm-drawer-stat em {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--tone, #6B7280);
+  margin-top: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pm-seller-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border, #ECEEF2);
+  border-radius: 12px;
+}
+
+.pm-seller-card .um-btn { margin-left: auto; }
+
+.pm-more-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding-top: 4px;
+}
+
+.pm-more-filters.is-hidden { display: none; }
