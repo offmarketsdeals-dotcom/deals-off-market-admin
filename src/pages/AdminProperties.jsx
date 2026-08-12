@@ -511,17 +511,23 @@ const AdminProperties = () => {
 
               <div className="pm-drawer-stats">
                 {[
-                  { tone: 'blue', label: 'Views', value: drawerEng?.views },
-                  { tone: 'pink', label: 'Saved', value: drawerEng?.saves },
-                  { tone: 'green', label: 'Buy Box', value: drawerEng?.matches },
-                  { tone: 'orange', label: 'Offers', value: drawerEng?.offers },
-                  { tone: 'purple', label: 'Inquiries', value: drawerEng?.leads },
-                  { tone: 'cyan', label: 'Unique', value: drawerEng?.unique },
+                  { tone: 'blue', label: 'Views', value: drawerEng?.views, insight: 'views' },
+                  { tone: 'pink', label: 'Saved', value: drawerEng?.saves, insight: 'saves' },
+                  { tone: 'green', label: 'Buy Box', value: drawerEng?.matches, insight: 'views' },
+                  { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
+                  { tone: 'purple', label: 'Inquiries', value: drawerEng?.leads, insight: 'questions' },
+                  { tone: 'cyan', label: 'Unique', value: drawerEng?.unique, insight: 'views' },
                 ].map((s) => (
-                  <div key={s.label} className={`pm-drawer-stat t-${s.tone}`}>
+                  <button
+                    key={s.label}
+                    type="button"
+                    className={`pm-drawer-stat t-${s.tone}`}
+                    title={`Open ${s.label} analytics`}
+                    onClick={() => navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)}
+                  >
                     <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
                     <em>{s.label}</em>
-                  </div>
+                  </button>
                 ))}
               </div>
 

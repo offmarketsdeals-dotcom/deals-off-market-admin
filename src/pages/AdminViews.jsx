@@ -691,17 +691,31 @@ const AdminViews = () => {
 
                   <div className="pm-drawer-stats">
                     {[
-                      { tone: 'blue', label: 'Views', value: drawerEng?.views },
-                      { tone: 'teal', label: 'Unique', value: drawerEng?.unique },
-                      { tone: 'pink', label: 'Saves', value: drawerEng?.saves },
-                      { tone: 'green', label: 'Matches', value: drawerEng?.matches },
-                      { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads },
-                      { tone: 'orange', label: 'Offers', value: drawerEng?.offers },
+                      { tone: 'blue', label: 'Views', value: drawerEng?.views, tab: 'viewers' },
+                      { tone: 'teal', label: 'Unique', value: drawerEng?.unique, tab: 'viewers' },
+                      { tone: 'pink', label: 'Saves', value: drawerEng?.saves, insight: 'saves' },
+                      { tone: 'green', label: 'Matches', value: drawerEng?.matches, insight: 'views' },
+                      { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads, insight: 'questions' },
+                      { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
                     ].map((s) => (
-                      <div key={s.label} className={`pm-drawer-stat t-${s.tone}`}>
+                      <button
+                        key={s.label}
+                        type="button"
+                        className={`pm-drawer-stat t-${s.tone}`}
+                        title={`Open ${s.label}`}
+                        onClick={() => {
+                          if (s.tab) {
+                            setDrawerTab(s.tab)
+                            return
+                          }
+                          if (s.insight && drawer?._id) {
+                            navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)
+                          }
+                        }}
+                      >
                         <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
                         <em>{s.label}</em>
-                      </div>
+                      </button>
                     ))}
                   </div>
 

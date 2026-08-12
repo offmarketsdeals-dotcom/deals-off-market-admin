@@ -146,8 +146,8 @@ const AdminPropertiesTable = ({
                       {p.owner ? (
                         <button
                           type="button"
-                          className="um-user-cell"
-                          style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: 'inherit' }}
+                          className="um-user-cell seller-cell"
+                          title={p.owner.email || p.owner.name || ''}
                           onClick={() => onSellerClick(p.owner._id)}
                         >
                           {p.owner.imgUrl ? (
@@ -157,7 +157,7 @@ const AdminPropertiesTable = ({
                           )}
                           <div className="um-user-copy">
                             <strong>{p.owner.name || 'Unknown'}</strong>
-                            <span>{p.owner.email}</span>
+                            <span>{p.owner.email || '—'}</span>
                           </div>
                         </button>
                       ) : (

@@ -186,6 +186,20 @@
   border: 1px solid var(--edge, #ECEEF2);
   background: var(--tint, #F7F8FA);
   text-align: center;
+  font-family: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+button.pm-drawer-stat {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+button.pm-drawer-stat:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(17, 24, 39, 0.08);
+  border-color: var(--tone, #B68A37);
 }
 
 .pm-drawer-stat strong {
@@ -207,6 +221,12 @@
   letter-spacing: 0.04em;
 }
 
+/* Owner/Seller column — keep name + email stacked and truncated */
+.um-table.pm-table td:nth-child(3) {
+  max-width: 220px;
+  width: 220px;
+}
+
 .pm-seller-card {
   display: flex;
   align-items: center;
@@ -214,9 +234,15 @@
   padding: 12px;
   border: 1px solid var(--border, #ECEEF2);
   border-radius: 12px;
+  min-width: 0;
 }
 
-.pm-seller-card .um-btn { margin-left: auto; }
+.pm-seller-card .um-user-copy {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pm-seller-card .um-btn { margin-left: auto; flex-shrink: 0; }
 
 .pm-more-filters {
   display: flex;
