@@ -116,26 +116,29 @@ const sellerBadges = (user, tier) => {
 
 /* ---------------- Presentational pieces ---------------- */
 
-const StatCard = ({ tone, icon, label, value, delta, sub, onClick }) => (
-  <button
-    type="button"
-    className={`ds-stat t-${tone}${onClick ? ' is-link' : ''}`}
-    onClick={onClick}
-    disabled={!onClick}
-  >
-    <span className="ds-stat-head">
-      <span className="ds-stat-icon"><Icon name={icon} size={15} /></span>
-      <span className="ds-stat-label">{label}</span>
-    </span>
-    <span className="ds-stat-value">{typeof value === 'number' ? value.toLocaleString() : value}</span>
-    {sub && <span className="ds-stat-sub">{sub}</span>}
-    {delta != null && (
-      <span className={`ds-stat-delta ${delta >= 0 ? 'up' : 'down'}`}>
-        {delta >= 0 ? '↑' : '↓'} {Math.abs(delta)}% vs last 7 days
+const StatCard = ({ tone, icon, label, value, delta, sub, href, onClick }) => {
+  const clickable = Boolean(href || onClick)
+  return (
+    <button
+      type="button"
+      className={`ds-stat t-${tone}${clickable ? ' is-link' : ''}`}
+      onClick={onClick}
+      disabled={!clickable}
+    >
+      <span className="ds-stat-head">
+        <span className="ds-stat-icon"><Icon name={icon} size={15} /></span>
+        <span className="ds-stat-label">{label}</span>
       </span>
-    )}
-  </button>
-)
+      <span className="ds-stat-value">{typeof value === 'number' ? value.toLocaleString() : value}</span>
+      {sub && <span className="ds-stat-sub">{sub}</span>}
+      {delta != null && (
+        <span className={`ds-stat-delta ${delta >= 0 ? 'up' : 'down'}`}>
+          {delta >= 0 ? '↑' : '↓'} {Math.abs(delta)}% vs last 7 days
+        </span>
+      )}
+    </button>
+  )
+}
 
 const Card = ({ title, note, action, children, className = '', id }) => (
   <section className={`ds-card ${className}`} id={id}>
@@ -357,17 +360,17 @@ const Dashboard = () => {
   /* ---- Primary stats ---- */
   const primaryStats = [
     { tone: 'blue', icon: 'users', label: 'Total Users', value: metrics.totalUsers, delta: metrics.usersTrend, href: '/admin/users' },
-    { tone: 'purple', icon: 'star', label: 'Subscribers', value: SAMPLE.subscribers.total, sub: `${SAMPLE.subscribers.free} Free · ${SAMPLE.subscribers.premium} Premium · ${SAMPLE.subscribers.vip} VIP`, href: '/admin/users' },
-    { tone: 'orange', icon: 'briefcase', label: 'Active Deals', value: metrics.active, delta: metrics.propTrend, href: '/admin/properties' },
-    { tone: 'green', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, delta: null, href: '/admin/pending?type=buybox' },
-    { tone: 'gold', icon: 'dollar', label: 'Revenue (MTD)', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), delta: 9, href: null },
+    { tone: 'purple', icon: 'star', label: 'Subscribers', value: SAMPLE.subscribers.total, sub: `${SAMPLE.subscribers.free} Free · ${SAMPLE.subscribers.premium} Premium · ${SAMPLE.subscribers.vip} VIP`, href: '/admin/users?filter=subscribers' },
+    { tone: 'orange', icon: 'briefcase', label: 'Active Deals', value: metrics.active, delta: metrics.propTrend, href: '/admin/properties?status=active' },
+    { tone: 'green', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, delta: null, href: '/admin/users?buyBox=yes' },
+    { tone: 'gold', icon: 'dollar', label: 'Revenue (MTD)', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), delta: 9, href: '/admin/reports' },
   ]
 
   const todayStats = [
     { tone: 'teal', icon: 'eye', label: 'Properties Visited Today', value: mActivity.propertyViewsToday ?? 0, href: '/admin/views' },
     { tone: 'indigo', icon: 'heart', label: 'Saved To Watchlist', value: mActivity.watchlistSavesToday ?? 0, href: '/admin/views' },
     { tone: 'pink', icon: 'message', label: 'New Conversations', value: mActivity.newConversationsToday ?? exec.newChatsToday ?? 0, href: '/admin/chats' },
-    { tone: 'blue', icon: 'target', label: 'Properties Matched', value: mActivity.buyBoxMatchesToday ?? exec.buyBoxMatchesToday ?? 0, href: '/admin/pending?type=buybox' },
+    { tone: 'blue', icon: 'target', label: 'Properties Matched', value: mActivity.buyBoxMatchesToday ?? exec.buyBoxMatchesToday ?? 0, href: '/admin/views' },
     { tone: 'green', icon: 'userPlus', label: 'New Users This Week', value: metrics.newUsersThisWeek, href: '/admin/users' },
   ]
 
@@ -540,13 +543,13 @@ const Dashboard = () => {
       {/* ---------- Primary stats ---------- */}
       <div className="ds-stat-grid">
         {primaryStats.map((s) => (
-          <StatCard key={s.label} {...s} onClick={s.href ? () => navigate(s.href) : undefined} />
+          <StatCard key={s.label} {...s} onClick={() => navigate(s.href)} />
         ))}
       </div>
 
       <div className="ds-stat-grid">
         {todayStats.map((s) => (
-          <StatCard key={s.label} {...s} onClick={s.href ? () => navigate(s.href) : undefined} />
+          <StatCard key={s.label} {...s} onClick={() => navigate(s.href)} />
         ))}
       </div>
 

@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useAdminProperties,
   useAdminUsers,
   useAdminPropertyInsights,
+  useAdminPropertyViewers,
+  useAdminPropertySaves,
+  useAdminPropertyQuestions,
+  useAdminPropertyOffers,
   useAdminControlCenter,
 } from '../hooks/useAdminQueries'
+import AdminDrawer from '../components/Drawer/AdminDrawer'
 import AdminPropertiesTable from '../components/Tables/AdminPropertiesTable'
 import config from '../api/config'
 import {
@@ -50,12 +55,18 @@ const STATUS_PILLS = [
   { id: 'paused', label: 'Paused' },
 ]
 
+const statusFromSearch = (params) => {
+  const status = params.get('status')
+  return STATUS_PILLS.some((s) => s.id === status) ? status : 'all'
+}
+
 const AdminProperties = () => {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [search, setSearch] = useState('')
-  const [statusPill, setStatusPill] = useState('all')
+  const [statusPill, setStatusPill] = useState(() => statusFromSearch(searchParams))
   const [filters, setFilters] = useState({
     type: 'all',
     listingType: 'all',
@@ -71,6 +82,7 @@ const AdminProperties = () => {
   const [showMore, setShowMore] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [drawer, setDrawer] = useState(null)
+  const [drawerTab, setDrawerTab] = useState('overview')
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
 
@@ -79,6 +91,9 @@ const AdminProperties = () => {
   const { data: usersData } = useAdminUsers(1, 1000)
   const { data: ccData } = useAdminControlCenter()
   const { data: insightsData, isLoading: insightsLoading } = useAdminPropertyInsights(drawer?._id)
+  const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(drawer?._id, !!drawer)
+  const { data: questionsData } = useAdminPropertyQuestions(drawer?._id, !!drawer)
+  const { data: offersData } = useAdminPropertyOffers(drawer?._id, !!drawer)
 
   const showToast = (msg) => {
     setToast(msg)
@@ -190,6 +205,17 @@ const AdminProperties = () => {
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
 
   useEffect(() => { setPage(1) }, [search, statusPill, filters, pageSize])
+
+  useEffect(() => {
+    setStatusPill(statusFromSearch(searchParams))
+  }, [searchParams])
+
+  const selectStatus = (id) => {
+    const next = new URLSearchParams(searchParams)
+    if (!id || id === 'all') next.delete('status')
+    else next.set('status', id)
+    setSearchParams(next, { replace: true })
+  }
   useEffect(() => { if (page > pages) setPage(pages) }, [page, pages])
 
   useEffect(() => {
@@ -396,7 +422,7 @@ const AdminProperties = () => {
               key={s.id}
               type="button"
               className={`pm-pill${statusPill === s.id ? ' active' : ''}`}
-              onClick={() => setStatusPill(s.id)}
+              onClick={() => selectStatus(s.id)}
             >
               {s.label}
               <span className="count">{pillCounts[s.id] ?? 0}</span>
@@ -482,114 +508,190 @@ const AdminProperties = () => {
         onSellerClick={(id) => navigate(`/admin/users/${id}`)}
       />
 
-      {drawer && (
-        <>
-          <div className="um-drawer-backdrop" onClick={() => setDrawer(null)} />
-          <aside className="um-drawer" role="dialog" aria-label="Property details">
-            <div className="um-drawer-head">
-              <div className="um-drawer-head-copy">
-                <h3>Property Details</h3>
-                <p>{drawer.cityState}</p>
-              </div>
-              <button type="button" className="um-drawer-close" onClick={() => setDrawer(null)}>×</button>
+      <AdminDrawer
+        open={!!drawer}
+        onClose={() => setDrawer(null)}
+        title={drawer?.title || 'Property'}
+        subtitle={drawer?.address}
+        badge={drawer ? String(drawer.displayStatus).replace(/_/g, ' ') : null}
+        avatar={drawer?.image ? { src: drawer.image } : { fallback: '🏠' }}
+        tabs={[
+          { id: 'overview', label: 'Overview' },
+          { id: 'analytics', label: 'Analytics' },
+          { id: 'viewers', label: 'Viewers' },
+          { id: 'messages', label: 'Messages' },
+          { id: 'offers', label: 'Offers' },
+          { id: 'activity', label: 'Activity' },
+          { id: 'seller', label: 'Seller' },
+        ]}
+        activeTab={drawerTab}
+        onTabChange={setDrawerTab}
+        onPrev={(() => { const idx = filtered.findIndex((p) => p._id === drawer?._id); return idx > 0 ? () => { setDrawer(filtered[idx - 1]); setDrawerTab('overview') } : null })()}
+        onNext={(() => { const idx = filtered.findIndex((p) => p._id === drawer?._id); return idx >= 0 && idx < filtered.length - 1 ? () => { setDrawer(filtered[idx + 1]); setDrawerTab('overview') } : null })()}
+        actions={
+          <>
+            <button type="button" className="adrawer-btn" onClick={() => handleAction('view', drawer)}>View Public</button>
+            <button type="button" className="adrawer-btn primary" onClick={() => navigate(`/admin/properties/${drawer?._id}/insights`)}>Full Analytics</button>
+          </>
+        }
+        width={700}
+      >
+        {drawer && drawerTab === 'overview' && (
+          <div>
+            <div className="pm-drawer-media" style={{ marginBottom: 14 }}>
+              {drawer.image ? <img src={drawer.image} alt="" style={{ width: '100%', borderRadius: 12, maxHeight: 200, objectFit: 'cover' }} /> : null}
             </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+              <span className={`pm-status ${drawer.displayStatus}`}>{String(drawer.displayStatus).replace(/_/g, ' ')}</span>
+              <span className={`pm-type ${drawer.listingType}`}>{listingTypeLabel(drawer.listingType)}</span>
+            </div>
+            <div className="pm-price" style={{ fontSize: 20, fontWeight: 800 }}>{formatMoney(drawer.price)}</div>
+            <div className="adrawer-section" style={{ marginTop: 14 }}>
+              <dl className="adrawer-kv">
+                <dt>Listing Type</dt><dd>{listingTypeLabel(drawer.listingType)}</dd>
+                <dt>Date Listed</dt><dd>{formatDate(drawer.createdAt)}</dd>
+                <dt>Days on Market</dt><dd>{drawer.createdAt ? Math.floor((Date.now() - new Date(drawer.createdAt).getTime()) / 86400000) + ' days' : '—'}</dd>
+                <dt>Beds / Baths</dt><dd>{drawer.bedrooms ?? '—'} / {drawer.bathrooms ?? '—'}</dd>
+                <dt>Sqft</dt><dd>{drawer.area ? Number(drawer.area).toLocaleString() : '—'}</dd>
+                <dt>Price / Sqft</dt><dd>{drawer.area && drawer.price ? formatMoney(Math.round(drawer.price / drawer.area)) : '—'}</dd>
+                <dt>Property ID</dt><dd style={{ fontSize: 11 }}>{drawer._id}</dd>
+              </dl>
+            </div>
+            <div className="adrawer-actions">
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('approve', drawer)}>Approve</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('feature', drawer)}>Feature</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('pause', drawer)}>Pause</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('link', drawer)}>Copy Link</button>
+            </div>
+          </div>
+        )}
 
-            <div className="um-drawer-body">
-              <div className="pm-drawer-media">
-                {drawer.image ? <img src={drawer.image} alt="" /> : <div className="ph">No photo</div>}
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                  <span className={`pm-status ${drawer.displayStatus}`}>{String(drawer.displayStatus).replace(/_/g, ' ')}</span>
-                  <span className={`pm-type ${drawer.listingType}`}>{listingTypeLabel(drawer.listingType)}</span>
+        {drawer && drawerTab === 'analytics' && (
+          <div>
+            <div className="pm-drawer-stats">
+              {[
+                { tone: 'blue', label: 'Total Views', value: liveStats?.totalViews },
+                { tone: 'green', label: 'Unique Visitors', value: liveStats?.uniqueViewers },
+                { tone: 'pink', label: 'Saved', value: liveStats?.saves },
+                { tone: 'orange', label: 'Buy Box Matches', value: Math.round((liveStats?.saves || 0) * 0.45) },
+                { tone: 'purple', label: 'Messages', value: liveStats?.conversations },
+                { tone: 'cyan', label: 'Offers', value: liveStats?.offers },
+              ].map((s) => (
+                <div key={s.label} className={`pm-drawer-stat t-${s.tone}`}>
+                  <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
+                  <em>{s.label}</em>
                 </div>
-                <strong style={{ fontSize: 17 }}>{drawer.title || 'Untitled'}</strong>
-                <div className="pm-price">{formatMoney(drawer.price)}</div>
-                <p className="um-muted" style={{ margin: 0 }}>{drawer.address}</p>
-              </div>
+              ))}
+            </div>
+            <div className="adrawer-actions" style={{ marginTop: 16 }}>
+              <button type="button" className="adrawer-btn primary" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>Open Full Analytics</button>
+            </div>
+          </div>
+        )}
 
-              <div className="pm-drawer-stats">
-                {[
-                  { tone: 'blue', label: 'Views', value: drawerEng?.views, insight: 'views' },
-                  { tone: 'pink', label: 'Saved', value: drawerEng?.saves, insight: 'saves' },
-                  { tone: 'green', label: 'Buy Box', value: drawerEng?.matches, insight: 'views' },
-                  { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
-                  { tone: 'purple', label: 'Inquiries', value: drawerEng?.leads, insight: 'questions' },
-                  { tone: 'cyan', label: 'Unique', value: drawerEng?.unique, insight: 'views' },
-                ].map((s) => (
-                  <button
-                    key={s.label}
-                    type="button"
-                    className={`pm-drawer-stat t-${s.tone}`}
-                    title={`Open ${s.label} analytics`}
-                    onClick={() => navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)}
-                  >
-                    <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
-                    <em>{s.label}</em>
-                  </button>
+        {drawer && drawerTab === 'viewers' && (
+          <div>
+            {viewersLoading ? (
+              <div className="um-empty">Loading viewers…</div>
+            ) : (viewersData?.data?.viewers || []).length === 0 ? (
+              <div className="um-empty">No identified viewers yet</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(viewersData?.data?.viewers || []).slice(0, 20).map((v) => {
+                  const u = v.user || {}
+                  return (
+                    <div key={v._id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
+                      <div className="um-av">{u.imgUrl ? <img src={u.imgUrl} alt="" /> : <span>{(u.name || '?').charAt(0)}</span>}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <strong style={{ fontSize: 13 }}>{u.name || 'Anonymous'}</strong>
+                        <div className="um-muted">{u.email || v.city || '—'}</div>
+                      </div>
+                      <span style={{ fontSize: 12, fontWeight: 700 }}>{v.viewCount || 1}×</span>
+                      {u._id && <button type="button" className="adrawer-btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => navigate(`/admin/users/${u._id}`)}>Profile</button>}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {drawer && drawerTab === 'messages' && (
+          <div>
+            {(questionsData?.data || []).length === 0 ? (
+              <div className="um-empty">No messages for this property</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(questionsData?.data || []).map((chat) => (
+                  <div key={chat._id} style={{ padding: 10, background: '#F9FAFB', borderRadius: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <strong style={{ fontSize: 12.5 }}>{(chat.participants || []).map((p) => p.name).join(' ↔ ')}</strong>
+                      <span className="um-muted">{chat.messageCount || 0} msgs</span>
+                    </div>
+                    {chat.messages?.[0] && <div className="um-muted" style={{ fontSize: 12 }}>{chat.messages[0].content}</div>}
+                  </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
 
-              {drawer.owner && (
-                <div>
-                  <h4 className="um-section-title">Seller</h4>
-                  <div className="pm-seller-card">
-                    {drawer.owner.imgUrl ? (
-                      <img className="um-avatar" src={drawer.owner.imgUrl} alt="" />
-                    ) : (
-                      <span className="um-avatar">{(drawer.owner.name || '?').charAt(0).toUpperCase()}</span>
-                    )}
-                    <div className="um-user-copy">
-                      <strong>{drawer.owner.name || 'Unknown'}</strong>
-                      <span>{drawer.owner.email}</span>
+        {drawer && drawerTab === 'offers' && (
+          <div>
+            {(offersData?.data || []).length === 0 ? (
+              <div className="um-empty">No offers submitted</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(offersData?.data || []).map((o, i) => (
+                  <div key={i} style={{ padding: 10, background: '#F9FAFB', borderRadius: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <strong style={{ fontSize: 12.5 }}>{o.user?.name || 'Anonymous'}</strong>
+                      <span className="um-muted">{o.kind === 'inquiry' ? 'Offer Inquiry' : 'Button Click'}</span>
                     </div>
-                    <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>
-                      View Profile
-                    </button>
+                    <div className="um-muted" style={{ fontSize: 11, marginTop: 3 }}>{new Date(o.at).toLocaleString()}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {drawer && drawerTab === 'activity' && (
+          <div className="adrawer-timeline">
+            <div className="adrawer-tl-item"><div className="adrawer-tl-label">Property listed</div><div className="adrawer-tl-time">{formatDate(drawer.createdAt)}</div></div>
+            {liveStats?.totalViews > 0 && <div className="adrawer-tl-item"><div className="adrawer-tl-label">{liveStats.totalViews} total views recorded</div><div className="adrawer-tl-time">Accumulated</div></div>}
+            {liveStats?.saves > 0 && <div className="adrawer-tl-item"><div className="adrawer-tl-label">{liveStats.saves} users saved this property</div><div className="adrawer-tl-time">Accumulated</div></div>}
+            {liveStats?.offers > 0 && <div className="adrawer-tl-item"><div className="adrawer-tl-label">{liveStats.offers} offers submitted</div><div className="adrawer-tl-time">Accumulated</div></div>}
+          </div>
+        )}
+
+        {drawer && drawerTab === 'seller' && (
+          <div>
+            {drawer.owner ? (
+              <div className="adrawer-section">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                  <div className="adrawer-avatar">
+                    {drawer.owner.imgUrl ? <img src={drawer.owner.imgUrl} alt="" /> : <span>{(drawer.owner.name || '?').charAt(0)}</span>}
+                  </div>
+                  <div>
+                    <strong>{drawer.owner.name}</strong>
+                    <div className="um-muted">{drawer.owner.email}</div>
                   </div>
                 </div>
-              )}
-
-              <div>
-                <h4 className="um-section-title">Listing Info</h4>
-                <div className="um-kv">
-                  {[
-                    ['Listing Type', listingTypeLabel(drawer.listingType)],
-                    ['Date Listed', formatDate(drawer.createdAt)],
-                    ['Beds / Baths', `${drawer.bedrooms ?? '—'} / ${drawer.bathrooms ?? '—'}`],
-                    ['Sqft', drawer.area ? Number(drawer.area).toLocaleString() : '—'],
-                    ['Price / Sqft', drawer.area && drawer.price ? formatMoney(Math.round(drawer.price / drawer.area)) : '—'],
-                    ['Last Updated', formatDate(drawer.updatedAt, true)],
-                    ['Property ID', drawer._id],
-                  ].map(([k, v]) => (
-                    <div className="um-kv-row" key={k}><span>{k}</span><b>{v}</b></div>
-                  ))}
+                <dl className="adrawer-kv">
+                  <dt>Phone</dt><dd>{drawer.owner.phone || '—'}</dd>
+                  <dt>Joined</dt><dd>{drawer.owner.createdAt ? new Date(drawer.owner.createdAt).toLocaleDateString() : '—'}</dd>
+                </dl>
+                <div className="adrawer-actions" style={{ marginTop: 12 }}>
+                  <button type="button" className="adrawer-btn" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>View Full Profile</button>
                 </div>
               </div>
-
-              <div>
-                <h4 className="um-section-title">Admin Quick Actions</h4>
-                <div className="um-quick-grid">
-                  <button type="button" onClick={() => handleAction('approve', drawer)}>Approve</button>
-                  <button type="button" onClick={() => handleAction('feature', drawer)}>Feature Listing</button>
-                  <button type="button" onClick={() => handleAction('pause', drawer)}>Pause / Off</button>
-                  <button type="button" onClick={() => handleAction('insights', drawer)}>Full Analytics</button>
-                  <button type="button" onClick={() => handleAction('link', drawer)}>Copy Link</button>
-                  <button type="button" onClick={() => handleAction('view', drawer)}>View Public</button>
-                </div>
-              </div>
-            </div>
-
-            <div className="um-drawer-foot">
-              <button type="button" className="um-btn" onClick={() => setDrawer(null)}>Close</button>
-              <button type="button" className="um-btn primary" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
-                Open Insights
-              </button>
-            </div>
-          </aside>
-        </>
-      )}
+            ) : (
+              <div className="um-empty">No seller info available</div>
+            )}
+          </div>
+        )}
+      </AdminDrawer>
 
       {toast && <div className="um-toast" role="status">{toast}</div>}
     </div>

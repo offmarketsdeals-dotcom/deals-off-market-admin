@@ -221,18 +221,30 @@ export const buildBuyerJourney = (buyer) => {
 
 export const buildLiveFeed = (buyers, stats) => {
   const feed = []
-  buyers.slice(0, 8).forEach((b) => {
-    if (b.leadTag === 'Hot' || b.buyerType === 'VIP Buyer') {
-      feed.push({ icon: '🔥', text: `${b.name} (VIP/Hot) viewed this property`, at: b.lastViewedAt })
-    }
-    if (b.saved) feed.push({ icon: '❤️', text: `${b.name} saved this property`, at: b.lastViewedAt })
-    if (b.messaged) feed.push({ icon: '💬', text: `New message from ${b.name}`, at: b.lastViewedAt })
-    if (b.offered) feed.push({ icon: '💰', text: `New offer from ${b.name}`, at: b.lastViewedAt })
-    if (b.viewCount >= 3) feed.push({ icon: '🔁', text: `${b.name} returned after multiple visits`, at: b.lastViewedAt })
-  })
-  if (!feed.length && stats?.totalViews) {
-    feed.push({ icon: '👀', text: `${stats.totalViews} total views recorded`, at: new Date().toISOString() })
+  if (stats?.totalViews) {
+    feed.push({
+      icon: '👀',
+      text: `${Number(stats.totalViews).toLocaleString()} total views recorded`,
+      at: new Date().toISOString(),
+      action: 'viewers',
+    })
   }
+  buyers.slice(0, 8).forEach((b) => {
+    feed.push({
+      icon: '👤',
+      text: `${b.name} viewed this property`,
+      at: b.lastViewedAt,
+      buyerId: b.id,
+      action: 'buyer',
+    })
+    if (b.leadTag === 'Hot' || b.buyerType === 'VIP Buyer') {
+      feed.push({ icon: '🔥', text: `${b.name} (VIP/Hot) viewed this property`, at: b.lastViewedAt, buyerId: b.id, action: 'buyer' })
+    }
+    if (b.saved) feed.push({ icon: '❤️', text: `${b.name} saved this property`, at: b.lastViewedAt, buyerId: b.id, action: 'buyer' })
+    if (b.messaged) feed.push({ icon: '💬', text: `New message from ${b.name}`, at: b.lastViewedAt, buyerId: b.id, action: 'buyer' })
+    if (b.offered) feed.push({ icon: '💰', text: `New offer from ${b.name}`, at: b.lastViewedAt, buyerId: b.id, action: 'buyer' })
+    if (b.viewCount >= 3) feed.push({ icon: '🔁', text: `${b.name} returned after multiple visits`, at: b.lastViewedAt, buyerId: b.id, action: 'buyer' })
+  })
   return feed.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0)).slice(0, 10)
 }
 

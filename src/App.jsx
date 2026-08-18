@@ -11,8 +11,14 @@ import AdminEmailReport from './pages/AdminEmailReport'
 import AdminSmsReport from './pages/AdminSmsReport'
 import AdminPendingQueue from './pages/AdminPendingQueue'
 import AdminChats from './pages/AdminChats'
+import AdminPlaceholder from './pages/AdminPlaceholder'
 import Login from './pages/Login'
+import { NAV_SECTIONS } from './components/Layout/navConfig'
 import './App.css'
+
+const comingSoonRoutes = NAV_SECTIONS.flatMap((section) =>
+  section.items.filter((item) => item.comingSoon)
+)
 
 function App() {
   const { isAuthenticated, loading } = useAuth()
@@ -53,6 +59,13 @@ function App() {
         <Route path="sms" element={<AdminSmsReport />} />
         <Route path="pending" element={<AdminPendingQueue />} />
         <Route path="chats" element={<AdminChats />} />
+        {comingSoonRoutes.map((item) => (
+          <Route
+            key={item.path}
+            path={item.path.replace(/^\/admin\//, '')}
+            element={<AdminPlaceholder />}
+          />
+        ))}
       </Route>
       <Route path="/login" element={<Navigate to="/admin" replace />} />
       <Route path="/" element={<Navigate to="/admin" replace />} />

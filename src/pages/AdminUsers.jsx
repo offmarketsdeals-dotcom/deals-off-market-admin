@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useAdminUsers,
   useAdminProperties,
   useAdminControlCenter,
 } from '../hooks/useAdminQueries'
 import AdminUsersTable from '../components/Tables/AdminUsersTable'
+import AdminDrawer from '../components/Drawer/AdminDrawer'
 import {
   enrichUser,
   getUserMeta,
@@ -48,12 +49,25 @@ const DEFAULT_FILTERS = {
   buyBox: 'all',
 }
 
+const filtersFromSearch = (params) => {
+  const role = params.get('role')
+  const filter = params.get('filter')
+  const buyBox = params.get('buyBox')
+  return {
+    ...DEFAULT_FILTERS,
+    role: role || 'all',
+    buyBox: buyBox === 'yes' ? 'yes' : 'all',
+    subscription: filter === 'subscribers' ? 'paid' : 'all',
+  }
+}
+
 const AdminUsers = () => {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState(DEFAULT_FILTERS)
+  const [filters, setFilters] = useState(() => filtersFromSearch(searchParams))
   const [selected, setSelected] = useState(() => new Set())
   const [drawerUser, setDrawerUser] = useState(null)
   const [drawerTab, setDrawerTab] = useState('profile')
@@ -135,7 +149,11 @@ const AdminUsers = () => {
         if (!hay.includes(q)) return false
       }
       if (filters.role !== 'all' && u.role !== filters.role) return false
-      if (filters.subscription !== 'all' && u.subscription !== filters.subscription) return false
+      if (filters.subscription === 'paid') {
+        if (!u.subscription || u.subscription === 'Free') return false
+      } else if (filters.subscription !== 'all' && u.subscription !== filters.subscription) {
+        return false
+      }
       if (filters.verification === 'verified' && !u.verified) return false
       if (filters.verification === 'unverified' && u.verified) return false
       if (filters.status !== 'all' && u.status !== filters.status) return false
@@ -167,6 +185,22 @@ const AdminUsers = () => {
   const pageUsers = filtered.slice((page - 1) * pageSize, page * pageSize)
 
   useEffect(() => { setPage(1) }, [search, filters, pageSize])
+
+  useEffect(() => {
+    setFilters((prev) => {
+      const next = filtersFromSearch(searchParams)
+      return {
+        ...prev,
+        role: next.role,
+        buyBox: next.buyBox,
+        subscription: next.subscription === 'paid'
+          ? 'paid'
+          : prev.subscription === 'paid'
+            ? 'all'
+            : prev.subscription,
+      }
+    })
+  }, [searchParams])
   useEffect(() => { if (page > pages) setPage(pages) }, [page, pages])
 
   useEffect(() => {
@@ -421,6 +455,7 @@ const AdminUsers = () => {
           </select>
           <select className="um-select" value={filters.subscription} onChange={(e) => setFilter('subscription', e.target.value)}>
             <option value="all">All Subscriptions</option>
+            <option value="paid">Subscribers</option>
             <option value="Free">Free</option>
             <option value="Premium">Premium</option>
             <option value="Pro">Pro</option>
@@ -502,186 +537,147 @@ const AdminUsers = () => {
         onAction={handleAction}
       />
 
-      {drawerUser && (
-        <>
-          <div className="um-drawer-backdrop" onClick={() => setDrawerUser(null)} />
-          <aside className="um-drawer" role="dialog" aria-label="User profile">
-            <div className="um-drawer-head">
-              {drawerUser.imgUrl ? (
-                <img className="um-avatar lg" src={drawerUser.imgUrl} alt="" />
-              ) : (
-                <span className="um-avatar lg">{(drawerUser.name || '?').charAt(0).toUpperCase()}</span>
-              )}
-              <div className="um-drawer-head-copy">
-                <h3>{drawerUser.name || 'Unnamed user'}</h3>
-                <p>{drawerUser.role}{drawerUser.buyBoxCompleted ? ' · Buy Box' : ''} · {drawerUser.subscription}</p>
+      <AdminDrawer
+        open={!!drawerUser}
+        onClose={() => setDrawerUser(null)}
+        title={drawerUser?.name || 'User'}
+        subtitle={`${drawerUser?.role || ''} · ${drawerUser?.subscription || ''}`}
+        badge={drawerUser?.status}
+        avatar={drawerUser ? { src: drawerUser.imgUrl, fallback: (drawerUser.name || '?').charAt(0) } : undefined}
+        tabs={[
+          { id: 'profile', label: 'Overview' },
+          { id: 'activity', label: 'Activity' },
+          { id: 'marketplace', label: 'Properties' },
+          { id: 'subscription', label: 'Subscription' },
+          { id: 'comms', label: 'Messages' },
+          { id: 'security', label: 'Security' },
+        ]}
+        activeTab={drawerTab}
+        onTabChange={setDrawerTab}
+        onPrev={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx > 0 ? () => { openDrawer(filtered[idx - 1]); } : null })()}
+        onNext={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx >= 0 && idx < filtered.length - 1 ? () => { openDrawer(filtered[idx + 1]); } : null })()}
+        actions={
+          <>
+            <button type="button" className="adrawer-btn" onClick={() => drawerUser && navigate(`/admin/users/${drawerUser._id}`)}>Full Profile</button>
+            <button type="button" className="adrawer-btn primary" onClick={() => drawerUser && handleAction('email', drawerUser)}>Email</button>
+          </>
+        }
+        width={680}
+      >
+        {drawerUser && drawerTab === 'profile' && (
+          <>
+            <div className="adrawer-section">
+              <div className="adrawer-section-title">Contact</div>
+              <dl className="adrawer-kv">
+                <dt>Full Name</dt><dd>{drawerUser.name || '—'}</dd>
+                <dt>Email</dt><dd>{drawerUser.email || '—'}</dd>
+                <dt>Phone</dt><dd>{drawerUser.phone || '—'}</dd>
+                <dt>Role</dt><dd>{drawerUser.role}</dd>
+                <dt>Subscription</dt><dd>{drawerUser.subscription}</dd>
+                <dt>Member Since</dt><dd>{formatDate(drawerUser.registeredAt)}</dd>
+                <dt>Last Active</dt><dd>{timeAgo(drawerUser.lastActive)}</dd>
+                <dt>Country</dt><dd>{drawerUser.country}</dd>
+                <dt>Verified</dt><dd>{drawerUser.verified ? 'Yes ✓' : 'No'}</dd>
+              </dl>
+            </div>
+            <div className="adrawer-section">
+              <div className="adrawer-section-title">Quick Actions</div>
+              <div className="adrawer-actions">
+                {[
+                  { id: 'pause', label: 'Pause' },
+                  { id: 'suspend', label: 'Suspend' },
+                  { id: 'email', label: 'Email' },
+                  { id: 'upgrade', label: 'Upgrade' },
+                  { id: 'whatsapp', label: 'WhatsApp' },
+                  { id: 'credit', label: 'Credit' },
+                ].map((a) => (
+                  <button key={a.id} type="button" className="adrawer-btn" onClick={() => handleAction(a.id, drawerUser)}>{a.label}</button>
+                ))}
               </div>
-              <button type="button" className="um-drawer-close" onClick={() => setDrawerUser(null)} aria-label="Close">×</button>
             </div>
-
-            <div className="um-drawer-tabs">
-              {[
-                { id: 'profile', label: 'Profile' },
-                { id: 'activity', label: 'Activity' },
-                { id: 'marketplace', label: 'Marketplace' },
-                { id: 'subscription', label: 'Subscription' },
-                { id: 'comms', label: 'Communications' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={drawerTab === t.id ? 'active' : ''}
-                  onClick={() => setDrawerTab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div className="adrawer-section">
+              <div className="adrawer-section-title">Notes & Tags</div>
+              <textarea
+                className="um-notes-ta"
+                value={notesDraft}
+                onChange={(e) => setNotesDraft(e.target.value)}
+                placeholder="Internal notes…"
+                style={{ width: '100%', minHeight: 60, border: '1px solid #ECEEF2', borderRadius: 10, padding: 10, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
+              />
+              <div className="um-tags" style={{ marginTop: 8 }}>
+                {TAG_OPTIONS.map((tag) => (
+                  <button key={tag} type="button" className={`um-tag${(drawerUser.tags || []).includes(tag) ? ' active' : ''}`} onClick={() => toggleTag(tag)}>{tag}</button>
+                ))}
+              </div>
+              <button type="button" className="adrawer-btn primary" style={{ marginTop: 8 }} onClick={saveNotes}>Save Notes</button>
             </div>
+          </>
+        )}
 
-            <div className="um-drawer-body">
-              {drawerTab === 'profile' && (
-                <>
-                  <div>
-                    <h4 className="um-section-title">Basic Information</h4>
-                    <div className="um-kv">
-                      {[
-                        ['Full Name', drawerUser.name || '—'],
-                        ['Email', drawerUser.email || '—'],
-                        ['Phone', drawerUser.phone || '—'],
-                        ['Role', drawerUser.role],
-                        ['Subscription', drawerUser.subscription],
-                        ['Member Since', formatDate(drawerUser.registeredAt)],
-                        ['Last Active', timeAgo(drawerUser.lastActive)],
-                        ['Last IP', drawerUser.lastIp],
-                        ['Country', drawerUser.country],
-                        ['Verified', drawerUser.verified ? 'Yes ✓' : 'No'],
-                      ].map(([k, v]) => (
-                        <div className="um-kv-row" key={k}>
-                          <span>{k}</span>
-                          <b>{v}</b>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+        {drawerUser && drawerTab === 'activity' && (
+          <div className="adrawer-section">
+            <dl className="adrawer-kv">
+              <dt>Last Active</dt><dd>{timeAgo(drawerUser.lastActive)}</dd>
+              <dt>Last IP</dt><dd>{drawerUser.lastIp}</dd>
+              <dt>Registered</dt><dd>{formatDate(drawerUser.registeredAt, true)}</dd>
+              <dt>Status</dt><dd>{drawerUser.status}</dd>
+            </dl>
+            <button type="button" className="adrawer-btn" style={{ marginTop: 14 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=activity`)}>Open Full Activity</button>
+          </div>
+        )}
 
-                  <div>
-                    <h4 className="um-section-title">Quick Actions</h4>
-                    <div className="um-quick-grid">
-                      {[
-                        { id: 'view', label: 'Open Full Profile' },
-                        { id: 'pause', label: 'Pause Account' },
-                        { id: 'suspend', label: 'Suspend' },
-                        { id: 'email', label: 'Send Email' },
-                        { id: 'credit', label: 'Grant Credit' },
-                        { id: 'upgrade', label: 'Upgrade Plan' },
-                        { id: 'whatsapp', label: 'Send WhatsApp' },
-                        { id: 'tags', label: 'Add Tag' },
-                        { id: 'resetPassword', label: 'Reset Pass' },
-                      ].map((a) => (
-                        <button key={a.id} type="button" onClick={() => handleAction(a.id, drawerUser)}>
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+        {drawerUser && drawerTab === 'marketplace' && (
+          <div className="adrawer-section">
+            <dl className="adrawer-kv">
+              <dt>Listings</dt><dd>{drawerUser.listingsCount}</dd>
+              <dt>Buy Box</dt><dd>{drawerUser.buyBoxCompleted ? 'Completed' : 'Incomplete'}</dd>
+              <dt>Deal Alerts</dt><dd>{drawerUser.dealAlertsEnabled ? 'On' : 'Off'}</dd>
+            </dl>
+            <button type="button" className="adrawer-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)}>View Properties</button>
+          </div>
+        )}
 
-                  <div className="um-notes">
-                    <h4 className="um-section-title">Admin Notes</h4>
-                    <textarea
-                      value={notesDraft}
-                      onChange={(e) => setNotesDraft(e.target.value)}
-                      placeholder="Internal notes about this user…"
-                    />
-                    <div className="um-tags">
-                      {TAG_OPTIONS.map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          className={`um-tag${(drawerUser.tags || []).includes(tag) ? ' active' : ''}`}
-                          onClick={() => toggleTag(tag)}
-                        >
-                          {tag}
-                        </button>
-                      ))}
-                    </div>
-                    <div style={{ marginTop: 10 }}>
-                      <button type="button" className="um-btn primary sm" onClick={saveNotes}>Save Notes</button>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'activity' && (
-                <div>
-                  <h4 className="um-section-title">Recent Activity</h4>
-                  <div className="um-kv">
-                    <div className="um-kv-row"><span>Last Active</span><b>{timeAgo(drawerUser.lastActive)}</b></div>
-                    <div className="um-kv-row"><span>Last IP</span><b>{drawerUser.lastIp}</b></div>
-                    <div className="um-kv-row"><span>Registered</span><b>{formatDate(drawerUser.registeredAt, true)}</b></div>
-                    <div className="um-kv-row"><span>Status</span><b>{drawerUser.status}</b></div>
-                  </div>
-                  <p className="um-muted" style={{ marginTop: 14 }}>
-                    Full login / IP / device history is available on the profile page.
-                  </p>
-                  <button type="button" className="um-btn sm" style={{ marginTop: 10 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=activity`)}>
-                    Open Activity Tab
-                  </button>
-                </div>
-              )}
-
-              {drawerTab === 'marketplace' && (
-                <div>
-                  <h4 className="um-section-title">Marketplace</h4>
-                  <div className="um-kv">
-                    <div className="um-kv-row"><span>Listings</span><b>{drawerUser.listingsCount}</b></div>
-                    <div className="um-kv-row"><span>Buy Box</span><b>{drawerUser.buyBoxCompleted ? 'Completed' : 'Incomplete'}</b></div>
-                    <div className="um-kv-row"><span>Deal Alerts</span><b>{drawerUser.dealAlertsEnabled ? 'On' : 'Off'}</b></div>
-                  </div>
-                  <button type="button" className="um-btn sm" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)}>
-                    View Marketplace Details
-                  </button>
-                </div>
-              )}
-
-              {drawerTab === 'subscription' && (
-                <div>
-                  <h4 className="um-section-title">Subscription</h4>
-                  <div className="um-kv">
-                    <div className="um-kv-row"><span>Plan</span><b>{drawerUser.subscription}</b></div>
-                    <div className="um-kv-row"><span>Status</span><b>{drawerUser.status}</b></div>
-                    <div className="um-kv-row"><span>Revenue</span><b>{money(drawerUser.revenue)}</b></div>
-                  </div>
-                  <div className="um-quick-grid" style={{ marginTop: 12 }}>
-                    <button type="button" onClick={() => handleAction('upgrade', drawerUser)}>Change Plan</button>
-                    <button type="button" onClick={() => handleAction('coupon', drawerUser)}>Give Coupon</button>
-                    <button type="button" onClick={() => handleAction('credit', drawerUser)}>Grant Credit</button>
-                    <button type="button" onClick={() => handleAction('payments', drawerUser)}>Payments</button>
-                  </div>
-                </div>
-              )}
-
-              {drawerTab === 'comms' && (
-                <div>
-                  <h4 className="um-section-title">Communications</h4>
-                  <div className="um-quick-grid">
-                    <button type="button" onClick={() => handleAction('email', drawerUser)}>Send Email</button>
-                    <button type="button" onClick={() => handleAction('sms', drawerUser)}>Send SMS</button>
-                    <button type="button" onClick={() => handleAction('whatsapp', drawerUser)}>WhatsApp</button>
-                    <button type="button" onClick={() => handleAction('chats', drawerUser)}>Conversations</button>
-                  </div>
-                </div>
-              )}
+        {drawerUser && drawerTab === 'subscription' && (
+          <div className="adrawer-section">
+            <dl className="adrawer-kv">
+              <dt>Plan</dt><dd>{drawerUser.subscription}</dd>
+              <dt>Status</dt><dd>{drawerUser.status}</dd>
+              <dt>Revenue</dt><dd>{money(drawerUser.revenue)}</dd>
+            </dl>
+            <div className="adrawer-actions" style={{ marginTop: 12 }}>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('upgrade', drawerUser)}>Change Plan</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('coupon', drawerUser)}>Give Coupon</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('credit', drawerUser)}>Grant Credit</button>
             </div>
+          </div>
+        )}
 
-            <div className="um-drawer-foot">
-              <button type="button" className="um-btn" onClick={() => setDrawerUser(null)}>Close</button>
-              <button type="button" className="um-btn primary" onClick={() => navigate(`/admin/users/${drawerUser._id}`)}>
-                Full Profile
-              </button>
+        {drawerUser && drawerTab === 'comms' && (
+          <div className="adrawer-section">
+            <div className="adrawer-actions">
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('email', drawerUser)}>Send Email</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('sms', drawerUser)}>Send SMS</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('whatsapp', drawerUser)}>WhatsApp</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('chats', drawerUser)}>View Conversations</button>
             </div>
-          </aside>
-        </>
-      )}
+          </div>
+        )}
+
+        {drawerUser && drawerTab === 'security' && (
+          <div className="adrawer-section">
+            <dl className="adrawer-kv">
+              <dt>Last IP</dt><dd>{drawerUser.lastIp}</dd>
+              <dt>Verified</dt><dd>{drawerUser.verified ? 'Yes' : 'No'}</dd>
+              <dt>Status</dt><dd>{drawerUser.status}</dd>
+            </dl>
+            <div className="adrawer-actions" style={{ marginTop: 12 }}>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('resetPassword', drawerUser)}>Reset Password</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('suspend', drawerUser)}>Suspend</button>
+              <button type="button" className="adrawer-btn" onClick={() => handleAction('impersonate', drawerUser)}>Login As</button>
+            </div>
+          </div>
+        )}
+      </AdminDrawer>
 
       {modal && (
         <div className="um-modal-backdrop" onClick={() => setModal(null)}>

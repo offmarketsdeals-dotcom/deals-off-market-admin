@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAdminEmailLogs } from '../hooks/useAdminQueries'
+import AdminDrawer from '../components/Drawer/AdminDrawer'
 import './AdminInsights.css'
 
 const METRICS = [
@@ -20,6 +21,12 @@ const formatDate = (d) => {
   })
 }
 
+const EMAIL_TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'performance', label: 'Performance' },
+  { id: 'activity', label: 'Activity' },
+]
+
 const AdminEmailReport = () => {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -27,6 +34,8 @@ const AdminEmailReport = () => {
     ? searchParams.get('metric')
     : 'sent'
   const [page, setPage] = useState(1)
+  const [drawer, setDrawer] = useState(null)
+  const [drawerTab, setDrawerTab] = useState('overview')
   const { data, isLoading, error } = useAdminEmailLogs(metric, page, 40)
 
   const logs = data?.data || []
@@ -47,6 +56,10 @@ const AdminEmailReport = () => {
     { id: 'spam', label: 'Spam', value: stats.spam || 0 },
     { id: 'unsubscribed', label: 'Unsubscribed', value: stats.unsubscribed },
   ]
+
+  const drawerIdx = drawer ? logs.findIndex((l) => l._id === drawer._id) : -1
+  const onPrev = drawerIdx > 0 ? () => { setDrawer(logs[drawerIdx - 1]); setDrawerTab('overview') } : null
+  const onNext = drawerIdx >= 0 && drawerIdx < logs.length - 1 ? () => { setDrawer(logs[drawerIdx + 1]); setDrawerTab('overview') } : null
 
   return (
     <div className="insights-page">
@@ -108,7 +121,7 @@ const AdminEmailReport = () => {
               </thead>
               <tbody>
                 {logs.map((log) => (
-                  <tr key={log._id}>
+                  <tr key={log._id} onClick={() => { setDrawer(log); setDrawerTab('overview') }} style={{ cursor: 'pointer' }}>
                     <td>
                       <div className="person-name">{log.user?.name || log.recipientEmail}</div>
                       <div className="person-sub">{log.recipientEmail}</div>
@@ -143,6 +156,56 @@ const AdminEmailReport = () => {
           </>
         )}
       </div>
+
+      <AdminDrawer
+        open={!!drawer}
+        onClose={() => setDrawer(null)}
+        title={drawer?.subject || 'Email'}
+        subtitle={drawer?.recipientEmail}
+        badge={drawer?.bouncedAt ? 'Bounced' : drawer?.openedAt ? 'Opened' : 'Sent'}
+        avatar={{ fallback: '✉' }}
+        tabs={EMAIL_TABS}
+        activeTab={drawerTab}
+        onTabChange={setDrawerTab}
+        onPrev={onPrev}
+        onNext={onNext}
+        width={600}
+      >
+        {drawer && drawerTab === 'overview' && (
+          <div className="adrawer-section">
+            <dl className="adrawer-kv">
+              <dt>Recipient</dt><dd>{drawer.user?.name || drawer.recipientEmail}</dd>
+              <dt>Email</dt><dd>{drawer.recipientEmail}</dd>
+              <dt>Type</dt><dd>{drawer.type}</dd>
+              <dt>Subject</dt><dd>{drawer.subject || '—'}</dd>
+              <dt>Property</dt><dd>{drawer.property?.title || '—'}</dd>
+              <dt>Sent At</dt><dd>{formatDate(drawer.sentAt)}</dd>
+            </dl>
+          </div>
+        )}
+
+        {drawer && drawerTab === 'performance' && (
+          <div className="adrawer-section">
+            <dl className="adrawer-kv">
+              <dt>Delivered</dt><dd>{drawer.deliveredAt ? formatDate(drawer.deliveredAt) : 'No'}</dd>
+              <dt>Opened</dt><dd>{drawer.openedAt ? formatDate(drawer.openedAt) : 'No'}</dd>
+              <dt>Clicked</dt><dd>{drawer.clickedAt ? formatDate(drawer.clickedAt) : 'No'}</dd>
+              <dt>Bounced</dt><dd>{drawer.bouncedAt ? formatDate(drawer.bouncedAt) : 'No'}</dd>
+              <dt>Unsubscribed</dt><dd>{drawer.unsubscribedAt ? formatDate(drawer.unsubscribedAt) : 'No'}</dd>
+            </dl>
+          </div>
+        )}
+
+        {drawer && drawerTab === 'activity' && (
+          <div className="adrawer-timeline">
+            <div className="adrawer-tl-item"><div className="adrawer-tl-label">Email sent</div><div className="adrawer-tl-time">{formatDate(drawer.sentAt)}</div></div>
+            {drawer.deliveredAt && <div className="adrawer-tl-item"><div className="adrawer-tl-label">Delivered</div><div className="adrawer-tl-time">{formatDate(drawer.deliveredAt)}</div></div>}
+            {drawer.openedAt && <div className="adrawer-tl-item"><div className="adrawer-tl-label">Opened by recipient</div><div className="adrawer-tl-time">{formatDate(drawer.openedAt)}</div></div>}
+            {drawer.clickedAt && <div className="adrawer-tl-item"><div className="adrawer-tl-label">Link clicked</div><div className="adrawer-tl-time">{formatDate(drawer.clickedAt)}</div></div>}
+            {drawer.bouncedAt && <div className="adrawer-tl-item"><div className="adrawer-tl-label">Bounced</div><div className="adrawer-tl-time">{formatDate(drawer.bouncedAt)}</div></div>}
+          </div>
+        )}
+      </AdminDrawer>
     </div>
   )
 }

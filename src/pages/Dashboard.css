@@ -157,6 +157,11 @@
 .ds-stat.is-link:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(17, 24, 39, 0.07);
+  filter: brightness(0.98);
+}
+.ds-stat.is-link:focus-visible {
+  outline: 2px solid var(--gold, #B68A37);
+  outline-offset: 2px;
 }
 .ds-stat:disabled { cursor: default; }
 

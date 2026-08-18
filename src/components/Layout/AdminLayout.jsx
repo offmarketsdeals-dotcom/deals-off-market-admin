@@ -1,6 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import {
+  DASHBOARD_ITEM,
+  NAV_SECTIONS,
+  itemTo,
+  isItemActive,
+  sectionContainsPath,
+  getPageTitle,
+} from './navConfig'
 import './AdminLayout.css'
 
 const ICONS = {
@@ -19,6 +27,25 @@ const ICONS = {
       <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
     </svg>
   ),
+  sellers: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 11h-6" />
+    </svg>
+  ),
+  star: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+    </svg>
+  ),
+  target: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2" />
+    </svg>
+  ),
   properties: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-10.5z" />
@@ -30,21 +57,70 @@ const ICONS = {
       <circle cx="12" cy="12" r="3" />
     </svg>
   ),
-  email: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 6-10 7L2 6" />
-    </svg>
-  ),
   pending: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <path d="M12 6v6l4 2" />
     </svg>
   ),
+  sold: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+      <polyline points="22 4 12 14.01 9 11.01" />
+    </svg>
+  ),
+  email: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="m22 6-10 7L2 6" />
+    </svg>
+  ),
+  sms: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  ),
   chats: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  ),
+  dollar: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="1" x2="12" y2="23" />
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  ),
+  invoice: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </svg>
+  ),
+  reports: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 20V10M12 20V4M6 20v-6" />
+    </svg>
+  ),
+  settings: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  ),
+  plug: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22v-5" />
+      <path d="M9 8V2" />
+      <path d="M15 8V2" />
+      <path d="M18 8v5a6 6 0 0 1-12 0V8z" />
+    </svg>
+  ),
+  zap: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
     </svg>
   ),
   menu: (
@@ -64,6 +140,11 @@ const ICONS = {
       <polyline points="15 18 9 12 15 6" />
     </svg>
   ),
+  chevronRight: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  ),
   refresh: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="23 4 23 10 17 10" />
@@ -72,62 +153,33 @@ const ICONS = {
   ),
 }
 
-const NAV_GROUPS = [
-  {
-    label: 'Overview',
-    items: [{ path: '/admin', label: 'Dashboard', icon: 'dashboard', end: true }],
-  },
-  {
-    label: 'User Management',
-    items: [{ path: '/admin/users', label: 'All Users', icon: 'users' }],
-  },
-  {
-    label: 'Properties Management',
-    items: [
-      { path: '/admin/properties', label: 'All Properties', icon: 'properties' },
-      { path: '/admin/views', label: 'Property Views', icon: 'views' },
-    ],
-  },
-  {
-    label: 'Chat Management',
-    items: [{ path: '/admin/chats', label: 'User Chats', icon: 'chats' }],
-  },
-  {
-    label: 'Email Management',
-    items: [{ path: '/admin/email', label: 'Email Report', icon: 'email' }],
-  },
-  {
-    label: 'Queue Management',
-    items: [{ path: '/admin/pending', label: 'Pending Queue', icon: 'pending' }],
-  },
-]
-
-const PAGE_TITLES = {
-  '/admin': 'Dashboard',
-  '/admin/users': 'All Users',
-  '/admin/properties': 'All Properties',
-  '/admin/views': 'Property Views',
-  '/admin/email': 'Email Report',
-  '/admin/sms': 'SMS Report',
-  '/admin/pending': 'Pending Queue',
-  '/admin/chats': 'User Chats',
-}
-
 const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [openSection, setOpenSection] = useState(null)
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    const match = NAV_SECTIONS.find((section) => sectionContainsPath(section, location))
+    setOpenSection(match?.id ?? null)
+  }, [location.pathname, location.search])
 
   const handleLogout = async () => {
     await logout()
     navigate('/login')
   }
 
-  const title =
-    Object.entries(PAGE_TITLES).find(([path]) =>
-      path === '/admin' ? location.pathname === '/admin' : location.pathname.startsWith(path)
-    )?.[1] || 'Admin'
+  const toggleSection = (id) => {
+    if (!sidebarOpen) {
+      setSidebarOpen(true)
+      setOpenSection(id)
+      return
+    }
+    setOpenSection((current) => (current === id ? null : id))
+  }
+
+  const title = getPageTitle(location)
 
   return (
     <div className={`admin-shell ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
@@ -153,27 +205,68 @@ const AdminLayout = () => {
         </div>
 
         <nav className="sidebar-nav" aria-label="Admin">
-          {NAV_GROUPS.map((group) => (
-            <div className="sidebar-group" key={group.label}>
-              {sidebarOpen && <p className="sidebar-group-label">{group.label}</p>}
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.end}
-                  className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
-                  title={item.label}
+          <NavLink
+            to={DASHBOARD_ITEM.path}
+            end
+            className={({ isActive }) => `sidebar-link sidebar-dashboard${isActive ? ' active' : ''}`}
+            title={DASHBOARD_ITEM.label}
+          >
+            <span className="sidebar-link-icon">{ICONS.dashboard}</span>
+            {sidebarOpen && <span className="sidebar-link-label">{DASHBOARD_ITEM.label}</span>}
+          </NavLink>
+
+          {NAV_SECTIONS.map((section) => {
+            const expanded = openSection === section.id
+            const sectionActive = sectionContainsPath(section, location)
+
+            return (
+              <div
+                className={`sidebar-acc${expanded ? ' open' : ''}${sectionActive ? ' has-active' : ''}`}
+                key={section.id}
+              >
+                <button
+                  type="button"
+                  className="sidebar-acc-trigger"
+                  onClick={() => toggleSection(section.id)}
+                  aria-expanded={expanded}
+                  aria-controls={`sidebar-acc-${section.id}`}
+                  title={section.label}
                 >
-                  <span className="sidebar-link-icon">{ICONS[item.icon]}</span>
-                  {sidebarOpen && <span className="sidebar-link-label">{item.label}</span>}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+                  <span className="sidebar-link-icon">{ICONS[section.icon]}</span>
+                  {sidebarOpen && <span className="sidebar-link-label">{section.label}</span>}
+                  {sidebarOpen && (
+                    <span className="sidebar-acc-chevron" aria-hidden>
+                      {ICONS.chevronRight}
+                    </span>
+                  )}
+                </button>
+
+                {sidebarOpen && (
+                  <div
+                    id={`sidebar-acc-${section.id}`}
+                    className="sidebar-acc-panel"
+                    hidden={!expanded}
+                  >
+                    {section.items.map((item) => (
+                      <NavLink
+                        key={`${item.path}${item.search || ''}`}
+                        to={itemTo(item)}
+                        className={() => `sidebar-link sidebar-sublink${isItemActive(item, location) ? ' active' : ''}`}
+                        title={item.label}
+                      >
+                        <span className="sidebar-link-icon">{ICONS[item.icon] || ICONS.dashboard}</span>
+                        <span className="sidebar-link-label">{item.label}</span>
+                        {item.comingSoon && <span className="sidebar-soon">Soon</span>}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </nav>
 
         <div className="sidebar-foot">
-          {sidebarOpen && <p className="sidebar-group-label">Settings</p>}
           <button type="button" className="sidebar-link logout" onClick={handleLogout} title="Log out">
             <span className="sidebar-link-icon">{ICONS.logout}</span>
             {sidebarOpen && <span className="sidebar-link-label">Log out</span>}

@@ -65,6 +65,7 @@ const AdminPropertyInsights = () => {
   const [toast, setToast] = useState('')
   const [insightsPack, setInsightsPack] = useState(null)
   const menuRef = useRef(null)
+  const whoViewedRef = useRef(null)
 
   const { data, isLoading, error } = useAdminPropertyInsights(propertyId)
   const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(propertyId, true)
@@ -122,9 +123,91 @@ const AdminPropertyInsights = () => {
 
   const buyers = useMemo(() => {
     void crmTick
-    const raw = viewersData?.data?.viewers || []
-    return raw.map((v) => enrichBuyer(v, { savedIds, offerIds, messageIds }))
-  }, [viewersData, savedIds, offerIds, messageIds, crmTick])
+    const byId = new Map()
+    const ownerId = String(property?.user?._id || property?.user || '')
+
+    const add = (viewer, flags = {}) => {
+      const user = (viewer.user && typeof viewer.user === 'object') ? viewer.user : flags.user || null
+      const id = String(
+        viewer._id
+        || user?._id
+        || viewer.userId
+        || viewer.visitorId
+        || flags.id
+        || ''
+      )
+      if (!id || id === 'undefined') return
+      if (ownerId && (id === ownerId || String(user?._id || '') === ownerId)) return
+
+      const prev = byId.get(id)
+      byId.set(id, {
+        ...(prev || {}),
+        ...viewer,
+        user: user || prev?.user || null,
+        userId: user?._id || viewer.userId || prev?.userId || null,
+        viewCount: Math.max(Number(viewer.viewCount || 1), Number(prev?.viewCount || 0)),
+        lastViewedAt: viewer.lastViewedAt || flags.lastViewedAt || prev?.lastViewedAt,
+        firstViewedAt: viewer.firstViewedAt || prev?.firstViewedAt,
+        saved: Boolean(flags.saved || viewer.saved || prev?.saved),
+        offered: Boolean(flags.offered || viewer.offered || prev?.offered),
+        messaged: Boolean(flags.messaged || viewer.messaged || prev?.messaged),
+        sources: viewer.sources || prev?.sources,
+      })
+    }
+
+    const raw = viewersData?.data?.viewers || (Array.isArray(viewersData?.data) ? viewersData.data : [])
+    raw.forEach((v) => add(v))
+
+    ;(savesData?.data || []).forEach((s) => {
+      const user = s.user && typeof s.user === 'object' ? s.user : null
+      const id = user?._id || s.user
+      if (!id) return
+      add({ _id: String(id), user, userId: id, viewCount: 1, lastViewedAt: s.createdAt, sources: ['Direct'] }, { saved: true, lastViewedAt: s.createdAt })
+    })
+
+    ;(offersData?.data || []).forEach((o) => {
+      const user = (o.user && typeof o.user === 'object') ? o.user : null
+      const id = user?._id || o.user || o.visitorId
+      if (!id) return
+      add({
+        _id: String(id),
+        user,
+        userId: user?._id || o.user,
+        visitorId: o.visitorId,
+        viewCount: 1,
+        lastViewedAt: o.at || o.createdAt,
+        city: o.city,
+        region: o.region,
+        sources: o.source ? [o.source] : ['Direct'],
+      }, { offered: true, lastViewedAt: o.at || o.createdAt })
+    })
+
+    ;(questionsData?.data || []).forEach((chat) => {
+      ;(chat.participants || []).forEach((p) => {
+        if (!p?._id) return
+        add({
+          _id: String(p._id),
+          user: p,
+          userId: p._id,
+          viewCount: 1,
+          lastViewedAt: chat.updatedAt || chat.createdAt,
+          sources: ['Direct'],
+        }, { messaged: true, lastViewedAt: chat.updatedAt || chat.createdAt })
+      })
+    })
+
+    if (byId.size === 0 && (stats.totalViews || 0) > 0) {
+      add({
+        _id: 'anon:page-views',
+        visitorId: 'page-views',
+        viewCount: stats.totalViews,
+        lastViewedAt: new Date().toISOString(),
+        sources: ['Direct'],
+      })
+    }
+
+    return [...byId.values()].map((v) => enrichBuyer(v, { savedIds, offerIds, messageIds }))
+  }, [viewersData, savesData, offersData, questionsData, savedIds, offerIds, messageIds, crmTick, property, stats.totalViews])
 
   const matchesApprox = Math.round((stats.saves || 0) * 0.45)
   const closedDeals = property?.propertyStatus === 'sold' ? 1 : 0
@@ -271,6 +354,14 @@ const AdminPropertyInsights = () => {
 
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
+  const openViewers = (row) => {
+    whoViewedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (row) {
+      setBuyer(row)
+      setDrawerTab('profile')
+    }
+  }
+
   const handleInsightAction = (actionId) => {
     switch (actionId) {
       case 'feature':
@@ -391,8 +482,8 @@ const AdminPropertyInsights = () => {
   const titleLine = addr !== 'Address TBD' ? addr : (property.title || 'Property')
 
   const kpis = [
-    { tone: 'blue', label: 'Total Views', value: stats.totalViews || 0, delta: 12.5 },
-    { tone: 'green', label: 'Unique Visitors', value: stats.uniqueViewers || 0, delta: 8.2 },
+    { tone: 'blue', label: 'Total Views', value: stats.totalViews || 0, delta: 12.5, opensViewers: true },
+    { tone: 'green', label: 'Unique Visitors', value: stats.uniqueViewers || buyers.length, delta: 8.2, opensViewers: true },
     { tone: 'orange', label: 'Saved Properties', value: stats.saves || 0, delta: 14.6 },
     { tone: 'purple', label: 'Buy Box Matches', value: matchesApprox, delta: 5.3 },
     { tone: 'cyan', label: 'Messages', value: stats.conversations || 0, delta: 10.2 },
@@ -444,13 +535,18 @@ const AdminPropertyInsights = () => {
 
       <div className="bi-kpis">
         {kpis.map((k) => (
-          <div key={k.label} className={`bi-kpi t-${k.tone}`}>
+          <button
+            key={k.label}
+            type="button"
+            className={`bi-kpi t-${k.tone}${k.opensViewers ? ' is-link' : ''}`}
+            onClick={k.opensViewers ? () => openViewers() : undefined}
+          >
             <span className="bi-kpi-label">{k.label}</span>
             <span className="bi-kpi-value">{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</span>
             <span className={`bi-kpi-delta ${k.delta >= 0 ? 'up' : 'down'}`}>
               {k.delta >= 0 ? '+' : ''}{k.delta}%
             </span>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -593,12 +689,14 @@ const AdminPropertyInsights = () => {
             )}
           </div>
 
-          <div className="bi-table-card">
+          <div className="bi-table-card" id="who-viewed" ref={whoViewedRef}>
             <div style={{ padding: '14px 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <div>
+              <button type="button" className="bi-who-head" onClick={() => openViewers()}>
                 <h3 style={{ margin: 0, fontSize: 14 }}>Who Viewed This Property</h3>
-                <p className="bi-muted" style={{ margin: '4px 0 0' }}>Buyer Intelligence Log · {filteredBuyers.length} buyers</p>
-              </div>
+                <p className="bi-muted" style={{ margin: '4px 0 0' }}>
+                  Buyer Intelligence Log · {filteredBuyers.length} viewer{filteredBuyers.length === 1 ? '' : 's'}
+                </p>
+              </button>
             </div>
             <div className="bi-table-scroll">
               <table className="bi-table">
@@ -630,7 +728,15 @@ const AdminPropertyInsights = () => {
                   {viewersLoading ? (
                     <tr><td colSpan={20}><div className="bi-empty">Loading viewers…</div></td></tr>
                   ) : filteredBuyers.length === 0 ? (
-                    <tr><td colSpan={20}><div className="bi-empty">No buyers match these filters</div></td></tr>
+                    <tr>
+                      <td colSpan={20}>
+                        <div className="bi-empty">
+                          {buyers.length === 0 && (stats.totalViews || 0) > 0
+                            ? `${Number(stats.totalViews).toLocaleString()} views were counted, but no identified buyers yet. Logged-in visitors, saves, messages, and offers appear here.`
+                            : 'No buyers match these filters'}
+                        </div>
+                      </td>
+                    </tr>
                   ) : (
                     filteredBuyers.map((b) => (
                       <tr
@@ -745,13 +851,21 @@ const AdminPropertyInsights = () => {
             <h4>Live Activity Feed</h4>
             <div className="bi-feed">
               {liveFeed.map((f, i) => (
-                <div className="bi-feed-item" key={i}>
+                <button
+                  type="button"
+                  className="bi-feed-item is-link"
+                  key={`${f.text}-${i}`}
+                  onClick={() => {
+                    const row = f.buyerId ? buyers.find((b) => b.id === f.buyerId) : null
+                    openViewers(row)
+                  }}
+                >
                   <span>{f.icon}</span>
                   <div>
                     {f.text}
                     <em>{timeAgo(f.at)}</em>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>

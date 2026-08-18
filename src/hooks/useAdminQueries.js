@@ -16,6 +16,7 @@ export const adminQueryKeys = {
   controlCenter: () => ['admin', 'controlCenter'],
   emailLogs: (metric, page, limit) => ['admin', 'emailLogs', metric, page, limit],
   pendingQueue: (type) => ['admin', 'pending', type],
+  allChats: (page, limit) => ['admin', 'allChats', page, limit],
   userChats: (userId, page, limit) => ['admin', 'userChats', userId, page, limit],
   chatMessages: (chatId, page, limit) => ['admin', 'chatMessages', chatId, page, limit],
   chatBetweenUsers: (userA, userB) => ['admin', 'chatBetweenUsers', userA, userB],
@@ -143,6 +144,15 @@ export const useAdminPendingQueue = (type = 'approval') => {
   return useQuery({
     queryKey: adminQueryKeys.pendingQueue(type),
     queryFn: createQueryFetcher(`/admin/pending?type=${type}`),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminAllChats = (page = 1, limit = 50) => {
+  return useQuery({
+    queryKey: adminQueryKeys.allChats(page, limit),
+    queryFn: createQueryFetcher(`/admin/chats?page=${page}&limit=${limit}`),
     staleTime: 60 * 1000,
     retry: 1,
   });
