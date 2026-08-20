@@ -741,6 +741,37 @@ button.um-user-cell.seller-cell {
 
 .um-drawer-close:hover { background: var(--page); color: var(--ink); }
 
+.um-drawer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #FAFBFC;
+}
+
+.um-drawer-nav button {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.um-drawer-nav button:hover:not(:disabled) {
+  background: #fff;
+  color: var(--ink);
+}
+
+.um-drawer-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .um-drawer-tabs {
   display: flex;
   gap: 4px;
@@ -748,6 +779,8 @@ button.um-user-cell.seller-cell {
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
 }
+
+.um-drawer-tabs::-webkit-scrollbar { height: 0; }
 
 .um-drawer-tabs button {
   border: none;
@@ -766,6 +799,30 @@ button.um-user-cell.seller-cell {
 .um-drawer-tabs button.active {
   background: #FBF7EC;
   color: var(--gold);
+}
+
+/* Underline tab style (property drawer) */
+.um-drawer-tabs-line {
+  gap: 0;
+  padding: 0 16px;
+}
+
+.um-drawer-tabs-line button {
+  border-radius: 0;
+  padding: 12px 12px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.um-drawer-tabs-line button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.um-drawer-tabs-line button.active {
+  background: transparent;
+  color: var(--gold);
+  border-bottom-color: var(--gold);
 }
 
 .um-drawer-body {

@@ -71,12 +71,12 @@ const AdminPropertiesTable = ({
   }
 
   return (
-    <div className="um-table-card">
-      <div className="um-table-scroll">
+    <div className="um-table-card pm-table-card">
+      <div className="pm-table-wrap">
         <table className="um-table pm-table">
           <thead>
             <tr>
-              <th style={{ width: 40 }}>
+              <th className="pm-col-check">
                 <input
                   type="checkbox"
                   className="um-check"
@@ -85,29 +85,27 @@ const AdminPropertiesTable = ({
                   aria-label="Select all"
                 />
               </th>
-              <th>Property</th>
-              <th>Owner / Seller</th>
-              <th>Listing Type</th>
-              <th>Date Listed</th>
-              <th>Views</th>
-              <th>Saved</th>
-              <th>Matches</th>
-              <th>Inquiries</th>
-              <th>Offers</th>
-              <th>Status</th>
-              <th style={{ width: 48 }} />
+              <th className="pm-col-prop">Property</th>
+              <th className="pm-col-seller">Owner / Seller</th>
+              <th className="pm-col-type">Type</th>
+              <th className="pm-col-date">Listed</th>
+              <th className="pm-col-num">Views</th>
+              <th className="pm-col-num">Saved</th>
+              <th className="pm-col-num">Offers</th>
+              <th className="pm-col-status">Status</th>
+              <th className="pm-col-menu" />
             </tr>
           </thead>
           <tbody>
             {loading && properties.length === 0 ? (
               [...Array(6)].map((_, i) => (
                 <tr key={i}>
-                  <td colSpan={12}><div className="um-skel" style={{ height: 40, margin: '6px 0' }} /></td>
+                  <td colSpan={10}><div className="um-skel" style={{ height: 40, margin: '6px 0' }} /></td>
                 </tr>
               ))
             ) : properties.length === 0 ? (
               <tr>
-                <td colSpan={12}>
+                <td colSpan={10}>
                   <div className="um-empty">
                     <strong>No properties match your filters</strong>
                     Try adjusting search or status pills
@@ -123,7 +121,7 @@ const AdminPropertiesTable = ({
                     className={`${selected.has(p._id) ? 'is-selected' : ''} ${openId === p._id ? 'is-open' : ''}`}
                     onClick={() => onRowClick(p)}
                   >
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="pm-col-check" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         className="um-check"
@@ -131,18 +129,18 @@ const AdminPropertiesTable = ({
                         onChange={() => onToggle(p._id)}
                       />
                     </td>
-                    <td>
+                    <td className="pm-col-prop">
                       <div className="pm-prop">
                         <div className="pm-thumb">
                           {p.image ? <img src={p.image} alt="" /> : <span>🏠</span>}
                         </div>
                         <div className="pm-prop-copy">
                           <strong>{p.title || 'Untitled listing'}</strong>
-                          <span>{p.address}</span>
+                          <span>{p.cityState || p.address}</span>
                         </div>
                       </div>
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="pm-col-seller" onClick={(e) => e.stopPropagation()}>
                       {p.owner ? (
                         <button
                           type="button"
@@ -157,26 +155,23 @@ const AdminPropertiesTable = ({
                           )}
                           <div className="um-user-copy">
                             <strong>{p.owner.name || 'Unknown'}</strong>
-                            <span>{p.owner.email || '—'}</span>
                           </div>
                         </button>
                       ) : (
                         <span className="um-muted">—</span>
                       )}
                     </td>
-                    <td>
+                    <td className="pm-col-type">
                       <span className={`pm-type ${p.listingType}`}>{listingTypeLabel(p.listingType)}</span>
                     </td>
-                    <td><span className="um-muted">{formatDate(p.createdAt)}</span></td>
-                    <td><span className="um-num">{Number(eng.views || 0).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(eng.saves || 0).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(eng.matches || 0).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(eng.leads || 0).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(eng.offers || 0).toLocaleString()}</span></td>
-                    <td>
+                    <td className="pm-col-date"><span className="um-muted">{formatDate(p.createdAt)}</span></td>
+                    <td className="pm-col-num"><span className="um-num">{Number(eng.views || 0).toLocaleString()}</span></td>
+                    <td className="pm-col-num"><span className="um-num">{Number(eng.saves || 0).toLocaleString()}</span></td>
+                    <td className="pm-col-num"><span className="um-num">{Number(eng.offers || 0).toLocaleString()}</span></td>
+                    <td className="pm-col-status">
                       <span className={`pm-status ${p.displayStatus}`}>{statusLabel(p.displayStatus)}</span>
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="pm-col-menu" onClick={(e) => e.stopPropagation()}>
                       <div className="um-actions-wrap" ref={menuId === p._id ? menuRef : null}>
                         <button
                           type="button"

@@ -513,12 +513,12 @@ const AdminViews = () => {
         </div>
       )}
 
-      <div className="um-table-card">
-        <div className="um-table-scroll">
+      <div className="um-table-card pv-table-card">
+        <div className="pv-table-wrap">
           <table className="um-table pv-table">
             <thead>
               <tr>
-                <th style={{ width: 40 }}>
+                <th className="pv-col-check">
                   <input
                     type="checkbox"
                     className="um-check"
@@ -532,27 +532,25 @@ const AdminViews = () => {
                     }}
                   />
                 </th>
-                <th>Property</th>
-                <th>Seller</th>
-                <th>Heat</th>
-                <th>Views</th>
-                <th>Unique</th>
-                <th>Saves</th>
-                <th>Matches</th>
-                <th>Offers</th>
-                <th>Avg Time</th>
-                <th>Last Viewed</th>
-                <th>Status</th>
-                <th style={{ width: 48 }} />
+                <th className="pv-col-prop">Property</th>
+                <th className="pv-col-seller">Seller</th>
+                <th className="pv-col-heat">Heat</th>
+                <th className="pv-col-num">Views</th>
+                <th className="pv-col-num">Saves</th>
+                <th className="pv-col-num">Offers</th>
+                <th className="pv-col-time">Avg Time</th>
+                <th className="pv-col-date">Last Viewed</th>
+                <th className="pv-col-status">Status</th>
+                <th className="pv-col-menu" />
               </tr>
             </thead>
             <tbody>
               {isLoading && pageItems.length === 0 ? (
-                <tr><td colSpan={13}><div className="um-skel" style={{ height: 40, margin: 8 }} /></td></tr>
+                <tr><td colSpan={11}><div className="um-skel" style={{ height: 40, margin: 8 }} /></td></tr>
               ) : error ? (
-                <tr><td colSpan={13}><div className="um-empty">{error.message || 'Failed to load'}</div></td></tr>
+                <tr><td colSpan={11}><div className="um-empty">{error.message || 'Failed to load'}</div></td></tr>
               ) : pageItems.length === 0 ? (
-                <tr><td colSpan={13}><div className="um-empty"><strong>No properties match</strong></div></td></tr>
+                <tr><td colSpan={11}><div className="um-empty"><strong>No properties match</strong></div></td></tr>
               ) : (
                 pageItems.map((p) => (
                   <tr
@@ -560,7 +558,7 @@ const AdminViews = () => {
                     className={`${selected.has(p._id) ? 'is-selected' : ''} ${drawer?._id === p._id ? 'is-open' : ''}`}
                     onClick={() => { setDrawer(p); setDrawerTab('overview') }}
                   >
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="pv-col-check" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         className="um-check"
@@ -573,18 +571,18 @@ const AdminViews = () => {
                         })}
                       />
                     </td>
-                    <td>
+                    <td className="pv-col-prop">
                       <div className="pm-prop">
                         <div className="pm-thumb">
                           {p.image ? <img src={p.image} alt="" /> : <span>🏠</span>}
                         </div>
                         <div className="pm-prop-copy">
                           <strong>{p.title || 'Untitled'}</strong>
-                          <span>{p.address}</span>
+                          <span>{p.cityState || p.address}</span>
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td className="pv-col-seller">
                       {p.owner ? (
                         <div className="um-user-cell">
                           {p.owner.imgUrl ? (
@@ -598,7 +596,7 @@ const AdminViews = () => {
                         </div>
                       ) : '—'}
                     </td>
-                    <td>
+                    <td className="pv-col-heat">
                       <div
                         className={`pv-heat${p.heat >= 75 ? ' hot' : p.heat >= 45 ? ' warm' : ''}`}
                         style={{ '--pct': p.heat }}
@@ -606,15 +604,13 @@ const AdminViews = () => {
                         {p.heat}
                       </div>
                     </td>
-                    <td><span className="um-num">{Number(p.engagement.views).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(p.engagement.unique).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(p.engagement.saves).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(p.engagement.matches).toLocaleString()}</span></td>
-                    <td><span className="um-num">{Number(p.engagement.offers).toLocaleString()}</span></td>
-                    <td><span className="um-muted">{p.engagement.avgTime}</span></td>
-                    <td><span className="um-muted">{timeAgo(p.updatedAt)}</span></td>
-                    <td><span className={`pm-status ${p.displayStatus}`}>{String(p.displayStatus).replace(/_/g, ' ')}</span></td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="pv-col-num"><span className="um-num">{Number(p.engagement.views).toLocaleString()}</span></td>
+                    <td className="pv-col-num"><span className="um-num">{Number(p.engagement.saves).toLocaleString()}</span></td>
+                    <td className="pv-col-num"><span className="um-num">{Number(p.engagement.offers).toLocaleString()}</span></td>
+                    <td className="pv-col-time"><span className="um-muted">{p.engagement.avgTime}</span></td>
+                    <td className="pv-col-date"><span className="um-muted">{timeAgo(p.updatedAt)}</span></td>
+                    <td className="pv-col-status"><span className={`pm-status ${p.displayStatus}`}>{String(p.displayStatus).replace(/_/g, ' ')}</span></td>
+                    <td className="pv-col-menu" onClick={(e) => e.stopPropagation()}>
                       <div className="um-actions-wrap" ref={menuId === p._id ? menuRef : null}>
                         <button type="button" className={`um-more${menuId === p._id ? ' open' : ''}`} onClick={() => setMenuId(menuId === p._id ? null : p._id)}>⋮</button>
                         {menuId === p._id && (
