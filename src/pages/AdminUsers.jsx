@@ -65,7 +65,7 @@ const AdminUsers = () => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
+  const [pageSize, setPageSize] = useState(8)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(() => filtersFromSearch(searchParams))
   const [selected, setSelected] = useState(() => new Set())

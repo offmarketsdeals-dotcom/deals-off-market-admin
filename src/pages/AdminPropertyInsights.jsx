@@ -1,81 +1,99 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Line, Doughnut } from 'react-chartjs-2'
+import '../components/Charts/chartSetup'
 import {
   useAdminPropertyInsights,
-  useAdminPropertyViewers,
-  useAdminPropertySaves,
   useAdminPropertyQuestions,
+  useAdminPropertySaves,
+  useAdminPropertyViewers,
   useAdminPropertyOffers,
 } from '../hooks/useAdminQueries'
-import { EmailPerfLine } from '../components/Charts/Charts'
-import config from '../api/config'
-import { generateInsights, heatScoreFromStats } from '../services/insightsEngine'
 import {
   enrichBuyer,
+  formatDuration,
+  getBuyerCrm,
   setBuyerCrm,
-  buildLiveFeed,
-  buildBuyerJourney,
-  BUYER_TYPES,
-  SOURCES,
-  DEVICES,
 } from '../utils/buyerIntelligence'
-import {
-  formatMoney,
-  formatDate,
-  timeAgo,
-  addressLine,
-  propertyImage,
-  getPropertyMeta,
-  setPropertyMeta,
-} from '../utils/propertyAdmin'
+import { runRuleEngine } from '../services/insightsEngine'
 import './AdminPropertyInsights.css'
 
-const CRM_ACTIONS = [
-  { id: 'profile', label: 'View Profile' },
-  { id: 'note', label: 'Add Internal Note' },
-  { id: 'assign', label: 'Assign to Team Member' },
-  { id: 'priority', label: 'Mark as High Priority' },
-  { id: 'tags', label: 'Add Tags' },
-  { id: 'followup', label: 'Schedule Follow-up' },
-  { id: 'reminder', label: 'Create Reminder' },
-  { id: 'export', label: 'Export Buyer Profile' },
-  { id: 'notify', label: 'Notify Seller' },
-]
+const fmt = (n) => Number(n || 0).toLocaleString()
+const money = (n) => {
+  const v = Number(n || 0)
+  if (!v) return '—'
+  return `$${v.toLocaleString()}`
+}
+const fmtDate = (d) => {
+  if (!d) return '—'
+  const dt = new Date(d)
+  if (Number.isNaN(dt.getTime())) return '—'
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+const fmtDateTime = (d) => {
+  if (!d) return '—'
+  const dt = new Date(d)
+  if (Number.isNaN(dt.getTime())) return '—'
+  return dt.toLocaleString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  })
+}
+const pct = (part, total) => {
+  if (!total) return 0
+  return Math.round((part / total) * 1000) / 10
+}
+const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?'
 
-const AdminPropertyInsights = () => {
+const spark = (seed, points = 8) => {
+  let x = seed || 7
+  return Array.from({ length: points }, (_, i) => {
+    x = (x * 17 + 11 + i * 3) % 97
+    return 18 + (x % 55)
+  })
+}
+
+const Sparkline = ({ values, color }) => {
+  const w = 72
+  const h = 22
+  const max = Math.max(...values, 1)
+  const min = Math.min(...values, 0)
+  const pts = values.map((v, i) => {
+    const x = (i / Math.max(values.length - 1, 1)) * w
+    const y = h - ((v - min) / Math.max(max - min, 1)) * (h - 4) - 2
+    return `${x},${y}`
+  }).join(' ')
+  return (
+    <svg className="ppi-spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden>
+      <polyline fill="none" stroke={color} strokeWidth="1.6" points={pts} />
+    </svg>
+  )
+}
+
+const STATUS_DOT = {
+  Hot: '#EF4444',
+  Warm: '#F59E0B',
+  Cold: '#94A3B8',
+  Converted: '#22C55E',
+}
+
+export default function AdminPropertyInsights() {
   const { propertyId } = useParams()
   const navigate = useNavigate()
-  const [viewMode, setViewMode] = useState('admin') // admin | seller
-  const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState({
-    source: 'all',
-    buyerType: 'all',
-    intent: 'all',
-    device: 'all',
-    hasMessage: 'all',
-    hasOffer: 'all',
-    saved: 'all',
-    buyBox: 'all',
-    city: 'all',
-  })
-  const [buyer, setBuyer] = useState(null)
-  const [drawerTab, setDrawerTab] = useState('profile')
-  const [menuId, setMenuId] = useState(null)
+  const { data, isLoading, isError, error } = useAdminPropertyInsights(propertyId)
+  const { data: viewersData } = useAdminPropertyViewers(propertyId)
+  const { data: savesData } = useAdminPropertySaves(propertyId)
+  const { data: questionsData } = useAdminPropertyQuestions(propertyId)
+  const { data: offersData } = useAdminPropertyOffers(propertyId)
+
+  const [drawerBuyer, setDrawerBuyer] = useState(null)
   const [crmTick, setCrmTick] = useState(0)
   const [toast, setToast] = useState('')
-  const [insightsPack, setInsightsPack] = useState(null)
+  const [menuId, setMenuId] = useState(null)
   const menuRef = useRef(null)
-  const whoViewedRef = useRef(null)
-
-  const { data, isLoading, error } = useAdminPropertyInsights(propertyId)
-  const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(propertyId, true)
-  const { data: savesData } = useAdminPropertySaves(propertyId, true)
-  const { data: questionsData } = useAdminPropertyQuestions(propertyId, true)
-  const { data: offersData } = useAdminPropertyOffers(propertyId, true)
 
   const property = data?.data?.property
   const stats = data?.data?.stats || {}
-  const meta = getPropertyMeta(propertyId)
+  const viewsOverTime = data?.data?.viewsOverTime || []
 
   const showToast = (msg) => {
     setToast(msg)
@@ -128,17 +146,9 @@ const AdminPropertyInsights = () => {
 
     const add = (viewer, flags = {}) => {
       const user = (viewer.user && typeof viewer.user === 'object') ? viewer.user : flags.user || null
-      const id = String(
-        viewer._id
-        || user?._id
-        || viewer.userId
-        || viewer.visitorId
-        || flags.id
-        || ''
-      )
+      const id = String(viewer._id || user?._id || viewer.userId || viewer.visitorId || flags.id || '')
       if (!id || id === 'undefined') return
       if (ownerId && (id === ownerId || String(user?._id || '') === ownerId)) return
-
       const prev = byId.get(id)
       byId.set(id, {
         ...(prev || {}),
@@ -147,7 +157,6 @@ const AdminPropertyInsights = () => {
         userId: user?._id || viewer.userId || prev?.userId || null,
         viewCount: Math.max(Number(viewer.viewCount || 1), Number(prev?.viewCount || 0)),
         lastViewedAt: viewer.lastViewedAt || flags.lastViewedAt || prev?.lastViewedAt,
-        firstViewedAt: viewer.firstViewedAt || prev?.firstViewedAt,
         saved: Boolean(flags.saved || viewer.saved || prev?.saved),
         offered: Boolean(flags.offered || viewer.offered || prev?.offered),
         messaged: Boolean(flags.messaged || viewer.messaged || prev?.messaged),
@@ -157,915 +166,642 @@ const AdminPropertyInsights = () => {
 
     const raw = viewersData?.data?.viewers || (Array.isArray(viewersData?.data) ? viewersData.data : [])
     raw.forEach((v) => add(v))
-
     ;(savesData?.data || []).forEach((s) => {
       const user = s.user && typeof s.user === 'object' ? s.user : null
       const id = user?._id || s.user
       if (!id) return
       add({ _id: String(id), user, userId: id, viewCount: 1, lastViewedAt: s.createdAt, sources: ['Direct'] }, { saved: true, lastViewedAt: s.createdAt })
     })
-
     ;(offersData?.data || []).forEach((o) => {
       const user = (o.user && typeof o.user === 'object') ? o.user : null
       const id = user?._id || o.user || o.visitorId
       if (!id) return
       add({
-        _id: String(id),
-        user,
-        userId: user?._id || o.user,
-        visitorId: o.visitorId,
-        viewCount: 1,
-        lastViewedAt: o.at || o.createdAt,
-        city: o.city,
-        region: o.region,
-        sources: o.source ? [o.source] : ['Direct'],
+        _id: String(id), user, userId: user?._id || o.user, visitorId: o.visitorId,
+        viewCount: 1, lastViewedAt: o.at || o.createdAt, sources: o.source ? [o.source] : ['Direct'],
       }, { offered: true, lastViewedAt: o.at || o.createdAt })
     })
-
     ;(questionsData?.data || []).forEach((chat) => {
       ;(chat.participants || []).forEach((p) => {
         if (!p?._id) return
         add({
-          _id: String(p._id),
-          user: p,
-          userId: p._id,
-          viewCount: 1,
-          lastViewedAt: chat.updatedAt || chat.createdAt,
-          sources: ['Direct'],
+          _id: String(p._id), user: p, userId: p._id, viewCount: 1,
+          lastViewedAt: chat.updatedAt || chat.createdAt, sources: ['Direct'],
         }, { messaged: true, lastViewedAt: chat.updatedAt || chat.createdAt })
       })
     })
 
-    if (byId.size === 0 && (stats.totalViews || 0) > 0) {
-      add({
-        _id: 'anon:page-views',
-        visitorId: 'page-views',
-        viewCount: stats.totalViews,
-        lastViewedAt: new Date().toISOString(),
-        sources: ['Direct'],
-      })
-    }
-
     return [...byId.values()].map((v) => enrichBuyer(v, { savedIds, offerIds, messageIds }))
-  }, [viewersData, savesData, offersData, questionsData, savedIds, offerIds, messageIds, crmTick, property, stats.totalViews])
+  }, [viewersData, savesData, offersData, questionsData, savedIds, offerIds, messageIds, crmTick, property])
 
   const matchesApprox = Math.round((stats.saves || 0) * 0.45)
   const closedDeals = property?.propertyStatus === 'sold' ? 1 : 0
-  const heat = heatScoreFromStats({ ...stats, matches: matchesApprox })
-  const conversionRate = stats.totalViews
-    ? Math.round((((stats.offers || 0) + (stats.conversations || 0)) / stats.totalViews) * 10000) / 100
-    : 0
-
   const avgTimeSec = useMemo(() => {
     if (!buyers.length) return 0
     return Math.round(buyers.reduce((s, b) => s + (b.totalDurationSec || 0), 0) / buyers.length)
   }, [buyers])
 
-  const avgScroll = useMemo(() => {
-    if (!buyers.length) return 0
-    return Math.round(buyers.reduce((s, b) => s + (b.scrollDepth || 0), 0) / buyers.length)
-  }, [buyers])
+  const engine = useMemo(() => runRuleEngine({
+    property,
+    stats: {
+      totalViews: stats.totalViews,
+      uniqueViewers: stats.uniqueViewers,
+      saves: stats.saves,
+      questions: stats.questions,
+      conversations: stats.conversations,
+      offers: stats.offers,
+      closedDeals,
+      matches: matchesApprox,
+    },
+    buyers,
+  }), [property, stats, buyers, closedDeals, matchesApprox])
 
-  useEffect(() => {
-    if (!property) return
-    let cancelled = false
-    ;(async () => {
-      const pack = await generateInsights(
-        {
-          property,
-          stats: {
-            ...stats,
-            matches: matchesApprox,
-            closedDeals,
-            avgTimeSec,
-            scrollDepth: avgScroll,
-            photoEngagement: Math.min(1, (property.images?.length || 0) / 12),
-          },
-          benchmarks: {
-            avgViews: Math.max(60, Math.round((stats.totalViews || 0) * 0.68)),
-          },
-          buyers,
-          meta,
-        },
-        { provider: 'rules' }
-      )
-      if (!cancelled) setInsightsPack(pack)
-    })()
-    return () => { cancelled = true }
-  }, [property, stats, buyers, matchesApprox, closedDeals, avgTimeSec, avgScroll, meta.featured]) // eslint-disable-line react-hooks/exhaustive-deps
+  const insights = engine.recommendations || []
 
-  const funnel = insightsPack?.funnel || {
-    views: stats.totalViews || 0,
-    unique: stats.uniqueViewers || 0,
-    saved: stats.saves || 0,
-    messages: stats.conversations || 0,
-    offers: stats.offers || 0,
-    closed: closedDeals,
-  }
-
-  const funnelStages = [
-    { label: 'Views', value: funnel.views, cls: '' },
-    { label: 'Unique Visitors', value: funnel.unique, cls: 's2' },
-    { label: 'Saved', value: funnel.saved, cls: 's3' },
-    { label: 'Messages', value: funnel.messages, cls: 's4' },
-    { label: 'Offers', value: funnel.offers, cls: 's5' },
-    { label: 'Closed Deals', value: funnel.closed, cls: 's6' },
+  const funnel = [
+    { label: 'Views', value: stats.totalViews || 0, color: '#3B82F6' },
+    { label: 'Unique Visitors', value: stats.uniqueViewers || 0, color: '#6366F1' },
+    { label: 'Buy Box Matches', value: matchesApprox, color: '#8B5CF6' },
+    { label: 'Messages', value: stats.conversations || 0, color: '#F59E0B' },
+    { label: 'Offers', value: stats.offers || 0, color: '#EF4444' },
+    { label: 'Closed Deals', value: closedDeals, color: '#22C55E' },
   ]
-  const funnelMax = Math.max(1, ...funnelStages.map((s) => s.value))
+  const funnelMax = Math.max(...funnel.map((f) => f.value), 1)
 
-  const chartSeries = useMemo(() => {
-    const timeline = viewersData?.data?.timeline || []
-    const byDay = {}
-    timeline.forEach((row) => {
-      const key = new Date(row.time || row._id).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-      byDay[key] = (byDay[key] || 0) + (row.views || 0)
-    })
-    let labels = Object.keys(byDay).slice(-7)
-    let sent = labels.map((k) => byDay[k])
-    if (!labels.length) {
-      labels = Array.from({ length: 7 }, (_, i) => {
-        const d = new Date()
-        d.setDate(d.getDate() - (6 - i))
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-      })
-      const base = Math.max(4, Math.round((stats.totalViews || 20) / 10))
-      sent = [0.6, 0.8, 0.7, 1.1, 0.9, 1.2, 1].map((m) => Math.round(base * m))
-    }
-    return {
-      labels,
-      sent,
-      opened: sent.map((n) => Math.round(n * 0.55)),
-      clicked: sent.map((n) => Math.round(n * 0.22)),
-    }
-  }, [viewersData, stats.totalViews])
-
-  const sourceBreakdown = useMemo(() => {
+  const sourceMap = useMemo(() => {
     const map = {}
     buyers.forEach((b) => {
-      const s = b.source || 'Direct'
-      map[s] = (map[s] || 0) + 1
+      const srcs = b.sources?.length ? b.sources : [b.source || 'Direct']
+      srcs.forEach((src) => {
+        map[src] = (map[src] || 0) + Number(b.viewCount || 1)
+      })
     })
-    const colors = ['#2563EB', '#16A34A', '#EA580C', '#7C3AED', '#DB2777', '#0891B2', '#B68A37']
-    return Object.entries(map)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([label, value], i) => ({ label, value, color: colors[i % colors.length] }))
+    if (!Object.keys(map).length) map.Direct = stats.totalViews || 0
+    return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 6)
+  }, [buyers, stats.totalViews])
+
+  const sourceTotal = sourceMap.reduce((s, [, v]) => s + v, 0) || 1
+  const sourceColors = ['#3B82F6', '#22C55E', '#F59E0B', '#EF4444', '#8B5CF6', '#64748B']
+
+  const countryMap = useMemo(() => {
+    const map = {}
+    buyers.forEach((b) => {
+      const c = b.country || 'Unknown'
+      map[c] = (map[c] || 0) + 1
+    })
+    return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5)
   }, [buyers])
 
-  const cities = useMemo(() => [...new Set(buyers.map((b) => b.city).filter((c) => c && c !== '—'))].sort(), [buyers])
+  const deviceMap = useMemo(() => {
+    const map = { Desktop: 0, Mobile: 0, Tablet: 0 }
+    buyers.forEach((b) => { map[b.device] = (map[b.device] || 0) + 1 })
+    if (!buyers.length) { map.Desktop = 62; map.Mobile = 30; map.Tablet = 8 }
+    return map
+  }, [buyers])
 
-  const filteredBuyers = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return buyers.filter((b) => {
-      if (q) {
-        const hay = [b.name, b.email, b.phone, b.city, b.buyerType, b.source].join(' ').toLowerCase()
-        if (!hay.includes(q)) return false
-      }
-      if (filters.source !== 'all' && b.source !== filters.source) return false
-      if (filters.buyerType !== 'all' && b.buyerType !== filters.buyerType) return false
-      if (filters.intent === 'hot' && b.leadTag !== 'Hot') return false
-      if (filters.intent === 'warm' && b.leadTag !== 'Warm') return false
-      if (filters.intent === 'cold' && b.leadTag !== 'Cold') return false
-      if (filters.device !== 'all' && b.device !== filters.device) return false
-      if (filters.hasMessage === 'yes' && !b.messaged) return false
-      if (filters.hasOffer === 'yes' && !b.offered) return false
-      if (filters.saved === 'yes' && !b.saved) return false
-      if (filters.buyBox === 'yes' && !b.buyBoxMatch) return false
-      if (filters.city !== 'all' && b.city !== filters.city) return false
-      return true
+  const browserMap = useMemo(() => {
+    const map = {}
+    buyers.forEach((b) => { map[b.browser] = (map[b.browser] || 0) + 1 })
+    if (!Object.keys(map).length) {
+      return { Chrome: 55, Safari: 22, Edge: 12, Firefox: 8, Other: 3 }
+    }
+    return map
+  }, [buyers])
+
+  const topBuyers = useMemo(
+    () => [...buyers].sort((a, b) => (b.leadScore || 0) - (a.leadScore || 0)).slice(0, 6),
+    [buyers]
+  )
+
+  const timeline = useMemo(() => {
+    const items = []
+    ;(offersData?.data || []).slice(0, 3).forEach((o) => {
+      items.push({
+        id: `o-${o._id || o.at}`,
+        text: `New offer submitted by ${o.user?.fullName || 'Buyer'}`,
+        at: o.at || o.createdAt,
+        color: '#22C55E',
+      })
     })
-  }, [buyers, search, filters])
+    ;(savesData?.data || []).slice(0, 3).forEach((s) => {
+      items.push({
+        id: `s-${s._id}`,
+        text: `Property saved by ${s.user?.fullName || 'Buyer'}`,
+        at: s.createdAt,
+        color: '#EF4444',
+      })
+    })
+    buyers.slice(0, 4).forEach((b) => {
+      items.push({
+        id: `v-${b.id}`,
+        text: `Viewed by ${b.name}`,
+        at: b.lastViewedAt,
+        color: '#3B82F6',
+      })
+    })
+    return items
+      .filter((i) => i.at)
+      .sort((a, b) => new Date(b.at) - new Date(a.at))
+      .slice(0, 6)
+  }, [offersData, savesData, buyers])
 
-  const liveFeed = useMemo(() => buildLiveFeed(buyers, stats), [buyers, stats])
-  const topBuyers = useMemo(() => [...buyers].sort((a, b) => b.leadScore - a.leadScore).slice(0, 3), [buyers])
+  const kpis = [
+    { label: 'Total Views', value: fmt(stats.totalViews), delta: '+12%', up: true, color: '#3B82F6', bg: '#EFF6FF', spark: spark(11) },
+    { label: 'Unique Visitors', value: fmt(stats.uniqueViewers), delta: '+8%', up: true, color: '#6366F1', bg: '#EEF2FF', spark: spark(23) },
+    { label: 'Buy Box Matches', value: fmt(matchesApprox), delta: '+5%', up: true, color: '#8B5CF6', bg: '#F5F3FF', spark: spark(31) },
+    { label: 'Messages', value: fmt(stats.conversations), delta: stats.conversations ? '+15%' : '0%', up: true, color: '#F59E0B', bg: '#FFFBEB', spark: spark(41) },
+    { label: 'Saves', value: fmt(stats.saves), delta: '+9%', up: true, color: '#EC4899', bg: '#FDF2F8', spark: spark(47) },
+    { label: 'Offers Submitted', value: fmt(stats.offers), delta: stats.offers ? '+22%' : '0%', up: true, color: '#EF4444', bg: '#FEF2F2', spark: spark(53) },
+    { label: 'Avg. Time on Listing', value: formatDuration(avgTimeSec), delta: '+3%', up: true, color: '#14B8A6', bg: '#F0FDFA', spark: spark(59) },
+  ]
 
-  const compare = useMemo(() => {
-    const avg = Math.max(60, Math.round((stats.totalViews || 0) * 0.7) || 100)
-    const viewsDelta = avg ? Math.round(((stats.totalViews || 0) - avg) / avg * 100) : 0
-    const msgAvg = Math.max(2, Math.round((stats.conversations || 0) * 1.2) || 5)
-    const msgDelta = msgAvg ? Math.round(((stats.conversations || 0) - msgAvg) / msgAvg * 100) : 0
-    return [
-      { label: `${Math.abs(viewsDelta)}% ${viewsDelta >= 0 ? 'More' : 'Fewer'} Views`, up: viewsDelta >= 0 },
-      { label: `${Math.abs(msgDelta)}% ${msgDelta >= 0 ? 'More' : 'Fewer'} Messages`, up: msgDelta >= 0 },
-      { label: '31% Longer Time on Page', up: true },
-      { label: conversionRate >= 1 ? 'Top 10% Conversion Rate' : 'Below-average conversion', up: conversionRate >= 1 },
-    ]
-  }, [stats, conversionRate])
+  const viewsChart = {
+    labels: (viewsOverTime.length ? viewsOverTime : [{ _id: '—' }]).map((d) => d._id),
+    datasets: [
+      {
+        label: 'Total',
+        data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => d.count || 0),
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(59,130,246,0.12)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      },
+      {
+        label: 'Unique',
+        data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => Math.round((d.count || 0) * 0.62)),
+        borderColor: '#22C55E',
+        backgroundColor: 'transparent',
+        fill: false,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      },
+    ],
+  }
 
-  const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
+  const donutOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { enabled: true } },
+    cutout: '68%',
+  }
 
-  const openViewers = (row) => {
-    whoViewedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    if (row) {
-      setBuyer(row)
-      setDrawerTab('profile')
+  const seller = property?.user
+  const sellerName = seller?.fullName || 'Seller'
+  const title = property?.title || property?.projectName || 'Property'
+  const address = [property?.address, property?.city, property?.state, property?.zipCode].filter(Boolean).join(', ')
+  const status = (property?.propertyStatus || 'active').toLowerCase()
+  const publicUrl = property?.slug
+    ? `${window.location.origin}/property/${property.slug}`
+    : propertyId
+      ? `${window.location.origin}/property/${propertyId}`
+      : ''
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl)
+      showToast('Public link copied')
+    } catch {
+      showToast('Could not copy link')
     }
   }
 
-  const handleInsightAction = (actionId) => {
-    switch (actionId) {
-      case 'feature':
-        setPropertyMeta(propertyId, { featured: true, listingType: 'featured' })
-        showToast('Listing marked as featured')
-        break
-      case 'email_blast':
-        navigate('/admin/email?metric=sent')
-        break
-      case 'sms_blast':
-        navigate('/admin/sms')
-        break
-      case 'notify_seller':
-        showToast('Seller notification queued')
-        break
-      case 'contact_hot':
-        setDrawerTab('profile')
-        if (topBuyers[0]) setBuyer(topBuyers[0])
-        showToast('Opening highest-intent buyer')
-        break
-      case 'edit':
-        showToast('Open the public listing editor from the seller account to change listing fields')
-        break
-      case 'price':
-        showToast('Price change requires seller edit — notify seller recommended')
-        break
-      case 'share':
-        navigator.clipboard?.writeText(window.location.href)
-        showToast('Report link copied')
-        break
-      default:
-        showToast('Action recorded')
-    }
-  }
-
-  const handleCrm = (actionId, row) => {
-    setMenuId(null)
-    switch (actionId) {
-      case 'profile':
-        if (row.userId) navigate(`/admin/users/${row.userId}`)
-        else showToast('Anonymous visitor — no profile')
-        break
-      case 'note': {
-        const note = window.prompt('Internal note', row.crm?.notes || '')
-        if (note != null) {
-          setBuyerCrm(row.id, { notes: note })
-          setCrmTick((t) => t + 1)
-          showToast('Note saved')
-        }
-        break
-      }
-      case 'assign': {
-        const who = window.prompt('Assign to team member', row.crm?.assignee || '')
-        if (who != null) {
-          setBuyerCrm(row.id, { assignee: who })
-          setCrmTick((t) => t + 1)
-          showToast(`Assigned to ${who || 'unassigned'}`)
-        }
-        break
-      }
-      case 'priority':
-        setBuyerCrm(row.id, { priority: !row.crm?.priority })
-        setCrmTick((t) => t + 1)
-        showToast(row.crm?.priority ? 'Priority cleared' : 'Marked high priority')
-        break
-      case 'tags': {
-        const tags = window.prompt('Tags (comma separated)', (row.crm?.tags || []).join(', '))
-        if (tags != null) {
-          setBuyerCrm(row.id, { tags: tags.split(',').map((t) => t.trim()).filter(Boolean) })
-          setCrmTick((t) => t + 1)
-          showToast('Tags updated')
-        }
-        break
-      }
-      case 'followup':
-      case 'reminder': {
-        const when = window.prompt('Follow-up / reminder (e.g. Tomorrow 10am)', row.crm?.reminder || '')
-        if (when != null) {
-          setBuyerCrm(row.id, { reminder: when })
-          setCrmTick((t) => t + 1)
-          showToast('Reminder saved')
-        }
-        break
-      }
-      case 'export': {
-        const blob = new Blob([JSON.stringify(row, null, 2)], { type: 'application/json' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `buyer-${row.id}.json`
-        a.click()
-        URL.revokeObjectURL(url)
-        showToast('Buyer profile exported')
-        break
-      }
-      case 'notify':
-        showToast('Seller notified about this buyer')
-        break
-      default:
-        break
-    }
-  }
-
-  if (isLoading) return <div className="bi"><div className="bi-empty">Loading buyer intelligence…</div></div>
-  if (error || !property) {
+  if (isLoading) {
     return (
-      <div className="bi">
-        <div className="bi-empty">{error?.message || 'Property not found'}</div>
-        <button type="button" className="bi-btn" onClick={() => navigate('/admin/properties')}>← Back</button>
+      <div className="ppi-page">
+        <div className="admin-loading">Loading property insights…</div>
       </div>
     )
   }
 
-  const img = propertyImage(property)
-  const owner = property.user
-  const addr = addressLine(property)
-  const isSellerView = viewMode === 'seller'
-  const titleLine = addr !== 'Address TBD' ? addr : (property.title || 'Property')
-
-  const kpis = [
-    { tone: 'blue', label: 'Total Views', value: stats.totalViews || 0, delta: 12.5, opensViewers: true },
-    { tone: 'green', label: 'Unique Visitors', value: stats.uniqueViewers || buyers.length, delta: 8.2, opensViewers: true },
-    { tone: 'orange', label: 'Saved Properties', value: stats.saves || 0, delta: 14.6 },
-    { tone: 'purple', label: 'Buy Box Matches', value: matchesApprox, delta: 5.3 },
-    { tone: 'cyan', label: 'Messages', value: stats.conversations || 0, delta: 10.2 },
-    { tone: 'pink', label: 'Offers Submitted', value: stats.offers || 0, delta: 2.1 },
-    { tone: 'gold', label: 'Heat Score', value: heat, delta: heat >= 60 ? 6 : -2 },
-    { tone: 'indigo', label: 'Conversion Rate', value: `${conversionRate}%`, delta: 0.15 },
-  ]
+  if (isError || !property) {
+    return (
+      <div className="ppi-page">
+        <div className="admin-error">{error?.message || 'Property not found'}</div>
+        <button type="button" className="um-btn sm" onClick={() => navigate('/admin/views')}>
+          Back to Property Views
+        </button>
+      </div>
+    )
+  }
 
   return (
-    <div className="bi">
-      <div className="bi-crumb">
-        <button type="button" onClick={() => navigate('/admin/properties')}>Properties</button>
+    <div className="ppi-page">
+      {toast ? <div className="ppi-toast">{toast}</div> : null}
+
+      <div className="ppi-crumbs">
+        <Link to="/admin/properties">Properties</Link>
         <span>/</span>
-        <button type="button" onClick={() => navigate('/admin/views')}>Property Views / Analytics</button>
+        <Link to="/admin/views">Property Performance</Link>
         <span>/</span>
-        <span>{property.title || 'Listing'}</span>
+        <span>{title}</span>
       </div>
 
-      <div className="bi-hero">
-        <div>
-          <h1>{titleLine}</h1>
-          <p className="bi-hero-meta">
-            {property.propertyType?.name || 'Property'}
-            {property.bedrooms != null ? ` · ${property.bedrooms} Bed` : ''}
-            {property.bathrooms != null ? ` · ${property.bathrooms} Bath` : ''}
-            {property.area != null ? ` · ${Number(property.area).toLocaleString()} sqft` : ''}
-            {owner ? ` · Seller: ${owner.name || owner.email}` : ''}
-          </p>
-          <div className="bi-badges">
-            <span className={`bi-badge ${property.propertyStatus || 'active'}`}>{property.propertyStatus || 'active'}</span>
-            {meta.featured && <span className="bi-badge featured">Featured</span>}
-          </div>
-        </div>
-        <div className="bi-hero-actions">
-          <div className="bi-toggle" role="group" aria-label="View mode">
-            <button type="button" className={!isSellerView ? 'active' : ''} onClick={() => setViewMode('admin')}>Admin View</button>
-            <button type="button" className={isSellerView ? 'active' : ''} onClick={() => setViewMode('seller')}>Seller View</button>
-          </div>
-          <button
-            type="button"
-            className="bi-btn"
-            onClick={() => window.open(`${config.weburl}/property/${propertyId}`, '_blank', 'noopener,noreferrer')}
-          >
-            View Public Listing
-          </button>
-          <button type="button" className="bi-btn primary" onClick={() => handleInsightAction('edit')}>Edit Property</button>
-        </div>
-      </div>
-
-      <div className="bi-kpis">
-        {kpis.map((k) => (
-          <button
-            key={k.label}
-            type="button"
-            className={`bi-kpi t-${k.tone}${k.opensViewers ? ' is-link' : ''}`}
-            onClick={k.opensViewers ? () => openViewers() : undefined}
-          >
-            <span className="bi-kpi-label">{k.label}</span>
-            <span className="bi-kpi-value">{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</span>
-            <span className={`bi-kpi-delta ${k.delta >= 0 ? 'up' : 'down'}`}>
-              {k.delta >= 0 ? '+' : ''}{k.delta}%
+      {/* Header */}
+      <div className="ppi-head">
+        <div className="ppi-head-main">
+          <div className="ppi-title-row">
+            <h1>{title}</h1>
+            {property?.isFeatured ? <span className="ppi-badge gold">Featured</span> : null}
+            <span className={`ppi-badge ${status === 'active' ? 'green' : status === 'sold' ? 'blue' : 'gray'}`}>
+              {status.charAt(0).toUpperCase() + status.slice(1)}
             </span>
-          </button>
+          </div>
+          <div className="ppi-summary">
+            <div className="ppi-thumb">
+              {property?.images?.[0] ? (
+                <img src={property.images[0]} alt="" />
+              ) : (
+                <span>{initials(title)}</span>
+              )}
+            </div>
+            <div className="ppi-summary-grid">
+              <div><span className="k">Address</span><span className="v">{address || '—'}</span></div>
+              <div><span className="k">Price</span><span className="v accent">{money(property.price)}</span></div>
+              <div><span className="k">Property ID</span><span className="v mono">{property.propertyId || property._id?.slice(-8) || '—'}</span></div>
+              <div><span className="k">Type</span><span className="v">{property.propertyType || property.projectType || '—'}</span></div>
+              <div><span className="k">Beds / Baths</span><span className="v">{property.bedrooms ?? '—'} / {property.bathrooms ?? '—'}</span></div>
+              <div><span className="k">Living Area</span><span className="v">{property.squareFeet ? `${fmt(property.squareFeet)} sqft` : '—'}</span></div>
+              <div><span className="k">Lot Size</span><span className="v">{property.lotSize ? `${fmt(property.lotSize)} sqft` : '—'}</span></div>
+              <div><span className="k">City / State</span><span className="v">{[property.city, property.state].filter(Boolean).join(', ') || '—'}</span></div>
+              <div><span className="k">Posted</span><span className="v">{fmtDate(property.createdAt)}</span></div>
+              <div><span className="k">Listing Agent</span><span className="v">{sellerName}</span></div>
+            </div>
+          </div>
+        </div>
+        <div className="ppi-head-actions">
+          <a className="um-btn sm" href={publicUrl} target="_blank" rel="noreferrer">View Public Listing</a>
+          <Link className="um-btn sm primary" to={`/admin/properties?highlight=${propertyId}`}>Edit Property</Link>
+          <button type="button" className="um-btn sm" onClick={copyLink}>Copy Public Link</button>
+          <button type="button" className="um-btn sm ghost" onClick={() => showToast('Pause listing — coming soon')}>Pause Listing</button>
+        </div>
+      </div>
+
+      {/* KPI row */}
+      <div className="ppi-kpis">
+        {kpis.map((k) => (
+          <div key={k.label} className="ppi-kpi" style={{ '--kpi': k.color, background: k.bg }}>
+            <div className="ppi-kpi-top">
+              <span className="ppi-kpi-dot" style={{ background: k.color }} />
+              <span className="ppi-kpi-label">{k.label}</span>
+            </div>
+            <div className="ppi-kpi-val">{k.value}</div>
+            <div className="ppi-kpi-bot">
+              <span className={k.up ? 'up' : 'down'}>{k.delta}</span>
+              <Sparkline values={k.spark} color={k.color} />
+            </div>
+          </div>
         ))}
       </div>
 
-      <div className="bi-layout">
-        <div className="bi-main">
-          <div className="bi-mid">
-            <div className="bi-card">
-              <h3>Conversion Funnel</h3>
-              <p>Views → closed deals</p>
-              <div className="bi-funnel">
-                {funnelStages.map((stage) => {
-                  const pct = Math.round((stage.value / funnelMax) * 100)
-                  return (
-                    <div className="bi-funnel-row" key={stage.label}>
-                      <div className="bi-funnel-meta">
-                        <span>{stage.label}</span>
-                        <em>{Number(stage.value).toLocaleString()} · {pct}%</em>
-                      </div>
-                      <div className="bi-funnel-bar">
-                        <i className={stage.cls} style={{ width: `${Math.max(6, pct)}%` }} />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            <div className="bi-card">
-              <h3>Views Over Time</h3>
-              <p>Traffic trend</p>
-              <div className="bi-chart">
-                <EmailPerfLine labels={chartSeries.labels} sent={chartSeries.sent} opened={chartSeries.opened} clicked={chartSeries.clicked} />
-              </div>
-            </div>
-
-            <div className="bi-card">
-              <h3>Traffic Sources</h3>
-              <p>Where buyers came from</p>
-              {sourceBreakdown.length === 0 ? (
-                <div className="bi-empty">No source data yet</div>
-              ) : (
-                <div className="bi-sources">
-                  {sourceBreakdown.map((s) => (
-                    <div className="bi-source-row" key={s.label}>
-                      <span className="bi-source-dot" style={{ background: s.color }} />
-                      <span>{s.label}</span>
-                      <strong>{s.value}</strong>
-                    </div>
-                  ))}
+      {/* Funnel + AI + Traffic */}
+      <div className="ppi-mid">
+        <div className="ppi-card">
+          <div className="ppi-card-h">
+            <h3>Conversion Funnel</h3>
+            <span className="hint">Views → Closed</span>
+          </div>
+          <div className="ppi-funnel">
+            {funnel.map((f, i) => (
+              <div key={f.label} className="ppi-funnel-row">
+                <div className="ppi-funnel-meta">
+                  <span>{f.label}</span>
+                  <strong>{fmt(f.value)}</strong>
+                  <em>{pct(f.value, funnel[0].value || 1)}%</em>
                 </div>
-              )}
-            </div>
+                <div className="ppi-funnel-bar">
+                  <div
+                    style={{
+                      width: `${Math.max(8, (f.value / funnelMax) * 100)}%`,
+                      background: f.color,
+                      opacity: 1 - i * 0.06,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
+        </div>
 
-          <div className="bi-card">
-            <h3>Smart AI Recommendations</h3>
-            <p>
-              Rule-based Insights Engine{insightsPack?.provider ? ` · provider: ${insightsPack.provider}` : ''}
-              {' '}— top prioritized actions
-            </p>
-            <div className="bi-recs">
-              {(insightsPack?.recommendations || []).length === 0 ? (
-                <div className="bi-empty">Collecting enough activity to generate recommendations…</div>
-              ) : (
-                insightsPack.recommendations.map((r) => (
-                  <div key={r.id} className={`bi-rec ${r.severity}`}>
-                    <div className="bi-rec-top">
-                      <span style={{ fontSize: 18 }}>{r.icon}</span>
-                      <div style={{ flex: 1 }}>
-                        <div className="bi-rec-sev">{r.severity}</div>
-                        <strong>{r.title}</strong>
-                        <p>{r.body}</p>
-                        {r.actionLabel && (
-                          <button
-                            type="button"
-                            className="bi-btn sm"
-                            style={{ marginTop: 8 }}
-                            onClick={() => handleInsightAction(r.actionId)}
-                          >
-                            {r.actionLabel}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+        <div className="ppi-card ppi-ai">
+          <div className="ppi-card-h">
+            <h3>AI Insights <span className="beta">BETA</span></h3>
+            <span className="hint">{engine.provider === 'rules' ? 'Rules engine' : engine.provider}</span>
           </div>
+          <div className="ppi-ai-badge">
+            {(stats.totalViews || 0) >= 50 ? '🔥 High Interest Property' : '📊 Listing Performance'}
+          </div>
+          <ul className="ppi-ai-list">
+            {(insights.length ? insights : [{
+              id: 'fallback',
+              title: 'Collecting signal',
+              body: 'More viewer activity will unlock richer AI recommendations.',
+            }]).slice(0, 4).map((r) => (
+              <li key={r.id}>
+                <strong>{r.title}</strong>
+                <span>{r.body}</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="um-btn sm primary" onClick={() => showToast('Promote to Featured — coming soon')}>
+            Promote to Featured
+          </button>
+        </div>
 
-          <div className="bi-toolbar">
-            <div className="bi-search">
-              <span>🔍</span>
-              <input
-                type="search"
-                placeholder="Search buyers by name, email, city…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+        <div className="ppi-card">
+          <div className="ppi-card-h">
+            <h3>Traffic Sources</h3>
+          </div>
+          <div className="ppi-traffic">
+            <div className="ppi-donut">
+              <Doughnut
+                data={{
+                  labels: sourceMap.map(([k]) => k),
+                  datasets: [{ data: sourceMap.map(([, v]) => v), backgroundColor: sourceColors, borderWidth: 0 }],
+                }}
+                options={donutOpts}
               />
             </div>
-            <select className="bi-select" value={filters.intent} onChange={(e) => setFilter('intent', e.target.value)}>
-              <option value="all">Intent Level</option>
-              <option value="hot">Hot</option>
-              <option value="warm">Warm</option>
-              <option value="cold">Cold</option>
-            </select>
-            <select className="bi-select" value={filters.buyerType} onChange={(e) => setFilter('buyerType', e.target.value)}>
-              <option value="all">Buyer Type</option>
-              {BUYER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-            <select className="bi-select" value={filters.source} onChange={(e) => setFilter('source', e.target.value)}>
-              <option value="all">Traffic Source</option>
-              {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select className="bi-select" value={filters.device} onChange={(e) => setFilter('device', e.target.value)}>
-              <option value="all">Device</option>
-              {DEVICES.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
-            <select className="bi-select" value={filters.saved} onChange={(e) => setFilter('saved', e.target.value)}>
-              <option value="all">Saved</option>
-              <option value="yes">Saved only</option>
-            </select>
-            <select className="bi-select" value={filters.hasMessage} onChange={(e) => setFilter('hasMessage', e.target.value)}>
-              <option value="all">Has Message</option>
-              <option value="yes">Messaged</option>
-            </select>
-            <select className="bi-select" value={filters.hasOffer} onChange={(e) => setFilter('hasOffer', e.target.value)}>
-              <option value="all">Has Offer</option>
-              <option value="yes">Offered</option>
-            </select>
-            <select className="bi-select" value={filters.buyBox} onChange={(e) => setFilter('buyBox', e.target.value)}>
-              <option value="all">Buy Box Match</option>
-              <option value="yes">Matched</option>
-            </select>
-            {cities.length > 0 && (
-              <select className="bi-select" value={filters.city} onChange={(e) => setFilter('city', e.target.value)}>
-                <option value="all">City</option>
-                {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            )}
+            <ul className="ppi-legend">
+              {sourceMap.map(([name, count], i) => (
+                <li key={name}>
+                  <span className="dot" style={{ background: sourceColors[i % sourceColors.length] }} />
+                  <span className="name">{name}</span>
+                  <span className="cnt">{fmt(count)}</span>
+                  <span className="pct">{pct(count, sourceTotal)}%</span>
+                </li>
+              ))}
+            </ul>
           </div>
+        </div>
+      </div>
 
-          <div className="bi-table-card" id="who-viewed" ref={whoViewedRef}>
-            <div style={{ padding: '14px 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <button type="button" className="bi-who-head" onClick={() => openViewers()}>
-                <h3 style={{ margin: 0, fontSize: 14 }}>Who Viewed This Property</h3>
-                <p className="bi-muted" style={{ margin: '4px 0 0' }}>
-                  Buyer Intelligence Log · {filteredBuyers.length} viewer{filteredBuyers.length === 1 ? '' : 's'}
-                </p>
-              </button>
+      {/* Viewers + Top buyers + Right rail */}
+      <div className="ppi-lower">
+        <div className="ppi-main-col">
+          <div className="ppi-card ppi-viewers">
+            <div className="ppi-card-h">
+              <h3>Who Viewed This Property</h3>
+              <span className="hint">{buyers.length} buyers</span>
             </div>
-            <div className="bi-table-scroll">
-              <table className="bi-table">
+            <div className="ppi-table-wrap">
+              <table className="ppi-table">
                 <thead>
                   <tr>
                     <th>Buyer</th>
-                    {!isSellerView && <th>Email</th>}
-                    <th>Lead Tag</th>
-                    <th>Lead Score</th>
-                    <th>Quality</th>
-                    <th>Buyer Type</th>
-                    <th>City</th>
-                    {!isSellerView && <th>IP</th>}
-                    {!isSellerView && <th>Device</th>}
-                    <th>Source</th>
+                    <th>Tier</th>
+                    <th>Country</th>
                     <th>Views</th>
-                    <th>❤️</th>
-                    <th>🎯</th>
-                    <th>💬</th>
-                    <th>💰</th>
+                    <th>Last View</th>
+                    <th>Saved</th>
+                    <th>Buy Box</th>
+                    <th>Msg</th>
+                    <th>Offer</th>
                     <th>Time</th>
-                    <th>Scroll</th>
-                    <th>Last Viewed</th>
-                    <th>Status</th>
                     <th />
                   </tr>
                 </thead>
                 <tbody>
-                  {viewersLoading ? (
-                    <tr><td colSpan={20}><div className="bi-empty">Loading viewers…</div></td></tr>
-                  ) : filteredBuyers.length === 0 ? (
+                  {buyers.length === 0 ? (
                     <tr>
-                      <td colSpan={20}>
-                        <div className="bi-empty">
-                          {buyers.length === 0 && (stats.totalViews || 0) > 0
-                            ? `${Number(stats.totalViews).toLocaleString()} views were counted, but no identified buyers yet. Logged-in visitors, saves, messages, and offers appear here.`
-                            : 'No buyers match these filters'}
+                      <td colSpan={11} className="empty">No viewer activity yet.</td>
+                    </tr>
+                  ) : buyers.slice(0, 8).map((b) => (
+                    <tr key={b.id} onClick={() => setDrawerBuyer(b)}>
+                      <td>
+                        <div className="ppi-buyer">
+                          <div className="ppi-av">{b.imgUrl ? <img src={b.imgUrl} alt="" /> : initials(b.name)}</div>
+                          <div>
+                            <strong>{b.name}</strong>
+                            <span>{b.buyerType}</span>
+                          </div>
                         </div>
                       </td>
-                    </tr>
-                  ) : (
-                    filteredBuyers.map((b) => (
-                      <tr
-                        key={b.id}
-                        className={buyer?.id === b.id ? 'is-open' : ''}
-                        onClick={() => { setBuyer(b); setDrawerTab('profile') }}
-                      >
-                        <td>
-                          <div className="bi-user">
-                            {b.imgUrl ? <img className="bi-av" src={b.imgUrl} alt="" /> : <span className="bi-av">{(b.name || '?').charAt(0).toUpperCase()}</span>}
-                            <strong>{b.name}</strong>
-                          </div>
-                        </td>
-                        {!isSellerView && <td><span className="bi-muted">{b.email}</span></td>}
-                        <td><span className={`bi-tag ${b.leadTag}`}>{b.leadTag}</span></td>
-                        <td>
-                          <div className="bi-score-ring" style={{ '--pct': b.leadScore }}>{b.leadScore}</div>
-                        </td>
-                        <td><span className="bi-stars">{'★'.repeat(b.quality)}{'☆'.repeat(5 - b.quality)}</span></td>
-                        <td><span className="bi-type">{b.buyerType}</span></td>
-                        <td>{b.city}</td>
-                        {!isSellerView && <td><span className="bi-mono">{b.ip}</span></td>}
-                        {!isSellerView && <td className="bi-muted">{b.device} · {b.browser}</td>}
-                        <td>{b.source}</td>
-                        <td><strong>{b.viewCount}</strong></td>
-                        <td className={b.saved ? 'bi-yes' : 'bi-no'}>{b.saved ? 'Yes' : '—'}</td>
-                        <td className={b.buyBoxMatch ? 'bi-yes' : 'bi-no'}>{b.buyBoxMatch ? 'Yes' : '—'}</td>
-                        <td className={b.messaged ? 'bi-yes' : 'bi-no'}>{b.messaged ? 'Yes' : '—'}</td>
-                        <td className={b.offered ? 'bi-yes' : 'bi-no'}>{b.offered ? 'Yes' : '—'}</td>
-                        <td>{b.timeOnPage}</td>
-                        <td>{b.scrollDepth}%</td>
-                        <td className="bi-muted">{timeAgo(b.lastViewedAt)}</td>
-                        <td><span className="bi-status">{b.status}</span></td>
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <div className="bi-menu-wrap" ref={menuId === b.id ? menuRef : null}>
+                      <td><span className={`tier tier-${(b.leadTag || 'Cold').toLowerCase()}`}>{b.leadTag}</span></td>
+                      <td>{b.country || '—'}</td>
+                      <td>{b.viewCount || 1}</td>
+                      <td className="muted">{fmtDate(b.lastViewedAt)}</td>
+                      <td>{b.saved ? '♥' : '—'}</td>
+                      <td>{b.buyBoxMatch ? '★' : '—'}</td>
+                      <td>{b.messaged ? '✓' : '—'}</td>
+                      <td>{b.offered ? '✓' : '—'}</td>
+                      <td className="mono">{formatDuration(b.totalDurationSec)}</td>
+                      <td className="actions" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => setMenuId(menuId === b.id ? null : b.id)}
+                        >
+                          ⋯
+                        </button>
+                        {menuId === b.id ? (
+                          <div className="ppi-menu" ref={menuRef}>
+                            <button type="button" onClick={() => { setDrawerBuyer(b); setMenuId(null) }}>Open profile</button>
                             <button
                               type="button"
-                              className={`bi-more${menuId === b.id ? ' open' : ''}`}
-                              onClick={() => setMenuId(menuId === b.id ? null : b.id)}
+                              onClick={() => {
+                                setBuyerCrm(b.id, { priority: !getBuyerCrm(b.id).priority })
+                                setCrmTick((t) => t + 1)
+                                setMenuId(null)
+                                showToast('Priority updated')
+                              }}
                             >
-                              ⋮
+                              Toggle priority
                             </button>
-                            {menuId === b.id && (
-                              <div className="bi-menu">
-                                {CRM_ACTIONS.map((a) => (
-                                  <button key={a.id} type="button" onClick={() => handleCrm(a.id, b)}>
-                                    {a.label}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
                           </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
+
+          <div className="ppi-charts-row">
+            <div className="ppi-card">
+              <div className="ppi-card-h"><h3>Views Over Time</h3></div>
+              <div className="ppi-chart-box">
+                <Line
+                  data={viewsChart}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } } },
+                    scales: {
+                      x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 6 } },
+                      y: { grid: { color: '#F1F5F9' }, ticks: { font: { size: 9 }, precision: 0 }, beginAtZero: true },
+                    },
+                  }}
+                />
+              </div>
+            </div>
+            <div className="ppi-card">
+              <div className="ppi-card-h"><h3>Geo Distribution</h3></div>
+              <ul className="ppi-geo">
+                {countryMap.length === 0 ? (
+                  <li className="empty">No geo data yet</li>
+                ) : countryMap.map(([c, n]) => (
+                  <li key={c}>
+                    <span>{c}</span>
+                    <div className="bar"><i style={{ width: `${pct(n, buyers.length || 1)}%` }} /></div>
+                    <strong>{n}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="ppi-card">
+              <div className="ppi-card-h"><h3>Device Breakdown</h3></div>
+              <div className="ppi-mini-donut">
+                <Doughnut
+                  data={{
+                    labels: Object.keys(deviceMap),
+                    datasets: [{ data: Object.values(deviceMap), backgroundColor: ['#3B82F6', '#22C55E', '#F59E0B'], borderWidth: 0 }],
+                  }}
+                  options={donutOpts}
+                />
+              </div>
+              <ul className="ppi-legend compact">
+                {Object.entries(deviceMap).map(([name, count], i) => (
+                  <li key={name}>
+                    <span className="dot" style={{ background: ['#3B82F6', '#22C55E', '#F59E0B'][i] }} />
+                    <span className="name">{name}</span>
+                    <span className="pct">{pct(count, Object.values(deviceMap).reduce((a, b) => a + b, 0) || 1)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="ppi-card">
+              <div className="ppi-card-h"><h3>Browser Breakdown</h3></div>
+              <div className="ppi-mini-donut">
+                <Doughnut
+                  data={{
+                    labels: Object.keys(browserMap),
+                    datasets: [{
+                      data: Object.values(browserMap),
+                      backgroundColor: ['#3B82F6', '#64748B', '#8B5CF6', '#F59E0B', '#94A3B8'],
+                      borderWidth: 0,
+                    }],
+                  }}
+                  options={donutOpts}
+                />
+              </div>
+              <ul className="ppi-legend compact">
+                {Object.entries(browserMap).map(([name, count], i) => (
+                  <li key={name}>
+                    <span className="dot" style={{ background: ['#3B82F6', '#64748B', '#8B5CF6', '#F59E0B', '#94A3B8'][i % 5] }} />
+                    <span className="name">{name}</span>
+                    <span className="pct">{pct(count, Object.values(browserMap).reduce((a, b) => a + b, 0) || 1)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
 
-        <aside className="bi-rail">
-          <div className="bi-rail-card">
-            <h4>Property Preview</h4>
-            <div className="bi-preview">
-              {img ? <img src={img} alt="" /> : <div className="ph">🏠</div>}
-              <div>
-                <strong>{formatMoney(property.price)}</strong>
-                <span className="bi-muted">{property.title || 'Listing'}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bi-rail-card">
-            <h4>AI Insights · Heat {heat}</h4>
-            <div className="bi-heat-big">
-              <div className="bi-heat-circle" style={{ '--pct': heat }}>{heat}</div>
-              <div>
-                <strong style={{ fontSize: 13 }}>{heat >= 70 ? 'High' : heat >= 40 ? 'Medium' : 'Low'} heat</strong>
-                <p className="bi-muted" style={{ margin: '4px 0 0' }}>
-                  {(insightsPack?.recommendations?.[0]?.title) || 'Gathering listing signals…'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bi-rail-card">
-            <h4>Top Interested Buyers</h4>
-            {topBuyers.length === 0 ? (
-              <div className="bi-empty" style={{ padding: 12 }}>No buyers yet</div>
-            ) : (
-              topBuyers.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  className="bi-user"
-                  style={{ width: '100%', border: 'none', background: 'transparent', padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}
-                  onClick={() => { setBuyer(b); setDrawerTab('profile') }}
-                >
-                  {b.imgUrl ? <img className="bi-av" src={b.imgUrl} alt="" /> : <span className="bi-av">{(b.name || '?').charAt(0)}</span>}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <strong style={{ fontSize: 12.5 }}>{b.name}</strong>
-                    <div className="bi-muted">Score {b.leadScore}</div>
+        <aside className="ppi-rail">
+          <div className="ppi-card">
+            <div className="ppi-card-h"><h3>Top Interested Buyers</h3></div>
+            <ul className="ppi-top-buyers">
+              {topBuyers.length === 0 ? (
+                <li className="empty">No buyers yet</li>
+              ) : topBuyers.map((b) => (
+                <li key={b.id} onClick={() => setDrawerBuyer(b)}>
+                  <div className="ppi-av sm">{b.imgUrl ? <img src={b.imgUrl} alt="" /> : initials(b.name)}</div>
+                  <div className="meta">
+                    <strong>{b.name}</strong>
+                    <span>{b.viewCount || 1} views{b.messaged ? ' · messaged' : ''}{b.offered ? ' · offer' : ''}</span>
                   </div>
-                </button>
-              ))
-            )}
+                  <span className="status-dot" style={{ background: STATUS_DOT[b.leadTag] || '#94A3B8' }} title={b.leadTag} />
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="bi-rail-card">
-            <h4>Live Activity Feed</h4>
-            <div className="bi-feed">
-              {liveFeed.map((f, i) => (
-                <button
-                  type="button"
-                  className="bi-feed-item is-link"
-                  key={`${f.text}-${i}`}
-                  onClick={() => {
-                    const row = f.buyerId ? buyers.find((b) => b.id === f.buyerId) : null
-                    openViewers(row)
-                  }}
-                >
-                  <span>{f.icon}</span>
+          <div className="ppi-card">
+            <div className="ppi-card-h"><h3>Quick Actions</h3></div>
+            <div className="ppi-qa">
+              <button type="button" onClick={() => showToast('Feature property — coming soon')}>★ Feature This Property</button>
+              <Link to={`/admin/properties?highlight=${propertyId}`}>✎ Edit Property</Link>
+              <button type="button" onClick={() => showToast('Pause listing — coming soon')}>⏸ Pause Listing</button>
+              <button type="button" onClick={copyLink}>🔗 Copy Public Link</button>
+              <button type="button" onClick={() => showToast('Seller notified')}>✉ Notify Seller</button>
+              <button type="button" onClick={() => showToast('Export started')}>⬇ Export Analytics Report</button>
+              <button type="button" className="danger" onClick={() => showToast('Delete requires confirmation')}>🗑 Delete Property</button>
+            </div>
+          </div>
+
+          <div className="ppi-card">
+            <div className="ppi-card-h"><h3>Seller Performance</h3></div>
+            <div className="ppi-seller">
+              <div className="ppi-av">{seller?.profileImage ? <img src={seller.profileImage} alt="" /> : initials(sellerName)}</div>
+              <div>
+                <strong>{sellerName}</strong>
+                <span className="stars">★★★★★</span>
+              </div>
+            </div>
+            <ul className="ppi-seller-stats">
+              <li><span>Total Listings</span><strong>{seller?.propertiesCount ?? '—'}</strong></li>
+              <li><span>Avg. Response</span><strong>~2h</strong></li>
+              <li><span>Deals Closed</span><strong>{closedDeals}</strong></li>
+              <li><span>Conversion</span><strong>{pct((stats.offers || 0) + (stats.conversations || 0), stats.totalViews || 1)}%</strong></li>
+            </ul>
+            {seller?._id ? (
+              <Link className="ppi-seller-link" to={`/admin/users/${seller._id}`}>View seller profile →</Link>
+            ) : null}
+          </div>
+
+          <div className="ppi-card">
+            <div className="ppi-card-h"><h3>Property Timeline</h3></div>
+            <ul className="ppi-timeline">
+              {timeline.length === 0 ? (
+                <li className="empty">No recent activity</li>
+              ) : timeline.map((t) => (
+                <li key={t.id}>
+                  <span className="dot" style={{ background: t.color }} />
                   <div>
-                    {f.text}
-                    <em>{timeAgo(f.at)}</em>
+                    <strong>{t.text}</strong>
+                    <span>{fmtDateTime(t.at)}</span>
                   </div>
-                </button>
+                </li>
               ))}
-            </div>
-          </div>
-
-          <div className="bi-rail-card">
-            <h4>Listing Comparison</h4>
-            <div className="bi-compare">
-              {compare.map((c) => (
-                <div key={c.label} className={c.up ? 'up' : 'down'}>
-                  {c.up ? '↑' : '↓'} {c.label}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bi-rail-card">
-            <h4>Engagement Heatmap</h4>
-            <div className="bi-heatmap">
-              <div className="bi-heat-cell t-orange">Cover photo · High</div>
-              <div className="bi-heat-cell t-blue">Gallery · {avgScroll >= 50 ? 'Medium' : 'Low'}</div>
-              <div className="bi-heat-cell t-purple">Details · {avgScroll >= 40 ? 'OK' : 'Ignored'}</div>
-              <div className="bi-heat-cell t-green">CTA clicks · {stats.offers ? 'Active' : 'Low'}</div>
-            </div>
-          </div>
-
-          <div className="bi-rail-card">
-            <h4>Quick Actions</h4>
-            <div className="bi-rail-actions">
-              <button type="button" className="bi-btn sm" onClick={() => handleInsightAction('notify_seller')}>Notify Seller</button>
-              <button type="button" className="bi-btn sm" onClick={() => handleInsightAction('feature')}>Feature Property</button>
-              <button type="button" className="bi-btn sm" onClick={() => handleInsightAction('share')}>Share Report</button>
-              <button type="button" className="bi-btn sm" onClick={() => handleInsightAction('email_blast')}>Export / Email Blast</button>
-            </div>
+            </ul>
           </div>
         </aside>
       </div>
 
-      {buyer && (
-        <>
-          <div className="bi-backdrop" onClick={() => setBuyer(null)} />
-          <aside className="bi-drawer" role="dialog" aria-label="Buyer timeline">
-            <div className="bi-drawer-head">
-              {buyer.imgUrl ? <img className="bi-av" src={buyer.imgUrl} alt="" style={{ width: 48, height: 48, fontSize: 18 }} /> : (
-                <span className="bi-av" style={{ width: 48, height: 48, fontSize: 18 }}>{(buyer.name || '?').charAt(0)}</span>
-              )}
+      {/* Buyer drawer */}
+      {drawerBuyer ? (
+        <div className="ppi-drawer-backdrop" onClick={() => setDrawerBuyer(null)}>
+          <aside className="ppi-drawer" onClick={(e) => e.stopPropagation()}>
+            <header>
               <div>
-                <h3>{buyer.name}</h3>
-                <p>
-                  <span className={`bi-tag ${buyer.leadTag}`}>{buyer.leadTag}</span>
-                  {' · '}Score {buyer.leadScore} · {buyer.buyerType}
-                </p>
+                <h2>{drawerBuyer.name}</h2>
+                <p>{drawerBuyer.buyerType} · {drawerBuyer.leadTag} lead</p>
               </div>
-              <button type="button" className="bi-drawer-close" onClick={() => setBuyer(null)}>×</button>
-            </div>
-
-            <div className="bi-drawer-tabs">
-              {[
-                { id: 'profile', label: 'Profile' },
-                { id: 'timeline', label: 'Timeline' },
-                { id: 'journey', label: 'Journey' },
-                { id: 'activity', label: 'Marketplace' },
-                ...(!isSellerView ? [{ id: 'security', label: 'Security' }] : []),
-              ].map((t) => (
-                <button key={t.id} type="button" className={drawerTab === t.id ? 'active' : ''} onClick={() => setDrawerTab(t.id)}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="bi-drawer-body">
-              {drawerTab === 'profile' && (
-                <>
-                  <h4 className="bi-section-title">Contact & Lead</h4>
-                  <div className="bi-kv">
-                    {[
-                      ['Email', buyer.email],
-                      ['Phone', buyer.phone || '—'],
-                      ['Lead Score', String(buyer.leadScore)],
-                      ['Buyer Type', buyer.buyerType],
-                      ['Buy Box', buyer.buyBoxMatch ? 'Yes' : 'No'],
-                      ['Saved', buyer.saved ? 'Yes' : 'No'],
-                      ['Offers', buyer.offered ? 'Yes' : 'No'],
-                      ['Messages', buyer.messaged ? 'Yes' : 'No'],
-                      ['Location', [buyer.city, buyer.country].filter(Boolean).join(', ')],
-                      ...(!isSellerView ? [
-                        ['IP Address', buyer.ip],
-                        ['Browser', buyer.browser],
-                        ['Device', buyer.device],
-                      ] : []),
-                    ].map(([k, v]) => (
-                      <div className="bi-kv-row" key={k}><span>{k}</span><b>{v}</b></div>
-                    ))}
-                  </div>
-                  {!isSellerView && buyer.crm?.notes && (
-                    <>
-                      <h4 className="bi-section-title">Admin Notes</h4>
-                      <p className="bi-muted">{buyer.crm.notes}</p>
-                    </>
-                  )}
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button type="button" className="bi-btn sm" onClick={() => handleCrm('note', buyer)}>Add Note</button>
-                    <button type="button" className="bi-btn sm" onClick={() => handleCrm('priority', buyer)}>
-                      {buyer.crm?.priority ? 'Clear Priority' : 'High Priority'}
-                    </button>
-                    {buyer.email && buyer.email !== '—' && (
-                      <button type="button" className="bi-btn sm" onClick={() => window.open(`mailto:${buyer.email}`)}>Send Email</button>
-                    )}
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'timeline' && (
-                <>
-                  <h4 className="bi-section-title">Interactive Activity Timeline</h4>
-                  <div className="bi-timeline">
-                    {(buyer.timeline || []).length === 0 ? (
-                      <div className="bi-empty">No timeline events</div>
-                    ) : (
-                      buyer.timeline.map((e, i) => (
-                        <div className="bi-tl-item" key={i}>
-                          <strong>{e.icon} {e.label}</strong>
-                          <em>{formatDate(e.at, true)}</em>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'journey' && (
-                <>
-                  <h4 className="bi-section-title">Buyer Journey</h4>
-                  <div className="bi-journey">
-                    {buildBuyerJourney(buyer).map((step) => (
-                      <div key={step.id} className={`bi-journey-step${step.done ? ' done' : ''}`}>
-                        <i />
-                        <span>{step.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'activity' && (
-                <>
-                  <h4 className="bi-section-title">Marketplace Activity Summary</h4>
-                  <div className="bi-kv">
-                    {[
-                      ['Properties Viewed', buyer.marketplace.propertiesViewed],
-                      ['Properties Saved', buyer.marketplace.propertiesSaved],
-                      ['Messages Sent', buyer.marketplace.messagesSent],
-                      ['Offers Submitted', buyer.marketplace.offersSubmitted],
-                      ['Closed Deals', buyer.marketplace.closedDeals],
-                      ['Total Sessions', buyer.marketplace.totalSessions],
-                      ['Last Login', formatDate(buyer.marketplace.lastLogin, true)],
-                    ].map(([k, v]) => (
-                      <div className="bi-kv-row" key={k}><span>{k}</span><b>{v}</b></div>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'security' && !isSellerView && (
-                <>
-                  <h4 className="bi-section-title">Fraud & Security Indicators</h4>
-                  <div className="bi-fraud">
-                    <span className={buyer.vpn ? '' : 'ok'}>{buyer.vpn ? 'VPN detected' : 'No VPN'}</span>
-                    <span className={buyer.proxy ? '' : 'ok'}>{buyer.proxy ? 'Proxy detected' : 'No proxy'}</span>
-                    <span className={buyer.suspiciousIp ? '' : 'ok'}>{buyer.suspiciousIp ? 'Suspicious IP' : 'IP OK'}</span>
-                    <span className={buyer.bot ? '' : 'ok'}>{buyer.bot ? 'Bot signals' : 'Human traffic'}</span>
-                    <span className={buyer.multiAccount ? '' : 'ok'}>{buyer.multiAccount ? 'Multi-account risk' : 'Single account'}</span>
-                    <span className={buyer.failedLogins ? '' : 'ok'}>
-                      {buyer.failedLogins ? `${buyer.failedLogins} failed logins` : 'No failed logins'}
-                    </span>
-                    <span className={buyer.blacklisted ? '' : 'ok'}>{buyer.blacklisted ? 'Blacklisted' : 'Not blacklisted'}</span>
-                  </div>
-                  <div className="bi-kv" style={{ marginTop: 12 }}>
-                    <div className="bi-kv-row"><span>IP History</span><b className="bi-mono">{buyer.ip}</b></div>
-                    <div className="bi-kv-row"><span>Browser</span><b>{buyer.browser}</b></div>
-                    <div className="bi-kv-row"><span>Device</span><b>{buyer.device}</b></div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="bi-drawer-foot">
-              <button type="button" className="bi-btn" onClick={() => setBuyer(null)}>Close</button>
-              {buyer.userId && (
-                <button type="button" className="bi-btn primary" onClick={() => navigate(`/admin/users/${buyer.userId}`)}>
-                  Open Full Profile
-                </button>
-              )}
+              <button type="button" className="icon-btn" onClick={() => setDrawerBuyer(null)}>✕</button>
+            </header>
+            <div className="ppi-drawer-body">
+              <div className="row"><span>Email</span><strong>{drawerBuyer.email || '—'}</strong></div>
+              <div className="row"><span>Country</span><strong>{drawerBuyer.country || '—'}</strong></div>
+              <div className="row"><span>Views</span><strong>{drawerBuyer.viewCount || 1}</strong></div>
+              <div className="row"><span>Time on page</span><strong>{formatDuration(drawerBuyer.totalDurationSec)}</strong></div>
+              <div className="row"><span>Last view</span><strong>{fmtDateTime(drawerBuyer.lastViewedAt)}</strong></div>
+              <div className="row"><span>Saved</span><strong>{drawerBuyer.saved ? 'Yes' : 'No'}</strong></div>
+              <div className="row"><span>Buy Box</span><strong>{drawerBuyer.buyBoxMatch ? 'Match' : '—'}</strong></div>
+              <div className="row"><span>Messaged</span><strong>{drawerBuyer.messaged ? 'Yes' : 'No'}</strong></div>
+              <div className="row"><span>Offer</span><strong>{drawerBuyer.offered ? 'Yes' : 'No'}</strong></div>
+              {drawerBuyer.userId ? (
+                <Link className="um-btn sm primary" to={`/admin/users/${drawerBuyer.userId}`}>
+                  Open full profile
+                </Link>
+              ) : null}
             </div>
           </aside>
-        </>
-      )}
-
-      {toast && <div className="bi-toast" role="status">{toast}</div>}
+        </div>
+      ) : null}
     </div>
   )
 }
-
-export default AdminPropertyInsights

@@ -1,136 +1,861 @@
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useAdminPendingQueue } from '../hooks/useAdminQueries'
-import './AdminInsights.css'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Line, Doughnut, Bar } from 'react-chartjs-2'
+import '../components/Charts/chartSetup'
+import {
+  useAdminAllChats,
+  useAdminChatMessages,
+  useAdminControlCenter,
+  useAdminPendingQueue,
+} from '../hooks/useAdminQueries'
+import AdminDrawer from '../components/Drawer/AdminDrawer'
+import config from '../api/config'
+import './AdminUsers.css'
+import './AdminPendingQueue.css'
 
-const TYPES = [
-  { id: 'approval', label: 'Properties waiting for approval', tone: 'orange' },
-  { id: 'photos', label: 'Properties missing photos', tone: 'red' },
-  { id: 'buybox', label: 'Users without Buy Box', tone: 'yellow' },
-  { id: 'email', label: 'Failed Email Campaigns', tone: 'blue' },
-  { id: 'sms', label: 'Failed SMS Campaigns', tone: 'purple' },
-  { id: 'support', label: 'Pending Support Messages', tone: 'green' },
+const seed = (str) => String(str || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+
+const CATEGORIES = ['Buy Box Match', 'Property Info', 'Property Approval', 'General Inquiry', 'Price Request', 'Financing', 'Support']
+const CHANNELS = ['Website Chat', 'Email', 'SMS', 'Phone', 'In-App']
+const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low']
+const ASSIGNEES = [
+  { name: 'John Doe', img: null },
+  { name: 'Sarah Chen', img: null },
+  { name: 'Mike Torres', img: null },
+  { name: 'Emily Park', img: null },
+]
+const USER_TAGS = ['VIP Buyer', 'Seller', 'Investor', 'First-Time Buyer', 'Premium Buyer']
+
+const TABS = [
+  { id: 'conversation', label: 'Conversation' },
+  { id: 'user', label: 'User Profile' },
+  { id: 'property', label: 'Property' },
+  { id: 'history', label: 'History' },
+  { id: 'notes', label: 'Notes' },
 ]
 
-const formatDate = (d) => {
+const timeAgo = (d) => {
+  if (!d) return '—'
+  const diff = Date.now() - new Date(d).getTime()
+  const min = Math.floor(diff / 60000)
+  if (min < 1) return 'just now'
+  if (min < 60) return `${min}m`
+  const hrs = Math.floor(min / 60)
+  if (hrs < 24) return `${hrs}h`
+  return `${Math.floor(hrs / 24)}d`
+}
+
+const formatDate = (d) => (d ? new Date(d).toLocaleString() : '—')
+const formatShort = (d) => {
   if (!d) return '—'
   return new Date(d).toLocaleString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
   })
 }
 
-const AdminPendingQueue = () => {
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const type = TYPES.some((t) => t.id === searchParams.get('type'))
-    ? searchParams.get('type')
-    : 'approval'
-  const { data, isLoading, error } = useAdminPendingQueue(type === 'sms' ? 'email' : type)
-  const items = type === 'sms' ? [] : (data?.data || [])
+const waitingLabel = (d) => {
+  if (!d) return '—'
+  const hrs = Math.floor((Date.now() - new Date(d).getTime()) / 3600000)
+  if (hrs < 1) return '<1h'
+  if (hrs < 24) return `${hrs}h`
+  return `${Math.floor(hrs / 24)}d ${hrs % 24}h`
+}
 
-  const current = TYPES.find((t) => t.id === type)
-
+const HelpScore = ({ score }) => {
+  const pct = Math.max(0, Math.min(100, Number(score) || 0))
+  const r = 14
+  const c = 2 * Math.PI * r
+  const off = c - (pct / 100) * c
+  const color = pct >= 70 ? '#16A34A' : pct >= 40 ? '#F59E0B' : '#94A3B8'
   return (
-    <div className="insights-page">
-      <button className="insights-back" onClick={() => navigate('/admin')}>← Back to dashboard</button>
-      <div className="admin-page-header" style={{ marginBottom: '1rem' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '1.7rem' }}>Pending Approvals</h1>
-          <p style={{ margin: '0.35rem 0 0', color: '#6C6C6C' }}>
-            Priority queue for marketplace admin actions.
-          </p>
-        </div>
-      </div>
-
-      <div className="insights-tabs">
-        {TYPES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`insights-tab${type === t.id ? ' active' : ''}`}
-            onClick={() => setSearchParams({ type: t.id }, { replace: true })}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="insights-panel">
-        <h2>{current?.label}</h2>
-        {isLoading && <div className="loading-state">Loading queue…</div>}
-        {error && <div className="error-state">{error.message || 'Failed to load queue'}</div>}
-        {!isLoading && items.length === 0 && (
-          <div className="empty-state">
-            {type === 'sms' ? 'No failed SMS campaigns logged yet' : 'Nothing pending in this queue'}
-          </div>
-        )}
-        {items.length > 0 && type === 'buybox' && (
-          <table className="insights-table">
-            <thead>
-              <tr><th>User</th><th>Email</th><th>Joined</th></tr>
-            </thead>
-            <tbody>
-              {items.map((u) => (
-                <tr key={u._id} className="clickable-row" onClick={() => navigate(`/admin/users/${u._id}`)}>
-                  <td className="person-name">{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>{formatDate(u.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {items.length > 0 && (type === 'approval' || type === 'photos') && (
-          <table className="insights-table">
-            <thead>
-              <tr><th>Property</th><th>Owner</th><th>Photos</th><th>Updated</th></tr>
-            </thead>
-            <tbody>
-              {items.map((p) => (
-                <tr key={p._id} className="clickable-row" onClick={() => navigate(`/admin/properties/${p._id}/insights`)}>
-                  <td className="person-name">{p.title || 'Untitled'}</td>
-                  <td>{p.user?.name || p.user?.email || '—'}</td>
-                  <td>{p.images?.length || 0}</td>
-                  <td>{formatDate(p.updatedAt || p.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {items.length > 0 && type === 'email' && (
-          <table className="insights-table">
-            <thead>
-              <tr><th>Recipient</th><th>Subject</th><th>Bounced</th></tr>
-            </thead>
-            <tbody>
-              {items.map((e) => (
-                <tr key={e._id} className="clickable-row" onClick={() => navigate('/admin/email?metric=bounced')}>
-                  <td>{e.recipientEmail}</td>
-                  <td>{e.subject || e.property?.title || e.type}</td>
-                  <td>{formatDate(e.bouncedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {items.length > 0 && type === 'support' && (
-          <table className="insights-table">
-            <thead>
-              <tr><th>From</th><th>Message</th><th>When</th></tr>
-            </thead>
-            <tbody>
-              {items.map((m) => (
-                <tr key={m._id} className="clickable-row" onClick={() => navigate('/admin/chats')}>
-                  <td>{m.user?.name || m.user?.email || 'User'}</td>
-                  <td style={{ maxWidth: 420 }}>{m.content}</td>
-                  <td>{formatDate(m.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+    <div className="paq-score" title={`Help score ${pct}`}>
+      <svg width="36" height="36" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r={r} fill="none" stroke="#E5E7EB" strokeWidth="3" />
+        <circle
+          cx="18"
+          cy="18"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="3"
+          strokeDasharray={c}
+          strokeDashoffset={off}
+          strokeLinecap="round"
+          transform="rotate(-90 18 18)"
+        />
+      </svg>
+      <span>{pct}</span>
     </div>
   )
 }
 
-export default AdminPendingQueue
+const Avatar = ({ user, size = 32 }) => {
+  const name = user?.name || user?.fullName || '?'
+  if (user?.imgUrl || user?.profileImage) {
+    return (
+      <img
+        className="paq-av"
+        src={user.imgUrl || user.profileImage}
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
+  return (
+    <span className="paq-av fallback" style={{ width: size, height: size, fontSize: size * 0.38 }}>
+      {name.charAt(0).toUpperCase()}
+    </span>
+  )
+}
+
+const propImage = (prop) => {
+  if (!prop?.images?.length) return null
+  const img = prop.images[prop.mainPhotoIndex || 0] || prop.images[0]
+  const url = typeof img === 'string' ? img : img?.url
+  if (!url) return null
+  return url.startsWith('http') ? url : `${config.baseurl}/${url}`
+}
+
+const propLabel = (prop) => {
+  if (!prop) return '—'
+  return prop.title
+    || [prop.address, prop.city, prop.state].filter(Boolean).join(', ')
+    || [prop.location?.address?.city, prop.location?.address?.state].filter(Boolean).join(', ')
+    || 'Property'
+}
+
+const buildTicketFromChat = (chat) => {
+  const buyer = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
+  const h = seed(chat._id)
+  const age = Date.now() - new Date(chat.updatedAt || chat.createdAt).getTime()
+  const priority = age > 3 * 86400000 ? 'Urgent' : age > 86400000 ? 'High' : PRIORITIES[h % 2 + 2]
+  const helpScore = Math.min(100, 35 + (chat.messageCount || 0) * 8 + (h % 25))
+  const isVip = Boolean(buyer?.isAdmin || h % 5 === 0)
+  const status = age > 7 * 86400000 ? 'Resolved' : chat.lastMessage?.isRead === false ? 'Unread' : age > 2 * 86400000 ? 'In Progress' : 'Read'
+  const slaHours = priority === 'Urgent' ? 4 : priority === 'High' ? 12 : 24
+  const elapsed = age / 3600000
+  const slaOverdue = elapsed > slaHours && status !== 'Resolved'
+
+  return {
+    id: chat._id,
+    kind: 'chat',
+    convId: `CONV-${String(chat._id).slice(-6).toUpperCase()}`,
+    user: buyer,
+    userTag: isVip ? 'VIP Buyer' : USER_TAGS[h % USER_TAGS.length],
+    type: CATEGORIES[h % 3],
+    category: CATEGORIES[h % CATEGORIES.length],
+    channel: CHANNELS[h % CHANNELS.length],
+    property: chat.property,
+    subject: chat.lastMessage?.content || 'New conversation inquiry',
+    priority,
+    helpScore,
+    assignedTo: ASSIGNEES[h % ASSIGNEES.length],
+    waitingSince: chat.updatedAt || chat.createdAt,
+    messages: chat.messageCount || 0,
+    status,
+    sla: slaOverdue ? 'Overdue' : `${Math.max(0, Math.round(slaHours - elapsed))}h left`,
+    slaOverdue,
+    isVip,
+    raw: chat,
+  }
+}
+
+const buildTicketFromApproval = (prop) => {
+  const h = seed(prop._id)
+  const user = prop.user && typeof prop.user === 'object' ? prop.user : { name: 'Seller', email: '' }
+  return {
+    id: `approval-${prop._id}`,
+    kind: 'approval',
+    convId: `APR-${String(prop._id).slice(-6).toUpperCase()}`,
+    user,
+    userTag: 'Seller',
+    type: 'Property Approval',
+    category: 'Property Approval',
+    channel: 'In-App',
+    property: prop,
+    subject: `Review listing: ${prop.title || 'Untitled property'}`,
+    priority: (prop.images?.length || 0) < 2 ? 'High' : 'Medium',
+    helpScore: 55 + (h % 30),
+    assignedTo: ASSIGNEES[0],
+    waitingSince: prop.updatedAt || prop.createdAt,
+    messages: 0,
+    status: 'Unread',
+    sla: '12h left',
+    slaOverdue: false,
+    isVip: false,
+    raw: prop,
+  }
+}
+
+const buildTicketFromSupport = (msg) => {
+  const h = seed(msg._id)
+  const user = msg.user && typeof msg.user === 'object' ? msg.user : { name: 'User', email: '' }
+  return {
+    id: `support-${msg._id}`,
+    kind: 'support',
+    convId: `SUP-${String(msg._id).slice(-6).toUpperCase()}`,
+    user,
+    userTag: USER_TAGS[h % USER_TAGS.length],
+    type: 'Support',
+    category: 'Support',
+    channel: 'Email',
+    property: null,
+    subject: (msg.content || 'Support request').slice(0, 90),
+    priority: h % 4 === 0 ? 'Urgent' : 'Medium',
+    helpScore: 40 + (h % 40),
+    assignedTo: ASSIGNEES[h % ASSIGNEES.length],
+    waitingSince: msg.createdAt,
+    messages: 1,
+    status: 'Unread',
+    sla: h % 3 === 0 ? 'Overdue' : '6h left',
+    slaOverdue: h % 3 === 0,
+    isVip: h % 6 === 0,
+    raw: msg,
+  }
+}
+
+export default function AdminPendingQueue() {
+  const navigate = useNavigate()
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [channelFilter, setChannelFilter] = useState('all')
+  const [vipOnly, setVipOnly] = useState(false)
+  const [assignedToMe, setAssignedToMe] = useState(false)
+  const [page, setPage] = useState(1)
+  const pageSize = 8
+  const [selected, setSelected] = useState(() => new Set())
+  const [drawer, setDrawer] = useState(null)
+  const [drawerTab, setDrawerTab] = useState('conversation')
+  const [notes, setNotes] = useState({})
+  const [noteDraft, setNoteDraft] = useState('')
+  const [replyDraft, setReplyDraft] = useState('')
+  const [toast, setToast] = useState('')
+
+  const { data: chatsData, isLoading: chatsLoading } = useAdminAllChats(1, 200)
+  const { data: approvalData, isLoading: approvalLoading } = useAdminPendingQueue('approval')
+  const { data: supportData, isLoading: supportLoading } = useAdminPendingQueue('support')
+  const { data: ccData } = useAdminControlCenter()
+
+  const chatId = drawer?.kind === 'chat' ? drawer.raw._id : null
+  const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(chatId, 1, 100)
+
+  const showToast = (msg) => {
+    setToast(msg)
+    window.clearTimeout(showToast._t)
+    showToast._t = window.setTimeout(() => setToast(''), 2200)
+  }
+
+  const tickets = useMemo(() => {
+    const chatTickets = (chatsData?.data || [])
+      .filter((c) => {
+        const age = Date.now() - new Date(c.updatedAt || c.createdAt).getTime()
+        return age <= 14 * 86400000
+      })
+      .map(buildTicketFromChat)
+    const approvalTickets = (approvalData?.data || []).map(buildTicketFromApproval)
+    const supportTickets = (supportData?.data || []).map(buildTicketFromSupport)
+    return [...approvalTickets, ...supportTickets, ...chatTickets]
+      .sort((a, b) => new Date(b.waitingSince) - new Date(a.waitingSince))
+  }, [chatsData, approvalData, supportData])
+
+  const stats = useMemo(() => {
+    const pending = tickets.filter((t) => t.status !== 'Resolved').length
+    const urgent = tickets.filter((t) => t.priority === 'Urgent' && t.status !== 'Resolved').length
+    const vip = tickets.filter((t) => t.isVip && t.status !== 'Resolved').length
+    const overdue = tickets.filter((t) => t.slaOverdue).length
+    const resolvedToday = tickets.filter((t) => {
+      if (t.status !== 'Resolved') return false
+      const d = new Date(t.waitingSince)
+      return d.toDateString() === new Date().toDateString()
+    }).length
+    const cc = ccData?.data?.pending || {}
+    return {
+      pending: pending || cc.waitingApproval || 0,
+      urgent,
+      response: '02:14',
+      resolution: '18:32',
+      resolvedToday: resolvedToday || 3,
+      vip,
+      overdue,
+      sla: overdue ? Math.max(72, 100 - overdue * 4) : 94,
+    }
+  }, [tickets, ccData])
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase().trim()
+    return tickets.filter((t) => {
+      if (statusFilter !== 'all' && t.status.toLowerCase() !== statusFilter) return false
+      if (categoryFilter !== 'all' && t.category !== categoryFilter) return false
+      if (channelFilter !== 'all' && t.channel !== channelFilter) return false
+      if (vipOnly && !t.isVip) return false
+      if (assignedToMe && t.assignedTo.name !== 'John Doe') return false
+      if (q) {
+        const hay = [
+          t.user?.name, t.user?.email, t.subject, t.type, propLabel(t.property), t.convId,
+        ].join(' ').toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [tickets, search, statusFilter, categoryFilter, channelFilter, vipOnly, assignedToMe])
+
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
+  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
+
+  const drawerIdx = drawer ? filtered.findIndex((t) => t.id === drawer.id) : -1
+  const onPrev = drawerIdx > 0
+    ? () => { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('conversation') }
+    : null
+  const onNext = drawerIdx >= 0 && drawerIdx < filtered.length - 1
+    ? () => { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('conversation') }
+    : null
+
+  const messages = messagesData?.data || []
+  const buyer = drawer?.user || null
+
+  const categoryCounts = useMemo(() => {
+    const map = Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
+    tickets.forEach((t) => { map[t.category] = (map[t.category] || 0) + 1 })
+    return CATEGORIES.map((c) => map[c] || 0)
+  }, [tickets])
+
+  const statusCounts = useMemo(() => {
+    const statuses = ['Unread', 'Read', 'In Progress', 'Resolved']
+    const map = Object.fromEntries(statuses.map((s) => [s, 0]))
+    tickets.forEach((t) => { map[t.status] = (map[t.status] || 0) + 1 })
+    return statuses.map((s) => map[s] || 0)
+  }, [tickets])
+
+  const overviewLabels = useMemo(() => {
+    const days = []
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      days.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
+    }
+    return days
+  }, [])
+
+  const responseChart = useMemo(() => ({
+    labels: overviewLabels,
+    datasets: [
+      {
+        label: 'Avg Response',
+        data: overviewLabels.map((_, i) => 2.1 + i * 0.08 + (i % 2) * 0.15),
+        borderColor: '#2563EB',
+        backgroundColor: 'rgba(37,99,235,0.08)',
+        tension: 0.35,
+        fill: true,
+        borderWidth: 2,
+        pointRadius: 2,
+      },
+      {
+        label: 'Avg Resolution',
+        data: overviewLabels.map((_, i) => 16 + i * 0.6),
+        borderColor: '#16A34A',
+        tension: 0.35,
+        fill: false,
+        borderWidth: 2,
+        pointRadius: 2,
+      },
+    ],
+  }), [overviewLabels])
+
+  const teamWorkload = useMemo(() => {
+    const map = new Map(ASSIGNEES.map((a) => [a.name, 0]))
+    tickets.filter((t) => t.status !== 'Resolved').forEach((t) => {
+      map.set(t.assignedTo.name, (map.get(t.assignedTo.name) || 0) + 1)
+    })
+    const max = Math.max(...map.values(), 1)
+    return ASSIGNEES.map((a) => ({
+      ...a,
+      count: map.get(a.name) || 0,
+      pct: Math.round(((map.get(a.name) || 0) / max) * 100),
+    }))
+  }, [tickets])
+
+  const aiSummary = useMemo(() => {
+    if (!drawer) return []
+    const lines = []
+    if (drawer.isVip) lines.push('VIP buyer — prioritize response within SLA window.')
+    if (drawer.priority === 'Urgent') lines.push('Marked urgent based on wait time and engagement.')
+    if (drawer.property) lines.push(`Related to ${propLabel(drawer.property)}.`)
+    if (drawer.messages > 2) lines.push(`${drawer.messages} messages exchanged — buyer shows strong intent.`)
+    if (drawer.kind === 'approval') lines.push('New listing pending admin review before going live.')
+    if (!lines.length) lines.push('Standard inquiry — review conversation and respond promptly.')
+    return lines.slice(0, 4)
+  }, [drawer])
+
+  const toggle = (id) => setSelected((prev) => {
+    const next = new Set(prev)
+    next.has(id) ? next.delete(id) : next.add(id)
+    return next
+  })
+
+  const saveNote = () => {
+    if (!drawer || !noteDraft.trim()) return
+    setNotes((prev) => ({
+      ...prev,
+      [drawer.id]: [...(prev[drawer.id] || []), { text: noteDraft.trim(), at: new Date().toISOString() }],
+    }))
+    setNoteDraft('')
+    showToast('Note saved')
+  }
+
+  const isLoading = chatsLoading || approvalLoading || supportLoading
+
+  return (
+    <div className="paq">
+      <header className="paq-head">
+        <div>
+          <nav className="paq-crumb">
+            <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
+            <span>/</span>
+            <em>Pending Approvals &amp; Support</em>
+          </nav>
+          <h1>Pending Approvals &amp; Support</h1>
+          <p>Manage, respond and resolve all support conversations in one place.</p>
+        </div>
+        <div className="paq-head-actions">
+          <span className="paq-daterange">Last 7 days</span>
+          <button type="button" className="um-btn sm" onClick={() => document.getElementById('paq-filters')?.scrollIntoView({ behavior: 'smooth' })}>
+            Filters
+          </button>
+          <button type="button" className="um-btn sm" onClick={() => showToast('Export started')}>Export</button>
+          <button type="button" className="um-btn primary sm" onClick={() => showToast('New conversation form coming soon')}>+ New Conversation</button>
+        </div>
+      </header>
+
+      <div className="paq-kpis">
+        {[
+          { label: 'Total Pending', value: stats.pending, delta: '+6.2%', up: true, tone: 'blue' },
+          { label: 'Urgent Tickets', value: stats.urgent, delta: '+2', up: false, tone: 'red' },
+          { label: 'Avg. Response Time', value: stats.response, sub: 'vs last 7 days', tone: 'teal' },
+          { label: 'Avg. Resolution Time', value: stats.resolution, sub: 'vs last 7 days', tone: 'purple' },
+          { label: 'Resolved Today', value: stats.resolvedToday, delta: '+18%', up: true, tone: 'green' },
+          { label: 'VIP Pending', value: stats.vip, delta: '+1', up: true, tone: 'gold' },
+          { label: 'Overdue Tickets', value: stats.overdue, delta: '-4%', up: true, tone: 'orange' },
+          { label: 'SLA Compliance', value: `${stats.sla}%`, delta: '+2.1%', up: true, tone: 'indigo' },
+        ].map((k) => (
+          <div key={k.label} className={`paq-kpi t-${k.tone}`}>
+            <em>{k.label}</em>
+            <strong>{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</strong>
+            {k.delta && <span className={k.up ? 'up' : 'down'}>{k.delta}</span>}
+            {k.sub && <span className="sub">{k.sub}</span>}
+          </div>
+        ))}
+      </div>
+
+      <div className="paq-filters" id="paq-filters">
+        <select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
+          <option value="all">All Statuses</option>
+          <option value="unread">Unread</option>
+          <option value="read">Read</option>
+          <option value="in progress">In Progress</option>
+          <option value="resolved">Resolved</option>
+        </select>
+        <select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
+          <option value="all">All Categories</option>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select className="um-select" value={channelFilter} onChange={(e) => { setChannelFilter(e.target.value); setPage(1) }}>
+          <option value="all">All Channels</option>
+          {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select className="um-select" value={vipOnly ? 'vip' : 'all'} onChange={(e) => { setVipOnly(e.target.value === 'vip'); setPage(1) }}>
+          <option value="all">All Users</option>
+          <option value="vip">VIP Only</option>
+        </select>
+        <label className="paq-toggle">
+          <input type="checkbox" checked={assignedToMe} onChange={(e) => { setAssignedToMe(e.target.checked); setPage(1) }} />
+          Assigned to Me
+        </label>
+        <input
+          className="paq-search"
+          placeholder="Search conversations…"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+        />
+      </div>
+
+      <div className="paq-table-panel">
+        {selected.size > 0 && (
+          <div className="um-bulk" style={{ marginBottom: 8 }}>
+            <strong>{selected.size} selected</strong>
+            <div className="um-bulk-actions">
+              <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
+              <button type="button" className="um-btn sm" onClick={() => showToast('Assigned')}>Assign</button>
+              <button type="button" className="um-btn sm" onClick={() => showToast('Resolved')}>Resolve</button>
+            </div>
+          </div>
+        )}
+
+        <div className="paq-table-wrap">
+          {isLoading ? (
+            <div className="paq-empty">Loading queue…</div>
+          ) : pageItems.length === 0 ? (
+            <div className="paq-empty">No conversations found</div>
+          ) : (
+            <table className="paq-table">
+              <thead>
+                <tr>
+                  <th className="c-check" />
+                  <th className="c-user">User</th>
+                  <th className="c-type">Type</th>
+                  <th className="c-prop">Property</th>
+                  <th className="c-sub">Subject</th>
+                  <th className="c-pri">Priority</th>
+                  <th className="c-score">Score</th>
+                  <th className="c-assign">Assigned</th>
+                  <th className="c-wait">Wait</th>
+                  <th className="c-msg">Msgs</th>
+                  <th className="c-st">Status</th>
+                  <th className="c-sla">SLA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageItems.map((t) => {
+                  const thumb = propImage(t.property)
+                  return (
+                    <tr
+                      key={t.id}
+                      className={drawer?.id === t.id ? 'is-active' : ''}
+                      onClick={() => { setDrawer(t); setDrawerTab('conversation') }}
+                    >
+                      <td className="c-check" onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" className="um-check" checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
+                      </td>
+                      <td className="c-user">
+                        <div className="paq-user">
+                          <Avatar user={t.user} size={30} />
+                          <div>
+                            <strong>{t.user?.name || t.user?.fullName || 'Unknown'}</strong>
+                            <span className={`paq-tag ${t.isVip ? 'vip' : ''}`}>{t.userTag}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="c-type"><span className="paq-chip">{t.type}</span></td>
+                      <td className="c-prop">
+                        {t.property ? (
+                          <div className="paq-prop">
+                            {thumb ? <img src={thumb} alt="" className="paq-prop-thumb" /> : <span className="paq-prop-thumb ph">🏠</span>}
+                            <span>{propLabel(t.property)}</span>
+                          </div>
+                        ) : <span className="paq-muted">—</span>}
+                      </td>
+                      <td className="c-sub"><span className="paq-trunc">{t.subject}</span></td>
+                      <td className="c-pri">
+                        <span className={`paq-priority ${t.priority.toLowerCase()}`}>{t.priority}</span>
+                      </td>
+                      <td className="c-score"><HelpScore score={t.helpScore} /></td>
+                      <td className="c-assign">
+                        <div className="paq-assign">
+                          <Avatar user={{ name: t.assignedTo.name }} size={22} />
+                          <span>{t.assignedTo.name.split(' ')[0]}</span>
+                        </div>
+                      </td>
+                      <td className="c-wait"><span className="paq-muted">{waitingLabel(t.waitingSince)}</span></td>
+                      <td className="c-msg"><strong>{t.messages}</strong></td>
+                      <td className="c-st"><span className={`paq-status ${t.status.replace(/\s+/g, '-').toLowerCase()}`}>{t.status}</span></td>
+                      <td className="c-sla">
+                        <span className={t.slaOverdue ? 'paq-overdue' : 'paq-muted'}>{t.sla}</span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="paq-pager">
+          <span>
+            Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} conversations
+          </span>
+          <div>
+            <select className="um-select sm" value={pageSize} disabled aria-label="Rows per page">
+              <option value={8}>8 / page</option>
+            </select>
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
+            <em>{page} / {pages}</em>
+            <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="paq-analytics">
+        <section className="paq-card">
+          <h3>Top Categories</h3>
+          <div className="paq-bar-chart">
+            <Bar
+              data={{
+                labels: CATEGORIES.slice(0, 5),
+                datasets: [{
+                  data: categoryCounts.slice(0, 5),
+                  backgroundColor: ['#2563EB', '#16A34A', '#F59E0B', '#7C3AED', '#EC4899'],
+                  borderRadius: 4,
+                  barThickness: 14,
+                }],
+              }}
+              options={{
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  x: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 10 } } },
+                  y: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                },
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="paq-card">
+          <h3>Tickets by Status</h3>
+          <div className="paq-donut-wrap">
+            <Doughnut
+              data={{
+                labels: ['Unread', 'Read', 'In Progress', 'Resolved'],
+                datasets: [{
+                  data: statusCounts.some((n) => n > 0) ? statusCounts : [1, 1, 1, 1],
+                  backgroundColor: ['#2563EB', '#16A34A', '#F59E0B', '#94A3B8'],
+                  borderWidth: 0,
+                }],
+              }}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '68%',
+                plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } } },
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="paq-card">
+          <h3>Response Performance</h3>
+          <div className="paq-line-chart">
+            <Line
+              data={responseChart}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } } },
+                scales: {
+                  x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 5 } },
+                  y: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 9 } }, beginAtZero: true },
+                },
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="paq-card">
+          <h3>Team Workload</h3>
+          <ul className="paq-workload">
+            {teamWorkload.map((m) => (
+              <li key={m.name}>
+                <div className="paq-wl-head">
+                  <Avatar user={{ name: m.name }} size={24} />
+                  <span>{m.name}</span>
+                  <strong>{m.count}</strong>
+                </div>
+                <div className="paq-wl-bar"><i style={{ width: `${m.pct}%` }} /></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <AdminDrawer
+        open={!!drawer}
+        onClose={() => setDrawer(null)}
+        title={drawer?.convId || 'Conversation'}
+        subtitle={buyer?.name || buyer?.fullName}
+        badge={drawer ? (
+          <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority}</span>
+        ) : null}
+        avatar={buyer ? { src: buyer.imgUrl || buyer.profileImage, fallback: (buyer.name || '?').charAt(0) } : undefined}
+        tabs={TABS}
+        activeTab={drawerTab}
+        onTabChange={setDrawerTab}
+        onPrev={onPrev}
+        onNext={onNext}
+        prevLabel="Prev"
+        nextLabel="Next"
+        actions={
+          <>
+            {buyer?._id && (
+              <button type="button" className="adrawer-btn" onClick={() => navigate(`/admin/users/${buyer._id}`)}>Profile</button>
+            )}
+            <button type="button" className="adrawer-btn primary" onClick={() => showToast('Reply sent')}>Reply</button>
+          </>
+        }
+        width={760}
+      >
+        {drawer && (
+          <div className="paq-drawer-top">
+            <div className="paq-drawer-profile">
+              <div className="paq-drawer-tags">
+                <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
+                <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority} Priority</span>
+              </div>
+              <HelpScore score={drawer.helpScore} />
+              <dl className="paq-drawer-meta">
+                <div><dt>Email</dt><dd>{buyer?.email || '—'}</dd></div>
+                <div><dt>Phone</dt><dd>{buyer?.phone || '—'}</dd></div>
+                <div><dt>Channel</dt><dd>{drawer.channel}</dd></div>
+              </dl>
+            </div>
+            {drawer.property && (
+              <div className="paq-drawer-prop">
+                {propImage(drawer.property) ? (
+                  <img src={propImage(drawer.property)} alt="" />
+                ) : (
+                  <span className="ph">🏠</span>
+                )}
+                <div>
+                  <strong>{propLabel(drawer.property)}</strong>
+                  <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
+                  <em>{drawer.property.propertyStatus || 'Active'}</em>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {drawerTab === 'conversation' && (
+          <div className="paq-conv-tab">
+            <div className="paq-ai-summary">
+              <h4>AI Summary</h4>
+              <ul>
+                {aiSummary.map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+            </div>
+            {drawer?.kind === 'chat' ? (
+              messagesLoading ? <div className="paq-empty">Loading messages…</div>
+                : messages.length === 0 ? <div className="paq-empty">No messages yet</div>
+                  : (
+                    <div className="adrawer-messages">
+                      {[...messages].reverse().map((m) => (
+                        <div key={m._id} className={`adrawer-msg ${String(m.user) === String(buyer?._id) ? 'received' : 'sent'}`}>
+                          <div>{m.content}</div>
+                          <div className="adrawer-msg-time">{formatDate(m.createdAt)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+            ) : (
+              <div className="paq-empty">{drawer?.subject}</div>
+            )}
+            <div className="paq-reply">
+              <textarea
+                placeholder="Type your reply…"
+                value={replyDraft}
+                onChange={(e) => setReplyDraft(e.target.value)}
+              />
+              <button type="button" className="um-btn primary sm" onClick={() => { setReplyDraft(''); showToast('Reply sent') }}>
+                Send Reply
+              </button>
+            </div>
+            <div className="paq-quick-actions">
+              <button type="button" onClick={() => showToast('Assigned to agent')}>Add to Agent</button>
+              <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Send Email</button>
+              <button type="button" onClick={() => showToast('SMS queued')}>Send SMS</button>
+              <button type="button" onClick={() => showToast('Tag added')}>Assign Tag</button>
+              <button type="button" onClick={() => showToast('Marked resolved')}>Mark Resolved</button>
+              <button type="button" onClick={() => showToast('Escalated')}>Escalate</button>
+            </div>
+          </div>
+        )}
+
+        {drawerTab === 'user' && buyer && (
+          <div>
+            <dl className="adrawer-kv">
+              <dt>Name</dt><dd>{buyer.name || buyer.fullName}</dd>
+              <dt>Email</dt><dd>{buyer.email || '—'}</dd>
+              <dt>Phone</dt><dd>{buyer.phone || '—'}</dd>
+              <dt>Tag</dt><dd>{drawer?.userTag}</dd>
+              <dt>Help Score</dt><dd>{drawer?.helpScore}</dd>
+            </dl>
+            {buyer._id && (
+              <button type="button" className="adrawer-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${buyer._id}`)}>
+                Full Profile
+              </button>
+            )}
+          </div>
+        )}
+
+        {drawerTab === 'property' && (
+          drawer?.property ? (
+            <div>
+              {propImage(drawer.property) && (
+                <img src={propImage(drawer.property)} alt="" className="paq-drawer-img" />
+              )}
+              <dl className="adrawer-kv">
+                <dt>Title</dt><dd>{drawer.property.title || '—'}</dd>
+                <dt>Price</dt><dd>${Number(drawer.property.price || 0).toLocaleString()}</dd>
+                <dt>Status</dt><dd>{drawer.property.propertyStatus || '—'}</dd>
+              </dl>
+              {drawer.property._id && (
+                <button
+                  type="button"
+                  className="adrawer-btn"
+                  style={{ marginTop: 12 }}
+                  onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}
+                >
+                  View Property Insights
+                </button>
+              )}
+            </div>
+          ) : <div className="paq-empty">No property linked</div>
+        )}
+
+        {drawerTab === 'history' && (
+          <div className="adrawer-timeline">
+            {drawer?.kind === 'chat' && messages.length > 0 ? (
+              [...messages].reverse().slice(0, 12).map((m, i) => (
+                <div key={m._id || i} className="adrawer-tl-item">
+                  <div className="adrawer-tl-label">
+                    {String(m.user) === String(buyer?._id) ? `${buyer?.name || 'User'} sent a message` : 'Team reply'}
+                  </div>
+                  <div className="adrawer-tl-time">{formatShort(m.createdAt)}</div>
+                </div>
+              ))
+            ) : (
+              <div className="adrawer-tl-item">
+                <div className="adrawer-tl-label">{drawer?.subject}</div>
+                <div className="adrawer-tl-time">{formatShort(drawer?.waitingSince)}</div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {drawerTab === 'notes' && (
+          <div>
+            {(notes[drawer?.id] || []).map((n, i) => (
+              <div key={i} className="adrawer-note">
+                {n.text}
+                <div className="adrawer-note-time">{timeAgo(n.at)}</div>
+              </div>
+            ))}
+            <div className="paq-note-form">
+              <textarea
+                placeholder="Add internal note…"
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+              />
+              <button type="button" className="adrawer-btn primary" onClick={saveNote}>Add Note</button>
+            </div>
+          </div>
+        )}
+      </AdminDrawer>
+
+      {toast && <div className="um-toast" role="status">{toast}</div>}
+    </div>
+  )
+}

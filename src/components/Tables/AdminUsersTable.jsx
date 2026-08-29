@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatDate, timeAgo, money } from '../../utils/userAdmin'
+import { formatDate, timeAgo } from '../../utils/userAdmin'
 
 const MENU = [
   {
@@ -106,12 +106,12 @@ const AdminUsersTable = ({
   }
 
   return (
-    <div className="um-table-card">
-      <div className="um-table-scroll">
-        <table className="um-table">
+    <div className="um-table-card um-users-table-card">
+      <div className="um-users-table-wrap">
+        <table className="um-table um-users-table">
           <thead>
             <tr>
-              <th style={{ width: 40 }}>
+              <th className="uu-col-check">
                 <input
                   type="checkbox"
                   className="um-check"
@@ -120,31 +120,27 @@ const AdminUsersTable = ({
                   aria-label="Select all on page"
                 />
               </th>
-              <th>User</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Subscription</th>
-              <th>Status</th>
-              <th>Verified</th>
-              <th>Country</th>
-              <th>Last IP</th>
-              <th>Registered</th>
-              <th>Last Active</th>
-              <th>Revenue</th>
-              <th>Listings / BB</th>
-              <th style={{ width: 48 }} />
+              <th className="uu-col-user">User</th>
+              <th className="uu-col-role">Role</th>
+              <th className="uu-col-sub">Plan</th>
+              <th className="uu-col-status">Status</th>
+              <th className="uu-col-verify">Verified</th>
+              <th className="uu-col-date">Registered</th>
+              <th className="uu-col-active">Active</th>
+              <th className="uu-col-bb">Listings / BB</th>
+              <th className="uu-col-menu" />
             </tr>
           </thead>
           <tbody>
             {loading && users.length === 0 ? (
-              [...Array(6)].map((_, i) => (
+              [...Array(5)].map((_, i) => (
                 <tr key={i}>
-                  <td colSpan={14}><div className="um-skel" style={{ height: 36, margin: '6px 0' }} /></td>
+                  <td colSpan={10}><div className="um-skel" style={{ height: 36, margin: '6px 0' }} /></td>
                 </tr>
               ))
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan={14}>
+                <td colSpan={10}>
                   <div className="um-empty">
                     <strong>No users match your filters</strong>
                     Try adjusting search or filter criteria
@@ -161,7 +157,7 @@ const AdminUsersTable = ({
                     className={`${selected.has(u._id) ? 'is-selected' : ''} ${openUserId === u._id ? 'is-open' : ''}`}
                     onClick={() => onRowClick(u)}
                   >
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="uu-col-check" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         className="um-check"
@@ -170,49 +166,41 @@ const AdminUsersTable = ({
                         aria-label={`Select ${u.name || u.email}`}
                       />
                     </td>
-                    <td>
+                    <td className="uu-col-user">
                       <div className="um-user-cell">
                         {u.imgUrl ? (
-                          <img className="um-avatar" src={u.imgUrl} alt="" />
+                          <img className="um-avatar" src={u.imgUrl} alt="" width={36} height={36} />
                         ) : (
                           <span className="um-avatar">{(u.name || u.email || '?').charAt(0).toUpperCase()}</span>
                         )}
                         <div className="um-user-copy">
                           <strong>{u.name || 'Unnamed user'}</strong>
-                          {u.phone && <span>{u.phone}</span>}
+                          <span>{u.email || '—'}</span>
                         </div>
                       </div>
                     </td>
-                    <td><span className="um-email">{u.email || '—'}</span></td>
-                    <td><span className={`um-badge ${roleKey}`}>{u.role}</span></td>
-                    <td><span className={`um-sub ${subKey}`}>{u.subscription}</span></td>
-                    <td>
+                    <td className="uu-col-role"><span className={`um-badge ${roleKey}`}>{u.role}</span></td>
+                    <td className="uu-col-sub"><span className={`um-sub ${subKey}`}>{u.subscription}</span></td>
+                    <td className="uu-col-status">
                       <span className="um-status">
                         <i className={`um-dot ${u.status}`} />
                         {u.status.charAt(0).toUpperCase() + u.status.slice(1)}
                       </span>
                     </td>
-                    <td>
+                    <td className="uu-col-verify">
                       <span className={`um-verify ${u.verified ? 'yes' : 'no'}`}>
-                        {u.verified ? '✓ Verified' : 'Unverified'}
+                        {u.verified ? '✓ Yes' : 'No'}
                       </span>
                     </td>
-                    <td>
-                      <span className="um-country">{u.country}</span>
-                    </td>
-                    <td>
-                      <span className="um-muted">{u.lastIp}</span>
-                    </td>
-                    <td><span className="um-muted">{formatDate(u.registeredAt)}</span></td>
-                    <td><span className="um-muted">{timeAgo(u.lastActive)}</span></td>
-                    <td><span className="um-num money">{money(u.revenue)}</span></td>
-                    <td>
+                    <td className="uu-col-date"><span className="um-muted">{formatDate(u.registeredAt)}</span></td>
+                    <td className="uu-col-active"><span className="um-muted">{timeAgo(u.lastActive)}</span></td>
+                    <td className="uu-col-bb">
                       <div className="um-counts">
                         <span>{u.listingsCount} listings</span>
-                        <em>{u.buyBoxCount ? 'Buy Box done' : 'No Buy Box'}</em>
+                        <em>{u.buyBoxCount ? 'Buy Box' : 'No BB'}</em>
                       </div>
                     </td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td className="uu-col-menu" onClick={(e) => e.stopPropagation()}>
                       <div className="um-actions-wrap" ref={menuId === u._id ? menuRef : null}>
                         <button
                           type="button"
@@ -283,7 +271,7 @@ const AdminUsersTable = ({
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
           aria-label="Items per page"
         >
-          {[10, 25, 50, 100].map((n) => (
+          {[5, 8, 10, 25].map((n) => (
             <option key={n} value={n}>{n} per page</option>
           ))}
         </select>

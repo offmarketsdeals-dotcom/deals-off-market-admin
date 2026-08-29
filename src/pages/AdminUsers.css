@@ -284,14 +284,72 @@
   overflow: hidden;
 }
 
-.um-table-scroll {
-  overflow-x: auto;
-}
-
 .um-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1180px;
+  min-width: 0;
+}
+
+.um-table-scroll {
+  overflow-x: hidden;
+}
+
+/* Users table — no horizontal scroll */
+.um-users-table-card .um-users-table-wrap {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+.um-table.um-users-table {
+  min-width: 0 !important;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.um-table.um-users-table th,
+.um-table.um-users-table td {
+  padding: 10px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-table.um-users-table .uu-col-check { width: 36px; }
+.um-table.um-users-table .uu-col-user { width: 26%; }
+.um-table.um-users-table .uu-col-role { width: 90px; }
+.um-table.um-users-table .uu-col-sub { width: 88px; }
+.um-table.um-users-table .uu-col-status { width: 96px; }
+.um-table.um-users-table .uu-col-verify { width: 72px; }
+.um-table.um-users-table .uu-col-date { width: 92px; }
+.um-table.um-users-table .uu-col-active { width: 84px; }
+.um-table.um-users-table .uu-col-bb { width: 100px; }
+.um-table.um-users-table .uu-col-menu { width: 40px; }
+
+.um-table.um-users-table .um-user-cell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.um-table.um-users-table .um-user-copy {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.um-table.um-users-table .um-user-copy strong,
+.um-table.um-users-table .um-user-copy span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-table.um-users-table .um-avatar {
+  width: 36px !important;
+  height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .um-table th {

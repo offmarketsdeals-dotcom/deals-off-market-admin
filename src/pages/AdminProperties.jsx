@@ -62,7 +62,7 @@ const AdminProperties = () => {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
+  const [pageSize, setPageSize] = useState(8)
   const [search, setSearch] = useState('')
   const [statusPill, setStatusPill] = useState(() => statusFromSearch(searchParams))
   const [filters, setFilters] = useState({

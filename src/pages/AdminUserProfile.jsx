@@ -11,6 +11,7 @@ import {
   money,
   tierLabel,
 } from '../utils/userAdmin'
+import config from '../api/config'
 import './AdminUsers.css'
 import './AdminUserProfile.css'
 
@@ -237,18 +238,30 @@ const AdminUserProfile = () => {
     const imgs = p.images || []
     if (!imgs.length) return null
     const img = imgs[p.mainPhotoIndex || 0] || imgs[0]
-    return typeof img === 'string' ? img : img?.url || null
+    const url = typeof img === 'string' ? img : img?.url
+    if (!url) return null
+    return url.startsWith('http') ? url : `${config.baseurl}/${url}`
   }
 
   return (
     <div className="udp">
-      <nav className="udp-breadcrumb">
-        <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
-        <span>/</span>
-        <button type="button" onClick={() => navigate('/admin/users')}>Users</button>
-        <span>/</span>
-        <em>{user.name || 'User'}</em>
-      </nav>
+      <header className="udp-top">
+        <div>
+          <nav className="udp-breadcrumb">
+            <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
+            <span>/</span>
+            <button type="button" onClick={() => navigate('/admin/users')}>Users</button>
+            <span>/</span>
+            <em>{user.name || 'User Details'}</em>
+          </nav>
+          <h1 className="udp-page-title">
+            User Details
+            <span className={`udp-pill status-${user.status || 'active'}`}>
+              {user.status === 'suspended' ? 'Suspended' : 'Active'}
+            </span>
+          </h1>
+        </div>
+      </header>
 
       <div className="udp-layout">
         {/* ── LEFT: Profile card ── */}
@@ -256,14 +269,14 @@ const AdminUserProfile = () => {
           <div className="udp-profile-card">
             <div className="udp-avatar-wrap">
               {user.imgUrl ? (
-                <img className="udp-avatar" src={user.imgUrl} alt="" />
+                <img className="udp-avatar" src={user.imgUrl} alt="" width={96} height={96} />
               ) : (
                 <span className="udp-avatar fallback">{(user.name || '?').charAt(0).toUpperCase()}</span>
               )}
               <i className={`udp-online ${isOnline ? 'on' : 'off'}`} title={isOnline ? 'Online' : 'Offline'} />
             </div>
 
-            <h1 className="udp-name">{user.name || 'Unnamed user'}</h1>
+            <h2 className="udp-name">{user.name || 'Unnamed user'}</h2>
             <div className="udp-badges">
               <span className={`udp-pill role-${String(user.role).toLowerCase()}`}>
                 {user.subscription !== 'Free' ? `${user.subscription} ${user.role}` : user.role}
@@ -277,7 +290,7 @@ const AdminUserProfile = () => {
               <li>
                 <span className="udp-meta-icon">{ICONS.email}</span>
                 <em>Email</em>
-                <b className="udp-truncate">{user.email || '—'}</b>
+                <b className="udp-truncate" title={user.email}>{user.email || '—'}</b>
                 {user.verified && <span className="udp-mini-ok">Verified</span>}
               </li>
               <li>
@@ -297,7 +310,7 @@ const AdminUserProfile = () => {
                 <span className="udp-meta-icon">{ICONS.card}</span>
                 <em>Subscription</em>
                 <b>{user.subscription}</b>
-                <span className={`udp-mini-ok ${user.status === 'active' || !user.status ? '' : 'warn'}`}>
+                <span className={`udp-mini-ok ${user.status === 'suspended' ? 'warn' : ''}`}>
                   {user.status === 'suspended' ? 'Suspended' : 'Active'}
                 </span>
               </li>
@@ -388,16 +401,16 @@ const AdminUserProfile = () => {
                 <h3>Social Links</h3>
                 <div className="udp-socials">
                   {user.facebook ? (
-                    <a href={user.facebook} target="_blank" rel="noreferrer" className="udp-social">Facebook</a>
+                    <a href={user.facebook} target="_blank" rel="noreferrer" className="udp-social fb">Facebook</a>
                   ) : <span className="udp-social muted">Facebook</span>}
                   {user.instagram ? (
-                    <a href={user.instagram} target="_blank" rel="noreferrer" className="udp-social">Instagram</a>
+                    <a href={user.instagram} target="_blank" rel="noreferrer" className="udp-social ig">Instagram</a>
                   ) : <span className="udp-social muted">Instagram</span>}
                   {user.linkedin ? (
-                    <a href={user.linkedin} target="_blank" rel="noreferrer" className="udp-social">LinkedIn</a>
+                    <a href={user.linkedin} target="_blank" rel="noreferrer" className="udp-social li">LinkedIn</a>
                   ) : <span className="udp-social muted">LinkedIn</span>}
                   {user.website ? (
-                    <a href={user.website} target="_blank" rel="noreferrer" className="udp-social">Website</a>
+                    <a href={user.website} target="_blank" rel="noreferrer" className="udp-social web">Website</a>
                   ) : <span className="udp-social muted">Website</span>}
                 </div>
               </section>
@@ -426,7 +439,7 @@ const AdminUserProfile = () => {
                   <div className="udp-empty">No properties associated yet</div>
                 ) : (
                   <div className="udp-prop-row">
-                    {properties.slice(0, 5).map((p) => (
+                    {properties.slice(0, 4).map((p) => (
                       <button
                         key={p._id}
                         type="button"
@@ -457,7 +470,7 @@ const AdminUserProfile = () => {
                   <div className="udp-empty">No listings yet</div>
                 ) : (
                   <div className="udp-rows">
-                    {properties.map((p) => (
+                    {properties.slice(0, 8).map((p) => (
                       <button
                         key={p._id}
                         type="button"
@@ -511,7 +524,7 @@ const AdminUserProfile = () => {
                   <div className="udp-empty">No conversations yet</div>
                 ) : (
                   <div className="udp-rows">
-                    {chats.map((c) => (
+                    {chats.slice(0, 8).map((c) => (
                       <button key={c._id || c.chatId} type="button" className="udp-row" onClick={() => navigate('/admin/chats')}>
                         <div className="udp-row-copy">
                           <strong>
@@ -547,7 +560,7 @@ const AdminUserProfile = () => {
                   <div className="udp-empty">No activity yet</div>
                 ) : (
                   <div className="udp-timeline">
-                    {activityItems.map((a, i) => (
+                    {activityItems.slice(0, 10).map((a, i) => (
                       <div key={`${a.label}-${i}`} className={`udp-tl-item t-${a.tone}`}>
                         <i />
                         <div>
@@ -564,7 +577,7 @@ const AdminUserProfile = () => {
           )}
         </main>
 
-        {/* ── RIGHT: Insights + actions ── */}
+        {/* ── RIGHT: Insights ── */}
         <aside className="udp-right">
           <div className="udp-kpi-grid">
             {kpiCards.map((k) => (
@@ -581,7 +594,7 @@ const AdminUserProfile = () => {
               <div className="udp-empty sm">No recent activity</div>
             ) : (
               <div className="udp-timeline dense">
-                {activityItems.slice(0, 6).map((a, i) => (
+                {activityItems.slice(0, 5).map((a, i) => (
                   <div key={`r-${i}`} className={`udp-tl-item t-${a.tone}`}>
                     <i />
                     <div>
@@ -604,7 +617,7 @@ const AdminUserProfile = () => {
               placeholder="VIP investor, prefers WhatsApp…"
             />
             <div className="udp-tags">
-              {TAG_OPTIONS.map((tag) => (
+              {TAG_OPTIONS.slice(0, 6).map((tag) => (
                 <button
                   key={tag}
                   type="button"
@@ -643,8 +656,11 @@ const AdminUserProfile = () => {
               <div className="udp-kv-row"><span>Plan Tier</span><b>{tierLabel(tier)}</b></div>
             </div>
           </section>
+        </aside>
 
-          <section className="udp-card compact">
+        {/* ── FAR RIGHT: Quick actions rail ── */}
+        <aside className="udp-rail">
+          <div className="udp-rail-card">
             <h3>Quick Actions</h3>
             <div className="udp-actions-list">
               {quickActions.map((a) => (
@@ -653,10 +669,10 @@ const AdminUserProfile = () => {
                 </button>
               ))}
             </div>
-          </section>
+          </div>
 
           {chats.length > 0 && (
-            <section className="udp-card compact">
+            <div className="udp-rail-card">
               <h3>Recent Conversations</h3>
               <div className="udp-recent-chats">
                 {chats.slice(0, 4).map((c) => {
@@ -674,7 +690,7 @@ const AdminUserProfile = () => {
                   )
                 })}
               </div>
-            </section>
+            </div>
           )}
         </aside>
       </div>

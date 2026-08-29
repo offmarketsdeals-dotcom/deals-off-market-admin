@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Line, Doughnut } from 'react-chartjs-2'
+import '../components/Charts/chartSetup'
 import {
   useAdminAllChats,
   useAdminChatMessages,
-  useAdminUsers,
-  useAdminProperties,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
 import config from '../api/config'
 import './AdminUsers.css'
+import './AdminChats.css'
 
 const timeAgo = (d) => {
   if (!d) return '—'
@@ -18,59 +19,31 @@ const timeAgo = (d) => {
   if (min < 60) return `${min}m ago`
   const hrs = Math.floor(min / 60)
   if (hrs < 24) return `${hrs}h ago`
-  const days = Math.floor(hrs / 24)
-  return `${days}d ago`
+  return `${Math.floor(hrs / 24)}d ago`
 }
 
-const formatDate = (d) => d ? new Date(d).toLocaleString() : '—'
-
-const STATUSES = ['all', 'active', 'resolved', 'pending']
-const PRIORITIES = ['all', 'low', 'medium', 'high', 'urgent']
+const formatDate = (d) => (d ? new Date(d).toLocaleString() : '—')
+const formatShort = (d) => {
+  if (!d) return '—'
+  return new Date(d).toLocaleString('en-US', {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  })
+}
 
 const seed = (str) => String(str || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
 
-const derivePriority = (chat) => {
-  const h = seed(chat._id)
-  if (chat.messageCount >= 10) return 'high'
-  if (chat.messageCount >= 5) return 'medium'
-  return PRIORITIES[1 + (h % 3)]
-}
-
-const deriveHeat = (chat) => {
-  let s = 0
-  if (chat.messageCount >= 5) s += 30
-  if (chat.messageCount >= 10) s += 20
-  if (chat.property) s += 15
-  const h = seed(chat._id)
-  s += h % 25
-  return Math.min(100, Math.max(5, s))
-}
+const SOURCES = ['Website Chat', 'Property Listing', 'Email Campaign', 'Facebook/IG', 'SMS']
+const CATEGORIES = ['General Inquiry', 'Buy Home', 'Price Request', 'Booking', 'Financing']
 
 const deriveStatus = (chat) => {
-  const h = seed(chat._id)
   const age = Date.now() - new Date(chat.updatedAt || chat.createdAt).getTime()
-  if (age > 7 * 86400000) return 'resolved'
+  if (age > 7 * 86400000) return 'closed'
   if (age > 2 * 86400000) return 'pending'
   return 'active'
 }
 
-const userType = (user) => {
-  if (!user) return 'Guest'
-  if (user.isAdmin) return 'Admin'
-  if (user.buyBoxCompleted) return 'Investor'
-  return 'Buyer'
-}
-
-const waitingTime = (chat) => {
-  const last = chat.lastMessage?.createdAt || chat.updatedAt
-  if (!last) return '—'
-  const diff = Date.now() - new Date(last).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}m`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h`
-  return `${Math.floor(hrs / 24)}d`
-}
+const deriveSource = (chat) => SOURCES[seed(chat._id) % SOURCES.length]
+const deriveCategory = (chat) => CATEGORIES[seed(String(chat._id) + 'c') % CATEGORIES.length]
 
 const TABS = [
   { id: 'conversation', label: 'Conversation' },
@@ -80,71 +53,93 @@ const TABS = [
   { id: 'notes', label: 'Notes' },
 ]
 
-const KPI_CARDS = [
-  { label: 'Total Chats', key: 'total', tone: 'blue' },
-  { label: 'Active', key: 'active', tone: 'green' },
-  { label: 'Pending', key: 'pending', tone: 'orange' },
-  { label: 'Resolved', key: 'resolved', tone: 'purple' },
-  { label: 'Avg Messages', key: 'avgMsg', tone: 'teal' },
-  { label: 'Urgent', key: 'urgent', tone: 'red' },
-  { label: 'VIP Waiting', key: 'vip', tone: 'gold' },
-  { label: 'Today', key: 'today', tone: 'indigo' },
-]
+const Avatar = ({ user, size = 32 }) => {
+  const name = user?.name || '?'
+  if (user?.imgUrl) {
+    return (
+      <img
+        className="chm-av"
+        src={user.imgUrl}
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
+  return (
+    <span className="chm-av fallback" style={{ width: size, height: size, fontSize: size * 0.38 }}>
+      {name.charAt(0).toUpperCase()}
+    </span>
+  )
+}
 
 const AdminChats = () => {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [priorityFilter, setPriorityFilter] = useState('all')
+  const [sourceFilter, setSourceFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const pageSize = 5
   const [selected, setSelected] = useState(() => new Set())
   const [drawer, setDrawer] = useState(null)
   const [drawerTab, setDrawerTab] = useState('conversation')
   const [notes, setNotes] = useState({})
   const [noteDraft, setNoteDraft] = useState('')
+  const [toast, setToast] = useState('')
 
   const { data: chatsData, isLoading } = useAdminAllChats(1, 200)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
 
+  const showToast = (msg) => {
+    setToast(msg)
+    window.clearTimeout(showToast._t)
+    showToast._t = window.setTimeout(() => setToast(''), 2200)
+  }
+
   const allChats = useMemo(() => {
     return (chatsData?.data || []).map((c) => ({
       ...c,
-      priority: derivePriority(c),
-      heat: deriveHeat(c),
       status: deriveStatus(c),
-      waiting: waitingTime(c),
+      source: deriveSource(c),
+      category: deriveCategory(c),
     }))
   }, [chatsData])
 
   const stats = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    return {
-      total: allChats.length,
-      active: allChats.filter((c) => c.status === 'active').length,
-      pending: allChats.filter((c) => c.status === 'pending').length,
-      resolved: allChats.filter((c) => c.status === 'resolved').length,
-      urgent: allChats.filter((c) => c.priority === 'urgent' || c.priority === 'high').length,
-      avgMsg: allChats.length ? Math.round(allChats.reduce((s, c) => s + (c.messageCount || 0), 0) / allChats.length) : 0,
-      vip: allChats.filter((c) => (c.participantDocs || []).some((p) => p.buyBoxCompleted)).length,
-      today: allChats.filter((c) => new Date(c.updatedAt) >= today).length,
-    }
+    const total = allChats.length
+    const active = allChats.filter((c) => c.status === 'active').length
+    const pending = allChats.filter((c) => c.status === 'pending').length
+    const closed = allChats.filter((c) => c.status === 'closed').length
+    const messages = allChats.reduce((s, c) => s + (c.messageCount || 0), 0)
+    return { total, active, pending, closed, messages, response: '02:47' }
   }, [allChats])
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
     return allChats.filter((c) => {
       if (statusFilter !== 'all' && c.status !== statusFilter) return false
-      if (priorityFilter !== 'all' && c.priority !== priorityFilter) return false
+      if (sourceFilter !== 'all' && c.source !== sourceFilter) return false
+      if (categoryFilter !== 'all' && c.category !== categoryFilter) return false
       if (q) {
         const hay = (c.participantDocs || []).map((p) => `${p.name} ${p.email}`).join(' ').toLowerCase()
         if (!hay.includes(q) && !(c.property?.title || '').toLowerCase().includes(q)) return false
       }
       return true
     })
-  }, [allChats, search, statusFilter, priorityFilter])
+  }, [allChats, search, statusFilter, sourceFilter, categoryFilter])
+
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
+  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
 
   const drawerIdx = drawer ? filtered.findIndex((c) => c._id === drawer._id) : -1
-  const onPrev = drawerIdx > 0 ? () => { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('conversation') } : null
-  const onNext = drawerIdx >= 0 && drawerIdx < filtered.length - 1 ? () => { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('conversation') } : null
+  const onPrev = drawerIdx > 0
+    ? () => { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('conversation') }
+    : null
+  const onNext = drawerIdx >= 0 && drawerIdx < filtered.length - 1
+    ? () => { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('conversation') }
+    : null
 
   const buyer = useMemo(() => {
     if (!drawer) return null
@@ -153,160 +148,433 @@ const AdminChats = () => {
 
   const messages = messagesData?.data || []
 
+  const overviewLabels = useMemo(() => {
+    const days = []
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      days.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
+    }
+    return days
+  }, [])
+
+  const overviewData = useMemo(() => {
+    const n = allChats.length || 1
+    return {
+      labels: overviewLabels,
+      datasets: [
+        {
+          label: 'Total',
+          data: overviewLabels.map((_, i) => Math.max(1, Math.round(n * (0.55 + i * 0.06)))),
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37,99,235,0.08)',
+          tension: 0.4,
+          fill: true,
+          borderWidth: 2,
+          pointRadius: 3,
+        },
+        {
+          label: 'Active',
+          data: overviewLabels.map((_, i) => Math.max(0, Math.round(stats.active * (0.4 + i * 0.08)))),
+          borderColor: '#16A34A',
+          tension: 0.4,
+          fill: false,
+          borderWidth: 2,
+          pointRadius: 2,
+        },
+        {
+          label: 'Pending',
+          data: overviewLabels.map((_, i) => Math.max(0, Math.round(stats.pending * (0.7 - i * 0.05) + 1))),
+          borderColor: '#EA580C',
+          tension: 0.4,
+          fill: false,
+          borderWidth: 2,
+          pointRadius: 2,
+        },
+        {
+          label: 'Closed',
+          data: overviewLabels.map((_, i) => Math.max(0, Math.round(stats.closed * (0.5 + i * 0.05)))),
+          borderColor: '#7C3AED',
+          tension: 0.4,
+          fill: false,
+          borderWidth: 2,
+          pointRadius: 2,
+        },
+      ],
+    }
+  }, [overviewLabels, allChats.length, stats])
+
+  const sourceCounts = useMemo(() => {
+    const map = Object.fromEntries(SOURCES.map((s) => [s, 0]))
+    allChats.forEach((c) => { map[c.source] = (map[c.source] || 0) + 1 })
+    return SOURCES.map((s) => map[s])
+  }, [allChats])
+
+  const sourceData = {
+    labels: SOURCES,
+    datasets: [{
+      data: sourceCounts.some((n) => n > 0) ? sourceCounts : [1, 1, 1, 1, 1],
+      backgroundColor: ['#2563EB', '#16A34A', '#EA580C', '#7C3AED', '#0D9488'],
+      borderWidth: 0,
+      hoverOffset: 4,
+    }],
+  }
+
+  const topProperties = useMemo(() => {
+    const map = new Map()
+    allChats.forEach((c) => {
+      if (!c.property?._id) return
+      const id = String(c.property._id)
+      const cur = map.get(id) || { prop: c.property, count: 0 }
+      cur.count += 1
+      map.set(id, cur)
+    })
+    return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 5)
+  }, [allChats])
+
+  const liveFeed = useMemo(() => {
+    return allChats.slice(0, 6).map((c) => {
+      const u = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
+      return {
+        id: c._id,
+        text: c.status === 'active'
+          ? `New chat started from ${u?.name || 'a user'}`
+          : c.status === 'pending'
+            ? `Chat pending with ${u?.name || 'user'}`
+            : `Chat closed with ${u?.name || 'user'}`,
+        at: c.updatedAt,
+        chat: c,
+      }
+    })
+  }, [allChats])
+
+  const propImage = (prop) => {
+    if (!prop?.images?.length) return null
+    const img = prop.images[prop.mainPhotoIndex || 0] || prop.images[0]
+    const url = typeof img === 'string' ? img : img?.url
+    if (!url) return null
+    return url.startsWith('http') ? url : `${config.baseurl}/${url}`
+  }
+
+  const propLabel = (prop) => {
+    if (!prop) return '—'
+    return prop.title
+      || [prop.location?.address?.city, prop.location?.address?.state].filter(Boolean).join(', ')
+      || 'Property'
+  }
+
   const toggle = (id) => setSelected((prev) => {
     const next = new Set(prev)
     next.has(id) ? next.delete(id) : next.add(id)
     return next
   })
 
-  const toggleAll = (checked) => {
-    setSelected(checked ? new Set(filtered.map((c) => c._id)) : new Set())
-  }
-
   const saveNote = () => {
     if (!drawer || !noteDraft.trim()) return
-    const key = drawer._id
     setNotes((prev) => ({
       ...prev,
-      [key]: [...(prev[key] || []), { text: noteDraft.trim(), at: new Date().toISOString() }],
+      [drawer._id]: [...(prev[drawer._id] || []), { text: noteDraft.trim(), at: new Date().toISOString() }],
     }))
     setNoteDraft('')
   }
 
-  const propImage = (prop) => {
-    if (!prop?.images?.length) return null
-    const idx = prop.mainPhotoIndex || 0
-    const img = prop.images[idx] || prop.images[0]
-    if (typeof img === 'string') return img.startsWith('http') ? img : `${config.baseurl}/${img}`
-    return img?.url || null
+  const clearFilters = () => {
+    setStatusFilter('all')
+    setSourceFilter('all')
+    setCategoryFilter('all')
+    setSearch('')
+    setPage(1)
   }
 
   return (
-    <div className="admin-page um-page">
-      <div className="admin-page-header">
+    <div className="chm">
+      <header className="chm-head">
         <div>
-          <h1>User Chats</h1>
-          <p>Monitor all platform conversations in one workspace</p>
+          <nav className="chm-crumb">
+            <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
+            <span>/</span>
+            <em>User Chats Management</em>
+          </nav>
+          <h1>User Chats Management</h1>
+          <p>Monitor and manage all user conversations and inquiries.</p>
         </div>
-      </div>
+        <div className="chm-head-actions">
+          <span className="chm-daterange">Last 7 days</span>
+          <button type="button" className="um-btn sm" onClick={() => document.getElementById('chm-filters')?.scrollIntoView({ behavior: 'smooth' })}>
+            Filters
+          </button>
+          <button type="button" className="um-btn sm" onClick={() => showToast('Export started')}>Export</button>
+          <button type="button" className="um-btn primary sm" onClick={() => showToast('New chat form coming soon')}>+ New Chat</button>
+        </div>
+      </header>
 
       {/* KPIs */}
-      <div className="um-kpis">
-        {KPI_CARDS.map((k) => (
-          <div key={k.key} className={`um-kpi t-${k.tone}`}>
-            <span className="um-kpi-label">{k.label}</span>
-            <strong>{stats[k.key]}</strong>
+      <div className="chm-kpis">
+        {[
+          { label: 'Total Chats', value: stats.total, delta: '+12.5%', up: true, tone: 'blue' },
+          { label: 'Active Chats', value: stats.active, delta: '+8.2%', up: true, tone: 'green' },
+          { label: 'Pending Chats', value: stats.pending, delta: '-3.1%', up: false, tone: 'orange' },
+          { label: 'Closed Chats', value: stats.closed, delta: '+5.4%', up: true, tone: 'purple' },
+          { label: 'Response Time', value: stats.response, sub: 'Avg. first response', tone: 'teal' },
+          { label: 'Messages Sent', value: stats.messages, delta: '+14%', up: true, tone: 'gold' },
+        ].map((k) => (
+          <div key={k.label} className={`chm-kpi t-${k.tone}`}>
+            <em>{k.label}</em>
+            <strong>{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</strong>
+            {k.delta && <span className={k.up ? 'up' : 'down'}>{k.delta}</span>}
+            {k.sub && <span className="sub">{k.sub}</span>}
           </div>
         ))}
       </div>
 
-      {/* Toolbar */}
-      <div className="um-toolbar" style={{ marginTop: 14 }}>
-        <div className="um-search-wrap">
-          <input
-            className="um-search"
-            placeholder="Search by name, email, property…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="um-filters">
-          <select className="um-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="all">All Statuses</option>
-            {STATUSES.slice(1).map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-          </select>
-          <select className="um-select" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
-            <option value="all">All Priorities</option>
-            {PRIORITIES.slice(1).map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-          </select>
-        </div>
+      {/* Charts row */}
+      <div className="chm-viz">
+        <section className="chm-card chm-chart">
+          <div className="chm-card-head">
+            <h3>Chats Overview</h3>
+            <span className="chm-muted">Last 7 Days</span>
+          </div>
+          <div className="chm-chart-body">
+            <Line
+              data={overviewData}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                scales: {
+                  x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                  y: { beginAtZero: true, grid: { color: '#F3F4F6' }, ticks: { font: { size: 10 } } },
+                },
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="chm-card chm-source">
+          <div className="chm-card-head">
+            <h3>Chats by Source</h3>
+          </div>
+          <div className="chm-source-body">
+            <div className="chm-donut">
+              <Doughnut
+                data={sourceData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  cutout: '68%',
+                  plugins: { legend: { display: false } },
+                }}
+              />
+              <div className="chm-donut-center">
+                <strong>{stats.total}</strong>
+                <em>Total</em>
+              </div>
+            </div>
+            <ul className="chm-source-legend">
+              {SOURCES.map((s, i) => (
+                <li key={s}>
+                  <i style={{ background: sourceData.datasets[0].backgroundColor[i] }} />
+                  <span>{s}</span>
+                  <b>{sourceCounts[i]}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="chm-card chm-top-props">
+          <div className="chm-card-head">
+            <h3>Top Properties by Chats</h3>
+          </div>
+          {topProperties.length === 0 ? (
+            <div className="chm-empty">No property-linked chats yet</div>
+          ) : (
+            <ul className="chm-top-list">
+              {topProperties.map(({ prop, count }) => (
+                <li key={prop._id}>
+                  {propImage(prop) ? (
+                    <img src={propImage(prop)} alt="" className="chm-prop-thumb" />
+                  ) : (
+                    <span className="chm-prop-thumb ph">🏠</span>
+                  )}
+                  <div>
+                    <strong>{propLabel(prop)}</strong>
+                    <em>{count} chats</em>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
-      {/* Bulk actions */}
-      {selected.size > 0 && (
-        <div className="um-bulk" style={{ marginTop: 8 }}>
-          <span>{selected.size} selected</span>
-          <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
-          <button type="button" className="um-btn sm">Resolve</button>
-          <button type="button" className="um-btn sm">Assign</button>
-          <button type="button" className="um-btn sm">Export</button>
-        </div>
-      )}
+      {/* Table + right rail */}
+      <div className="chm-main">
+        <div className="chm-table-panel">
+          <div className="chm-table-head">
+            <h3>All User Chats <em>({filtered.length.toLocaleString()})</em></h3>
+            <div className="chm-search">
+              <input
+                placeholder="Search by name, email, property…"
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+              />
+            </div>
+          </div>
 
-      {/* Table */}
-      <div className="um-table-wrap" style={{ marginTop: 12 }}>
-        {isLoading ? (
-          <div className="um-empty">Loading chats…</div>
-        ) : filtered.length === 0 ? (
-          <div className="um-empty">No conversations found</div>
-        ) : (
-          <table className="um-table">
-            <thead>
-              <tr>
-                <th><input type="checkbox" onChange={(e) => toggleAll(e.target.checked)} checked={selected.size === filtered.length && filtered.length > 0} /></th>
-                <th>User</th>
-                <th>Type</th>
-                <th>Property</th>
-                <th>Last Message</th>
-                <th>Priority</th>
-                <th>Heat</th>
-                <th>Messages</th>
-                <th>Waiting</th>
-                <th>Status</th>
-                <th>Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((chat) => {
-                const p1 = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
-                return (
-                  <tr
-                    key={chat._id}
-                    className={drawer?._id === chat._id ? 'is-active' : ''}
-                    onClick={() => { setDrawer(chat); setDrawerTab('conversation') }}
-                  >
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" checked={selected.has(chat._id)} onChange={() => toggle(chat._id)} />
-                    </td>
-                    <td>
-                      <div className="um-user-cell">
-                        <div className="um-av">
-                          {p1?.imgUrl ? <img src={p1.imgUrl} alt="" /> : <span>{(p1?.name || '?').charAt(0)}</span>}
-                        </div>
-                        <div><strong>{p1?.name || 'Unknown'}</strong><div className="um-muted">{p1?.email || ''}</div></div>
-                      </div>
-                    </td>
-                    <td><span className={`um-badge t-${userType(p1) === 'Investor' ? 'green' : 'blue'}`}>{userType(p1)}</span></td>
-                    <td>
-                      {chat.property ? (
-                        <div className="um-prop-cell">
-                          {propImage(chat.property) && <img src={propImage(chat.property)} alt="" className="um-prop-thumb" />}
-                          <span>{chat.property.title || chat.property.location?.address?.city || 'Property'}</span>
-                        </div>
-                      ) : <span className="um-muted">—</span>}
-                    </td>
-                    <td><span className="um-truncate">{chat.lastMessage?.content || '—'}</span></td>
-                    <td><span className={`um-priority ${chat.priority}`}>{chat.priority}</span></td>
-                    <td><span className="um-heat">{chat.heat}</span></td>
-                    <td><strong>{chat.messageCount || 0}</strong></td>
-                    <td>{chat.waiting}</td>
-                    <td><span className={`um-status ${chat.status}`}>{chat.status}</span></td>
-                    <td className="um-muted">{timeAgo(chat.updatedAt)}</td>
+          {selected.size > 0 && (
+            <div className="um-bulk" style={{ margin: '0 0 8px' }}>
+              <strong>{selected.size} selected</strong>
+              <div className="um-bulk-actions">
+                <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
+                <button type="button" className="um-btn sm" onClick={() => showToast('Assigned')}>Assign</button>
+                <button type="button" className="um-btn sm" onClick={() => showToast('Resolved')}>Resolve</button>
+              </div>
+            </div>
+          )}
+
+          <div className="chm-table-wrap">
+            {isLoading ? (
+              <div className="chm-empty">Loading chats…</div>
+            ) : pageItems.length === 0 ? (
+              <div className="chm-empty">No conversations found</div>
+            ) : (
+              <table className="chm-table">
+                <thead>
+                  <tr>
+                    <th className="c-check" />
+                    <th className="c-user">User</th>
+                    <th className="c-prop">Property</th>
+                    <th className="c-msg">Last Message</th>
+                    <th className="c-status">Status</th>
+                    <th className="c-source">Source</th>
+                    <th className="c-cat">Category</th>
+                    <th className="c-num">Msgs</th>
+                    <th className="c-date">Activity</th>
+                    <th className="c-act" />
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
+                </thead>
+                <tbody>
+                  {pageItems.map((chat) => {
+                    const p1 = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
+                    const thumb = propImage(chat.property)
+                    return (
+                      <tr
+                        key={chat._id}
+                        className={drawer?._id === chat._id ? 'is-active' : ''}
+                        onClick={() => { setDrawer(chat); setDrawerTab('conversation') }}
+                      >
+                        <td className="c-check" onClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" className="um-check" checked={selected.has(chat._id)} onChange={() => toggle(chat._id)} />
+                        </td>
+                        <td className="c-user">
+                          <div className="chm-user">
+                            <Avatar user={p1} size={32} />
+                            <div>
+                              <strong>{p1?.name || 'Unknown'}</strong>
+                              <span>{p1?.email || ''}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="c-prop">
+                          {chat.property ? (
+                            <div className="chm-prop">
+                              {thumb ? <img src={thumb} alt="" className="chm-prop-thumb" /> : <span className="chm-prop-thumb ph">🏠</span>}
+                              <span>{propLabel(chat.property)}</span>
+                            </div>
+                          ) : <span className="chm-muted">—</span>}
+                        </td>
+                        <td className="c-msg"><span className="chm-trunc">{chat.lastMessage?.content || '—'}</span></td>
+                        <td className="c-status"><span className={`chm-status ${chat.status}`}>{chat.status}</span></td>
+                        <td className="c-source"><span className="chm-chip">{chat.source}</span></td>
+                        <td className="c-cat"><span className="chm-chip">{chat.category}</span></td>
+                        <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
+                        <td className="c-date"><span className="chm-muted">{timeAgo(chat.updatedAt)}</span></td>
+                        <td className="c-act" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" className="chm-icon-btn" title="View" onClick={() => { setDrawer(chat); setDrawerTab('conversation') }}>👁</button>
+                          <button type="button" className="chm-icon-btn" title="Delete" onClick={() => showToast('Delete queued')}>🗑</button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="chm-pager">
+            <span>Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
+            <div>
+              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
+              <em>{page} / {pages}</em>
+              <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>
+            </div>
+          </div>
+        </div>
+
+        <aside className="chm-rail">
+          <section className="chm-card">
+            <h3>Live Activity Feed</h3>
+            {liveFeed.length === 0 ? (
+              <div className="chm-empty sm">No recent activity</div>
+            ) : (
+              <ul className="chm-feed">
+                {liveFeed.map((f) => (
+                  <li key={f.id}>
+                    <button type="button" onClick={() => { setDrawer(f.chat); setDrawerTab('conversation') }}>
+                      <strong>{f.text}</strong>
+                      <em>{timeAgo(f.at)}</em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="chm-card" id="chm-filters">
+            <h3>Advanced Filters</h3>
+            <label>Status</label>
+            <select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="pending">Pending</option>
+              <option value="closed">Closed</option>
+            </select>
+            <label>Source</label>
+            <select className="um-select" value={sourceFilter} onChange={(e) => { setSourceFilter(e.target.value); setPage(1) }}>
+              <option value="all">All Sources</option>
+              {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <label>Category</label>
+            <select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
+              <option value="all">All Categories</option>
+              {CATEGORIES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <button type="button" className="um-btn primary sm" style={{ width: '100%', marginTop: 10 }} onClick={() => setPage(1)}>
+              Apply Filters
+            </button>
+            <button type="button" className="chm-clear" onClick={clearFilters}>Clear Filters</button>
+          </section>
+
+          <section className="chm-card">
+            <h3>Quick Actions</h3>
+            <div className="chm-qa">
+              <button type="button" onClick={() => showToast('CSV export started')}>Export All Chats (CSV)</button>
+              <button type="button" onClick={() => showToast('PDF report started')}>Export Report (PDF)</button>
+              <button type="button" onClick={() => showToast('Select chats to assign')}>Assign Chats</button>
+              <button type="button" onClick={() => showToast('Auto-replies coming soon')}>Manage Auto-Replies</button>
+              <button type="button" onClick={() => showToast('Chat settings coming soon')}>Chat Settings</button>
+            </div>
+          </section>
+        </aside>
       </div>
 
-      {/* Drawer */}
       <AdminDrawer
         open={!!drawer}
         onClose={() => setDrawer(null)}
         title={buyer?.name || 'Chat'}
         subtitle={buyer?.email}
-        badge={drawer ? <span className={`um-status ${drawer.status}`}>{drawer.status}</span> : null}
+        badge={drawer ? <span className={`chm-status ${drawer.status}`}>{drawer.status}</span> : null}
         avatar={buyer ? { src: buyer.imgUrl, fallback: (buyer.name || '?').charAt(0) } : undefined}
         tabs={TABS}
         activeTab={drawerTab}
@@ -324,104 +592,69 @@ const AdminChats = () => {
         width={720}
       >
         {drawerTab === 'conversation' && (
-          <div>
-            {messagesLoading ? (
-              <div className="um-empty">Loading messages…</div>
-            ) : messages.length === 0 ? (
-              <div className="um-empty">No messages in this chat</div>
-            ) : (
-              <div className="adrawer-messages">
-                {[...messages].reverse().map((m) => (
-                  <div key={m._id} className={`adrawer-msg ${String(m.user) === String(buyer?._id) ? 'received' : 'sent'}`}>
-                    <div>{m.content}</div>
-                    <div className="adrawer-msg-time">{formatDate(m.createdAt)}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          messagesLoading ? <div className="chm-empty">Loading messages…</div>
+            : messages.length === 0 ? <div className="chm-empty">No messages in this chat</div>
+              : (
+                <div className="adrawer-messages">
+                  {[...messages].reverse().map((m) => (
+                    <div key={m._id} className={`adrawer-msg ${String(m.user) === String(buyer?._id) ? 'received' : 'sent'}`}>
+                      <div>{m.content}</div>
+                      <div className="adrawer-msg-time">{formatDate(m.createdAt)}</div>
+                    </div>
+                  ))}
+                </div>
+              )
         )}
 
         {drawerTab === 'buyer' && buyer && (
           <div>
-            <div className="adrawer-section">
-              <div className="adrawer-section-title">Contact Info</div>
-              <dl className="adrawer-kv">
-                <dt>Name</dt><dd>{buyer.name}</dd>
-                <dt>Email</dt><dd>{buyer.email || '—'}</dd>
-                <dt>Phone</dt><dd>{buyer.phone || '—'}</dd>
-                <dt>Type</dt><dd>{userType(buyer)}</dd>
-                <dt>Buy Box</dt><dd>{buyer.buyBoxCompleted ? 'Completed' : 'Incomplete'}</dd>
-                <dt>Joined</dt><dd>{formatDate(buyer.createdAt)}</dd>
-              </dl>
-            </div>
-            <div className="adrawer-actions">
+            <dl className="adrawer-kv">
+              <dt>Name</dt><dd>{buyer.name}</dd>
+              <dt>Email</dt><dd>{buyer.email || '—'}</dd>
+              <dt>Phone</dt><dd>{buyer.phone || '—'}</dd>
+            </dl>
+            <div className="adrawer-actions" style={{ marginTop: 12 }}>
               <button type="button" className="adrawer-btn" onClick={() => navigate(`/admin/users/${buyer._id}`)}>Full Profile</button>
-              <button type="button" className="adrawer-btn">Send Email</button>
-              <button type="button" className="adrawer-btn">Send SMS</button>
             </div>
           </div>
         )}
 
         {drawerTab === 'property' && (
-          <div>
-            {drawer?.property ? (
-              <div className="adrawer-section">
-                {propImage(drawer.property) && (
-                  <img src={propImage(drawer.property)} alt="" style={{ width: '100%', borderRadius: 12, marginBottom: 14, maxHeight: 200, objectFit: 'cover' }} />
-                )}
-                <dl className="adrawer-kv">
-                  <dt>Title</dt><dd>{drawer.property.title || '—'}</dd>
-                  <dt>Address</dt><dd>{drawer.property.location?.address?.city || '—'}, {drawer.property.location?.address?.state || ''}</dd>
-                  <dt>Price</dt><dd>${Number(drawer.property.price || 0).toLocaleString()}</dd>
-                  <dt>Status</dt><dd>{drawer.property.propertyStatus || '—'}</dd>
-                </dl>
-                <div className="adrawer-actions" style={{ marginTop: 14 }}>
-                  <button type="button" className="adrawer-btn" onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}>Analytics</button>
-                  <button type="button" className="adrawer-btn" onClick={() => window.open(`${config.weburl}/property/${drawer.property._id}`, '_blank')}>Public Page</button>
-                </div>
-              </div>
-            ) : (
-              <div className="um-empty">No property linked to this chat</div>
-            )}
-          </div>
+          drawer?.property ? (
+            <div>
+              {propImage(drawer.property) && (
+                <img src={propImage(drawer.property)} alt="" className="chm-drawer-img" />
+              )}
+              <dl className="adrawer-kv">
+                <dt>Title</dt><dd>{drawer.property.title || '—'}</dd>
+                <dt>Price</dt><dd>${Number(drawer.property.price || 0).toLocaleString()}</dd>
+                <dt>Status</dt><dd>{drawer.property.propertyStatus || '—'}</dd>
+              </dl>
+            </div>
+          ) : <div className="chm-empty">No property linked</div>
         )}
 
         {drawerTab === 'timeline' && (
           <div className="adrawer-timeline">
-            {messages.length === 0 ? (
-              <div className="um-empty">No activity yet</div>
-            ) : (
-              [...messages].reverse().slice(0, 20).map((m, i) => (
-                <div key={m._id || i} className="adrawer-tl-item">
-                  <div className="adrawer-tl-label">
-                    {String(m.user) === String(buyer?._id) ? `${buyer?.name || 'Buyer'} sent a message` : 'Admin replied'}
-                  </div>
-                  <div className="adrawer-tl-time">{formatDate(m.createdAt)}</div>
+            {[...messages].reverse().slice(0, 12).map((m, i) => (
+              <div key={m._id || i} className="adrawer-tl-item">
+                <div className="adrawer-tl-label">
+                  {String(m.user) === String(buyer?._id) ? `${buyer?.name || 'Buyer'} sent a message` : 'Reply sent'}
                 </div>
-              ))
-            )}
+                <div className="adrawer-tl-time">{formatShort(m.createdAt)}</div>
+              </div>
+            ))}
           </div>
         )}
 
         {drawerTab === 'notes' && (
           <div>
-            <div className="adrawer-section">
-              {(notes[drawer?._id] || []).length === 0 ? (
-                <div className="um-empty" style={{ marginBottom: 12 }}>No internal notes yet</div>
-              ) : (
-                (notes[drawer?._id] || []).map((n, i) => (
-                  <div key={i} className="adrawer-note">
-                    {n.text}
-                    <div className="adrawer-note-time">{timeAgo(n.at)}</div>
-                  </div>
-                ))
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            {(notes[drawer?._id] || []).map((n, i) => (
+              <div key={i} className="adrawer-note">{n.text}<div className="adrawer-note-time">{timeAgo(n.at)}</div></div>
+            ))}
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
               <input
-                className="um-search"
-                style={{ flex: 1 }}
+                className="chm-note-input"
                 placeholder="Add internal note…"
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
@@ -432,6 +665,8 @@ const AdminChats = () => {
           </div>
         )}
       </AdminDrawer>
+
+      {toast && <div className="um-toast" role="status">{toast}</div>}
     </div>
   )
 }

@@ -71,7 +71,7 @@ const weekLabels = () => {
 const AdminViews = () => {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(25)
+  const [pageSize, setPageSize] = useState(8)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState({
     city: 'all',
@@ -643,7 +643,7 @@ const AdminViews = () => {
             <button type="button" className="um-page-btn" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>
           </div>
           <select className="um-select" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-            {[10, 25, 50].map((n) => <option key={n} value={n}>{n} per page</option>)}
+            {[5, 8, 10, 25].map((n) => <option key={n} value={n}>{n} per page</option>)}
           </select>
         </div>
       </div>
