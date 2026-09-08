@@ -140,10 +140,10 @@ const StatCard = ({ tone, icon, label, value, delta, sub, href, onClick }) => {
   )
 }
 
-const Card = ({ title, note, action, children, className = '', id }) => (
-  <section className={`ds-card ${className}`} id={id}>
+const Card = ({ title, note, action, children, className = '', id, flat = false }) => (
+  <section className={`${flat ? 'ds-section' : 'ds-card'} ${className}`} id={id}>
     {(title || action) && (
-      <div className="ds-card-head">
+      <div className={flat ? 'ds-section-head' : 'ds-card-head'}>
         <div>
           <h3>{title}</h3>
           {note && <p>{note}</p>}
@@ -151,7 +151,7 @@ const Card = ({ title, note, action, children, className = '', id }) => (
         {action}
       </div>
     )}
-    <div className="ds-card-body">{children}</div>
+    <div className={flat ? 'ds-section-body' : 'ds-card-body'}>{children}</div>
   </section>
 )
 
@@ -184,19 +184,91 @@ const MiniList = ({ items, onNavigate }) => (
   </div>
 )
 
-const StatTiles = ({ items, onNavigate, tones }) => (
-  <div className="ds-tiles">
-    {items.map((m, i) => (
+/** Flat metric grid — used by User Health / Buy Box */
+const MetricGrid = ({ items, onNavigate, cols = 5 }) => (
+  <div className={`ds-metrics cols-${cols}`}>
+    {items.map((m) => (
       <button
         key={m.label}
         type="button"
-        className={`ds-tile t-${tones[i % tones.length]}${m.href ? ' is-link' : ''}`}
+        className={`ds-metric${m.href ? ' is-link' : ''}${m.tone ? ` t-${m.tone}` : ''}`}
         onClick={() => m.href && onNavigate(m.href)}
         disabled={!m.href}
       >
-        <span className="ds-tile-label">{m.label}</span>
-        <span className="ds-tile-value">{typeof m.value === 'number' ? m.value.toLocaleString() : m.value}</span>
-        {m.note && <span className="ds-tile-note">{m.note}</span>}
+        <span className="ds-metric-label">
+          {m.icon ? <Icon name={m.icon} size={13} /> : null}
+          {m.label}
+          {m.note ? <em>{m.note}</em> : null}
+        </span>
+        <strong className="ds-metric-value">
+          {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+        </strong>
+      </button>
+    ))}
+  </div>
+)
+
+/** Pending Queue — soft tinted action cards with icons */
+const QueueCards = ({ items, onNavigate }) => (
+  <div className="ds-queue">
+    {items.map((p) => (
+      <button
+        key={p.label}
+        type="button"
+        className={`ds-queue-card t-${p.tone}`}
+        onClick={() => p.href && onNavigate(p.href)}
+      >
+        <span className="ds-queue-icon"><Icon name={p.icon} size={16} /></span>
+        <strong className="ds-queue-count">
+          {typeof p.value === 'number' ? p.value.toLocaleString() : p.value}
+        </strong>
+        <span className="ds-queue-label">{p.label}</span>
+      </button>
+    ))}
+  </div>
+)
+
+/** Marketplace Health — pastel KPI tiles */
+const HealthTiles = ({ items, onNavigate }) => (
+  <div className="ds-health-tiles">
+    {items.map((m) => (
+      <button
+        key={m.label}
+        type="button"
+        className={`ds-health-tile t-${m.tone || 'blue'}${m.href ? ' is-link' : ''}`}
+        onClick={() => m.href && onNavigate(m.href)}
+        disabled={!m.href}
+      >
+        <span className="ds-health-tile-label">
+          {m.label}
+          {m.note ? <em>{m.note}</em> : null}
+        </span>
+        <strong className="ds-health-tile-value">
+          {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+        </strong>
+      </button>
+    ))}
+  </div>
+)
+
+/** Business Metrics — financial ledger rows */
+const BusinessLedger = ({ items, onNavigate }) => (
+  <div className="ds-ledger">
+    {items.map((m) => (
+      <button
+        key={m.label}
+        type="button"
+        className={`ds-ledger-row${m.href ? ' is-link' : ''}${String(m.value).startsWith('$') ? ' money' : ''}`}
+        onClick={() => m.href && onNavigate(m.href)}
+        disabled={!m.href}
+      >
+        <span className="ds-ledger-label">
+          {m.label}
+          {m.note ? <em>{m.note}</em> : null}
+        </span>
+        <strong className="ds-ledger-value">
+          {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
+        </strong>
       </button>
     ))}
   </div>
@@ -395,28 +467,28 @@ const Dashboard = () => {
   ]
 
   const listingStats = [
-    { label: 'New Users Today', value: health.newUsersToday ?? 0, href: '/admin/users' },
-    { label: 'New Sellers Today', value: health.newSellersToday ?? 0, href: '/admin/users' },
-    { label: 'New Buyers Today', value: health.newBuyersToday ?? 0, href: '/admin/users' },
-    { label: 'New Listings Today', value: health.newListingsToday ?? 0, href: '/admin/properties' },
-    { label: 'Active Listings', value: health.activeListings ?? metrics.active ?? 0, href: '/admin/properties' },
-    { label: 'Pending Approval', value: health.listingsPendingApproval ?? 0, href: '/admin/pending?type=approval' },
-    { label: 'Rejected Listings', value: health.rejectedListings ?? 0, href: '/admin/properties', note: 'soon' },
-    { label: 'Sold Listings', value: health.soldListings ?? metrics.sold ?? 0, href: '/admin/properties' },
-    { label: 'Expired Listings', value: health.expiredListings ?? 0, href: '/admin/properties', note: 'under contract' },
+    { label: 'New Users Today', value: health.newUsersToday ?? 0, href: '/admin/users', tone: 'blue' },
+    { label: 'New Sellers Today', value: health.newSellersToday ?? 0, href: '/admin/users', tone: 'purple' },
+    { label: 'New Buyers Today', value: health.newBuyersToday ?? 0, href: '/admin/users', tone: 'teal' },
+    { label: 'New Listings Today', value: health.newListingsToday ?? 0, href: '/admin/properties', tone: 'green' },
+    { label: 'Active Listings', value: health.activeListings ?? metrics.active ?? 0, href: '/admin/properties', tone: 'indigo' },
+    { label: 'Pending Approval', value: health.listingsPendingApproval ?? 0, href: '/admin/pending?type=approval', tone: 'orange' },
+    { label: 'Rejected Listings', value: health.rejectedListings ?? 0, href: '/admin/properties', note: 'soon', tone: 'red' },
+    { label: 'Sold Listings', value: health.soldListings ?? metrics.sold ?? 0, href: '/admin/properties', tone: 'green' },
+    { label: 'Expired Listings', value: health.expiredListings ?? 0, href: '/admin/properties', note: 'under contract', tone: 'gold' },
   ]
 
   const businessItems = [
-    { label: 'Monthly Recurring Revenue', value: money(business.mrr ?? 0), href: '/admin/users' },
-    { label: 'Revenue Today', value: money(business.revenueToday ?? SAMPLE.revenueToday), href: null, note: 'est.' },
-    { label: 'Revenue This Month', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), href: null, note: 'est.' },
-    { label: 'Active Subscriptions', value: business.activeSubscriptions ?? 0, href: '/admin/users' },
-    { label: 'Renewals This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users' },
-    { label: 'Failed Payments', value: business.failedPayments ?? 0, href: '/admin/users' },
-    { label: 'Trial Users', value: business.trialUsers ?? 0, href: '/admin/users' },
-    { label: 'Free Users', value: business.freeUsers ?? SAMPLE.subscribers.free, href: '/admin/users' },
-    { label: 'Premium Users', value: business.premiumUsers ?? SAMPLE.subscribers.premium, href: '/admin/users' },
-    { label: 'VIP Users', value: business.vipUsers ?? SAMPLE.subscribers.vip, href: '/admin/users' },
+    { label: 'Monthly Recurring Revenue', value: money(business.mrr ?? 0), href: '/admin/users', tone: 'gold' },
+    { label: 'Revenue Today', value: money(business.revenueToday ?? SAMPLE.revenueToday), href: null, note: 'est.', tone: 'green' },
+    { label: 'Revenue This Month', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), href: null, note: 'est.', tone: 'blue' },
+    { label: 'Active Subscriptions', value: business.activeSubscriptions ?? 0, href: '/admin/users', tone: 'purple' },
+    { label: 'Renewals This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users', tone: 'teal' },
+    { label: 'Failed Payments', value: business.failedPayments ?? 0, href: '/admin/users', tone: 'red' },
+    { label: 'Trial Users', value: business.trialUsers ?? 0, href: '/admin/users', tone: 'orange' },
+    { label: 'Free Users', value: business.freeUsers ?? SAMPLE.subscribers.free, href: '/admin/users', tone: 'indigo' },
+    { label: 'Premium Users', value: business.premiumUsers ?? SAMPLE.subscribers.premium, href: '/admin/users', tone: 'pink' },
+    { label: 'VIP Users', value: business.vipUsers ?? SAMPLE.subscribers.vip, href: '/admin/users', tone: 'gold' },
   ]
 
   const userHealthItems = [
@@ -782,42 +854,57 @@ const Dashboard = () => {
         </Card>
       </div>
 
-      {/* ---------- Pending queue ---------- */}
+      {/* ---------- Pending Queue — tinted action cards ---------- */}
       <Card
+        flat
         title="Pending Queue"
         note="Items that need admin action"
         action={<button type="button" className="ds-link" onClick={() => navigate('/admin/pending')}>Open queue <Icon name="arrow" size={13} /></button>}
       >
-        <div className="ds-queue">
-          {pendingQueue.map((p) => (
-            <button key={p.label} type="button" className={`ds-queue-card t-${p.tone}`} onClick={() => navigate(p.href)}>
-              <span className="ds-queue-top">
-                <span className="ds-mini-icon"><Icon name={p.icon} size={14} /></span>
-                <span className="ds-queue-count">{Number(p.value).toLocaleString()}</span>
-              </span>
-              <span className="ds-queue-label">{p.label}</span>
-            </button>
-          ))}
+        <QueueCards items={pendingQueue} onNavigate={navigate} />
+      </Card>
+
+      {/* ---------- Marketplace Health — pastel KPI tiles ---------- */}
+      <Card flat title="Marketplace Health Breakdown" note="Today">
+        <HealthTiles items={listingStats} onNavigate={navigate} />
+      </Card>
+
+      {/* ---------- Business Metrics — financial ledger ---------- */}
+      <Card flat title="Business Metrics" note="Platform owner view">
+        <BusinessLedger items={businessItems} onNavigate={navigate} />
+      </Card>
+
+      <Card flat title="User Health" note="Users that need attention">
+        <div className="ds-user-health">
+          {userHealthItems.map((u, i) => {
+            const tones = ['red', 'orange', 'purple', 'blue', 'teal']
+            const icons = ['clock', 'target', 'image', 'briefcase', 'alert']
+            return (
+              <button
+                key={u.label}
+                type="button"
+                className={`ds-user-health-row t-${tones[i % tones.length]}${u.href ? ' is-link' : ''}`}
+                onClick={() => u.href && navigate(u.href)}
+                disabled={!u.href}
+              >
+                <span className="ds-user-health-icon">
+                  <Icon name={icons[i % icons.length]} size={15} />
+                </span>
+                <span className="ds-user-health-copy">
+                  <strong>{u.label}</strong>
+                  <em>Needs follow-up</em>
+                </span>
+                <span className="ds-user-health-count">
+                  {typeof u.value === 'number' ? u.value.toLocaleString() : u.value}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </Card>
 
-      {/* ---------- Listing + user stats ---------- */}
-      <Card title="Marketplace Health Breakdown" note="Today">
-        <StatTiles items={listingStats} onNavigate={navigate} tones={['blue', 'purple', 'orange', 'green', 'teal', 'pink', 'red', 'gold', 'indigo']} />
-      </Card>
-
-      <div className="ds-grid cols-2-1">
-        <Card title="Business Metrics" note="Platform owner view">
-          <StatTiles items={businessItems} onNavigate={navigate} tones={['gold', 'green', 'blue', 'purple', 'teal', 'red', 'orange', 'indigo', 'pink', 'gold']} />
-        </Card>
-
-        <Card title="User Health" note="Users that need attention">
-          <StatTiles items={userHealthItems} onNavigate={navigate} tones={['red', 'orange', 'purple', 'blue', 'teal']} />
-        </Card>
-      </div>
-
       {/* ---------- Quick actions ---------- */}
-      <Card title="Quick Actions" note="Common admin tasks">
+      <Card flat title="Quick Actions" note="Common admin tasks">
         <div className="ds-actions">
           {quickActions.map((q) => (
             <button type="button" key={q.label} onClick={q.onClick}>
@@ -890,11 +977,19 @@ const Dashboard = () => {
       {/* ---------- Buy box + top property ---------- */}
       <div className="ds-grid cols-1-2">
         <Card
+          flat
           title="Buy Box Activity"
           note="Buyer criteria coverage"
           action={<button type="button" className="ds-link" onClick={() => navigate('/admin/pending?type=buybox')}>View all <Icon name="arrow" size={13} /></button>}
         >
-          <StatTiles items={buyBoxItems} onNavigate={navigate} tones={['blue', 'green', 'gold', 'purple']} />
+          <MetricGrid
+            cols={2}
+            onNavigate={navigate}
+            items={buyBoxItems.map((m, i) => ({
+              ...m,
+              tone: ['blue', 'green', 'gold', 'purple'][i % 4],
+            }))}
+          />
         </Card>
 
         <Card

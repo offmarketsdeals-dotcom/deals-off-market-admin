@@ -191,7 +191,7 @@
 
 /* Fit table to viewport — no horizontal scroll */
 .pv-table-card .pv-table-wrap {
-  overflow-x: hidden;
+  overflow: visible;
   width: 100%;
 }
 
@@ -217,7 +217,11 @@
 .um-table.pv-table .pv-col-time { width: 72px; }
 .um-table.pv-table .pv-col-date { width: 88px; }
 .um-table.pv-table .pv-col-status { width: 90px; }
-.um-table.pv-table .pv-col-menu { width: 40px; }
+.um-table.pv-table .pv-col-menu {
+  width: 40px;
+  overflow: visible;
+  position: relative;
+}
 
 .um-table.pv-table .pv-col-prop .pm-prop {
   min-width: 0;

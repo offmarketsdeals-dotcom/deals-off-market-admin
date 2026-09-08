@@ -281,7 +281,8 @@
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
-  overflow: hidden;
+  /* visible so row ⋮ menus are not clipped; radius still applies via border */
+  overflow: visible;
 }
 
 .um-table {
@@ -296,7 +297,7 @@
 
 /* Users table — no horizontal scroll */
 .um-users-table-card .um-users-table-wrap {
-  overflow-x: hidden;
+  overflow: visible;
   width: 100%;
 }
 
@@ -323,7 +324,11 @@
 .um-table.um-users-table .uu-col-date { width: 92px; }
 .um-table.um-users-table .uu-col-active { width: 84px; }
 .um-table.um-users-table .uu-col-bb { width: 100px; }
-.um-table.um-users-table .uu-col-menu { width: 40px; }
+.um-table.um-users-table .uu-col-menu {
+  width: 40px;
+  overflow: visible;
+  position: relative;
+}
 
 .um-table.um-users-table .um-user-cell {
   min-width: 0;
@@ -581,6 +586,12 @@ button.um-user-cell.seller-cell {
   position: relative;
 }
 
+/* Keep the open-menu row above later rows (paint order / stacking) */
+.um-table tbody tr:has(.um-menu) {
+  position: relative;
+  z-index: 30;
+}
+
 .um-more {
   width: 32px;
   height: 32px;
@@ -614,7 +625,7 @@ button.um-user-cell.seller-cell {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 16px 40px rgba(17, 24, 39, 0.12);
-  z-index: 40;
+  z-index: 50;
   padding: 6px;
 }
 

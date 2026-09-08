@@ -12,6 +12,7 @@ import {
 import {
   enrichBuyer,
   formatDuration,
+  displayLabel,
   getBuyerCrm,
   setBuyerCrm,
 } from '../utils/buyerIntelligence'
@@ -233,7 +234,8 @@ export default function AdminPropertyInsights() {
     buyers.forEach((b) => {
       const srcs = b.sources?.length ? b.sources : [b.source || 'Direct']
       srcs.forEach((src) => {
-        map[src] = (map[src] || 0) + Number(b.viewCount || 1)
+        const key = displayLabel(src, 'Direct')
+        map[key] = (map[key] || 0) + Number(b.viewCount || 1)
       })
     })
     if (!Object.keys(map).length) map.Direct = stats.totalViews || 0
@@ -316,7 +318,7 @@ export default function AdminPropertyInsights() {
   ]
 
   const viewsChart = {
-    labels: (viewsOverTime.length ? viewsOverTime : [{ _id: '—' }]).map((d) => d._id),
+    labels: (viewsOverTime.length ? viewsOverTime : [{ _id: '—' }]).map((d) => displayLabel(d._id, '—')),
     datasets: [
       {
         label: 'Total',
@@ -349,10 +351,16 @@ export default function AdminPropertyInsights() {
   }
 
   const seller = property?.user
-  const sellerName = seller?.fullName || 'Seller'
-  const title = property?.title || property?.projectName || 'Property'
-  const address = [property?.address, property?.city, property?.state, property?.zipCode].filter(Boolean).join(', ')
-  const status = (property?.propertyStatus || 'active').toLowerCase()
+  const sellerName = displayLabel(seller?.fullName || seller?.name, 'Seller')
+  const title = displayLabel(property?.title || property?.projectName, 'Property')
+  const address = [
+    displayLabel(property?.address, ''),
+    displayLabel(property?.city, ''),
+    displayLabel(property?.state, ''),
+    displayLabel(property?.zipCode, ''),
+  ].filter(Boolean).join(', ')
+  const status = displayLabel(property?.propertyStatus, 'active').toLowerCase()
+  const propertyType = displayLabel(property?.propertyType || property?.projectType, '—')
   const publicUrl = property?.slug
     ? `${window.location.origin}/property/${property.slug}`
     : propertyId
@@ -411,21 +419,21 @@ export default function AdminPropertyInsights() {
           </div>
           <div className="ppi-summary">
             <div className="ppi-thumb">
-              {property?.images?.[0] ? (
-                <img src={property.images[0]} alt="" />
-              ) : (
-                <span>{initials(title)}</span>
-              )}
+              {(() => {
+                const img = property?.images?.[0]
+                const src = typeof img === 'string' ? img : img?.url
+                return src ? <img src={src} alt="" /> : <span>{initials(title)}</span>
+              })()}
             </div>
             <div className="ppi-summary-grid">
               <div><span className="k">Address</span><span className="v">{address || '—'}</span></div>
               <div><span className="k">Price</span><span className="v accent">{money(property.price)}</span></div>
               <div><span className="k">Property ID</span><span className="v mono">{property.propertyId || property._id?.slice(-8) || '—'}</span></div>
-              <div><span className="k">Type</span><span className="v">{property.propertyType || property.projectType || '—'}</span></div>
+              <div><span className="k">Type</span><span className="v">{propertyType}</span></div>
               <div><span className="k">Beds / Baths</span><span className="v">{property.bedrooms ?? '—'} / {property.bathrooms ?? '—'}</span></div>
               <div><span className="k">Living Area</span><span className="v">{property.squareFeet ? `${fmt(property.squareFeet)} sqft` : '—'}</span></div>
               <div><span className="k">Lot Size</span><span className="v">{property.lotSize ? `${fmt(property.lotSize)} sqft` : '—'}</span></div>
-              <div><span className="k">City / State</span><span className="v">{[property.city, property.state].filter(Boolean).join(', ') || '—'}</span></div>
+              <div><span className="k">City / State</span><span className="v">{[displayLabel(property.city, ''), displayLabel(property.state, '')].filter(Boolean).join(', ') || '—'}</span></div>
               <div><span className="k">Posted</span><span className="v">{fmtDate(property.createdAt)}</span></div>
               <div><span className="k">Listing Agent</span><span className="v">{sellerName}</span></div>
             </div>

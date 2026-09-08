@@ -142,10 +142,15 @@
   min-width: 0 !important;
   width: 100%;
   table-layout: fixed;
+  /* separate + spacing 0 lets the ⋮ menu escape the cell (collapse clips overflow) */
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .pm-table-card .pm-table-wrap {
-  overflow-x: hidden;
+  /* Keep overflow visible so the ⋮ action menu is not clipped by the wrap
+     (overflow-x: hidden would force overflow-y to clip as well). */
+  overflow: visible;
   width: 100%;
 }
 
@@ -164,7 +169,26 @@
 .um-table.pm-table .pm-col-date { width: 92px; }
 .um-table.pm-table .pm-col-num { width: 64px; text-align: right; }
 .um-table.pm-table .pm-col-status { width: 100px; }
-.um-table.pm-table .pm-col-menu { width: 40px; }
+.um-table.pm-table .pm-col-menu {
+  width: 40px;
+  overflow: visible;
+  position: relative;
+}
+
+/* Open row must stack above following rows so the menu isn't painted under them */
+.um-table.pm-table tbody tr:has(.um-menu) {
+  position: relative;
+  z-index: 30;
+}
+
+.um-table.pm-table .pm-col-menu .um-actions-wrap {
+  position: relative;
+  z-index: 31;
+}
+
+.um-table.pm-table .pm-col-menu .um-menu {
+  z-index: 50;
+}
 
 .um-table.pm-table .pm-col-prop .pm-prop,
 .um-table.pm-table .pm-col-seller .um-user-cell {

@@ -43,6 +43,22 @@ export const formatDuration = (sec) => {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`
 }
 
+/** Coerce populated Mongo refs / objects into a safe display string */
+export const displayLabel = (value, fallback = '—') => {
+  if (value == null || value === '') return fallback
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+  if (typeof value === 'object') {
+    if (value.name != null) return displayLabel(value.name, fallback)
+    if (value.title != null) return displayLabel(value.title, fallback)
+    if (value.label != null) return displayLabel(value.label, fallback)
+    if (value.fullName != null) return displayLabel(value.fullName, fallback)
+    if (value.code != null) return displayLabel(value.code, fallback)
+  }
+  return fallback
+}
+
 export const leadOpportunityScore = (buyer) => {
   let score = 0
   const visits = Number(buyer.viewCount || buyer.visits || 0)
@@ -106,15 +122,23 @@ export const enrichBuyer = (viewer, ctx = {}) => {
   const source = (viewer.sources && viewer.sources[0]) || SOURCES[h % SOURCES.length]
   const browser = BROWSERS[h % BROWSERS.length]
   const device = DEVICES[h % DEVICES.length]
-  const city = viewer.city || viewer.region || '—'
-  const country = viewer.country || (city !== '—' ? 'USA' : '—')
+  const cityRaw = viewer.city || viewer.region || '—'
+  const city = displayLabel(cityRaw, '—')
+  const country = displayLabel(
+    viewer.country,
+    city !== '—' ? 'USA' : '—'
+  )
+  const name = displayLabel(
+    user?.fullName || user?.name,
+    String(id).startsWith('anon:') ? 'Anonymous visitor' : 'Unknown buyer'
+  )
 
   const base = {
     id,
     raw: viewer,
     user,
     userId: user?._id || viewer.userId || null,
-    name: user?.fullName || user?.name || (String(id).startsWith('anon:') ? 'Anonymous visitor' : 'Unknown buyer'),
+    name,
     email: user?.email || '—',
     phone: user?.phone || '',
     imgUrl: user?.imgUrl || user?.profileImage || null,
@@ -123,7 +147,7 @@ export const enrichBuyer = (viewer, ctx = {}) => {
     ip: viewer.ip || displayIp(id),
     browser,
     device,
-    source: typeof source === 'string' ? source : 'Direct',
+    source: typeof source === 'string' ? source : displayLabel(source, 'Direct'),
     viewCount,
     totalDurationSec,
     timeOnPage: formatDuration(totalDurationSec),
