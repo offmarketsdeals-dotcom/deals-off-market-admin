@@ -323,12 +323,6 @@ const AdminUsers = () => {
         if (user.phone) window.open(`sms:${user.phone}`)
         else showToast('No phone on file')
         break
-      case 'whatsapp':
-        if (user.phone) {
-          const digits = String(user.phone).replace(/\D/g, '')
-          window.open(`https://wa.me/${digits}`, '_blank')
-        } else showToast('No phone on file')
-        break
       case 'chats':
         navigate('/admin/chats')
         break
@@ -588,7 +582,6 @@ const AdminUsers = () => {
                   { id: 'suspend', label: 'Suspend' },
                   { id: 'email', label: 'Email' },
                   { id: 'upgrade', label: 'Upgrade' },
-                  { id: 'whatsapp', label: 'WhatsApp' },
                   { id: 'credit', label: 'Credit' },
                 ].map((a) => (
                   <button key={a.id} type="button" className="adrawer-btn" onClick={() => handleAction(a.id, drawerUser)}>{a.label}</button>
@@ -657,7 +650,6 @@ const AdminUsers = () => {
             <div className="adrawer-actions">
               <button type="button" className="adrawer-btn" onClick={() => handleAction('email', drawerUser)}>Send Email</button>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('sms', drawerUser)}>Send SMS</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('whatsapp', drawerUser)}>WhatsApp</button>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('chats', drawerUser)}>View Conversations</button>
             </div>
           </div>

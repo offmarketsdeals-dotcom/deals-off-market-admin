@@ -28,7 +28,6 @@ const MENU = [
     items: [
       { id: 'email', label: 'Send Email' },
       { id: 'sms', label: 'Send SMS' },
-      { id: 'whatsapp', label: 'Send WhatsApp' },
       { id: 'chats', label: 'View Conversations' },
     ],
   },

@@ -61,19 +61,20 @@ const waitingLabel = (d) => {
   return `${Math.floor(hrs / 24)}d ${hrs % 24}h`
 }
 
-const HelpScore = ({ score }) => {
+const HelpScore = ({ score, size = 36, label }) => {
   const pct = Math.max(0, Math.min(100, Number(score) || 0))
-  const r = 14
+  const r = size <= 40 ? 14 : 22
   const c = 2 * Math.PI * r
   const off = c - (pct / 100) * c
-  const color = pct >= 70 ? '#16A34A' : pct >= 40 ? '#F59E0B' : '#94A3B8'
+  const color = pct >= 80 ? '#DC2626' : pct >= 60 ? '#F59E0B' : pct >= 40 ? '#16A34A' : '#94A3B8'
+  const cx = size / 2
   return (
-    <div className="paq-score" title={`Help score ${pct}`}>
-      <svg width="36" height="36" viewBox="0 0 36 36">
-        <circle cx="18" cy="18" r={r} fill="none" stroke="#E5E7EB" strokeWidth="3" />
+    <div className={`paq-score ${label ? 'with-label' : ''}`} title={`Score ${pct}`} style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={cx} cy={cx} r={r} fill="none" stroke="#E5E7EB" strokeWidth="3" />
         <circle
-          cx="18"
-          cy="18"
+          cx={cx}
+          cy={cx}
           r={r}
           fill="none"
           stroke={color}
@@ -81,10 +82,11 @@ const HelpScore = ({ score }) => {
           strokeDasharray={c}
           strokeDashoffset={off}
           strokeLinecap="round"
-          transform="rotate(-90 18 18)"
+          transform={`rotate(-90 ${cx} ${cx})`}
         />
       </svg>
-      <span>{pct}</span>
+      <span style={{ fontSize: size > 40 ? 14 : 9 }}>{pct}</span>
+      {label ? <em>{label}</em> : null}
     </div>
   )
 }
@@ -137,11 +139,19 @@ const buildTicketFromChat = (chat) => {
   const slaHours = priority === 'Urgent' ? 4 : priority === 'High' ? 12 : 24
   const elapsed = age / 3600000
   const slaOverdue = elapsed > slaHours && status !== 'Resolved'
+  const convNum = `C-${String(10000 + (h % 90000)).padStart(5, '0')}`
+
+  const loc = [
+    buyer?.city || buyer?.location?.city,
+    buyer?.state || buyer?.location?.state,
+    buyer?.country || 'USA',
+  ].filter(Boolean).join(', ') || '—'
 
   return {
     id: chat._id,
     kind: 'chat',
-    convId: `CONV-${String(chat._id).slice(-6).toUpperCase()}`,
+    convNum,
+    convId: `Conversation #${convNum}`,
     user: buyer,
     userTag: isVip ? 'VIP Buyer' : USER_TAGS[h % USER_TAGS.length],
     type: CATEGORIES[h % 3],
@@ -153,11 +163,15 @@ const buildTicketFromChat = (chat) => {
     helpScore,
     assignedTo: ASSIGNEES[h % ASSIGNEES.length],
     waitingSince: chat.updatedAt || chat.createdAt,
-    messages: chat.messageCount || 0,
+    messages: chat.messageCount || Math.max(1, h % 8),
     status,
     sla: slaOverdue ? 'Overdue' : `${Math.max(0, Math.round(slaHours - elapsed))}h left`,
     slaOverdue,
     isVip,
+    location: loc,
+    buyBox: ['Cleveland Cash Buyers', 'Ohio Flippers', 'Midwest Investors'][h % 3],
+    matchScore: 78 + (h % 20),
+    online: age < 15 * 60000,
     raw: chat,
   }
 }
@@ -165,10 +179,12 @@ const buildTicketFromChat = (chat) => {
 const buildTicketFromApproval = (prop) => {
   const h = seed(prop._id)
   const user = prop.user && typeof prop.user === 'object' ? prop.user : { name: 'Seller', email: '' }
+  const convNum = `A-${String(10000 + (h % 90000)).padStart(5, '0')}`
   return {
     id: `approval-${prop._id}`,
     kind: 'approval',
-    convId: `APR-${String(prop._id).slice(-6).toUpperCase()}`,
+    convNum,
+    convId: `Conversation #${convNum}`,
     user,
     userTag: 'Seller',
     type: 'Property Approval',
@@ -180,11 +196,15 @@ const buildTicketFromApproval = (prop) => {
     helpScore: 55 + (h % 30),
     assignedTo: ASSIGNEES[0],
     waitingSince: prop.updatedAt || prop.createdAt,
-    messages: 0,
+    messages: Math.max(1, h % 5),
     status: 'Unread',
     sla: '12h left',
     slaOverdue: false,
     isVip: false,
+    location: [prop.city, prop.state].filter(Boolean).join(', ') || '—',
+    buyBox: 'Listing Review',
+    matchScore: 60 + (h % 30),
+    online: false,
     raw: prop,
   }
 }
@@ -192,10 +212,12 @@ const buildTicketFromApproval = (prop) => {
 const buildTicketFromSupport = (msg) => {
   const h = seed(msg._id)
   const user = msg.user && typeof msg.user === 'object' ? msg.user : { name: 'User', email: '' }
+  const convNum = `S-${String(10000 + (h % 90000)).padStart(5, '0')}`
   return {
     id: `support-${msg._id}`,
     kind: 'support',
-    convId: `SUP-${String(msg._id).slice(-6).toUpperCase()}`,
+    convNum,
+    convId: `Conversation #${convNum}`,
     user,
     userTag: USER_TAGS[h % USER_TAGS.length],
     type: 'Support',
@@ -207,11 +229,15 @@ const buildTicketFromSupport = (msg) => {
     helpScore: 40 + (h % 40),
     assignedTo: ASSIGNEES[h % ASSIGNEES.length],
     waitingSince: msg.createdAt,
-    messages: 1,
+    messages: 1 + (h % 4),
     status: 'Unread',
     sla: h % 3 === 0 ? 'Overdue' : '6h left',
     slaOverdue: h % 3 === 0,
     isVip: h % 6 === 0,
+    location: '—',
+    buyBox: 'Support Queue',
+    matchScore: 50 + (h % 40),
+    online: h % 4 === 0,
     raw: msg,
   }
 }
@@ -294,7 +320,7 @@ export default function AdminPendingQueue() {
       if (assignedToMe && t.assignedTo.name !== 'John Doe') return false
       if (q) {
         const hay = [
-          t.user?.name, t.user?.email, t.subject, t.type, propLabel(t.property), t.convId,
+          t.user?.name, t.user?.email, t.subject, t.type, propLabel(t.property), t.convId, t.convNum,
         ].join(' ').toLowerCase()
         if (!hay.includes(q)) return false
       }
@@ -503,12 +529,13 @@ export default function AdminPendingQueue() {
               <thead>
                 <tr>
                   <th className="c-check" />
+                  <th className="c-conv">Conversation</th>
                   <th className="c-user">User</th>
                   <th className="c-type">Type</th>
                   <th className="c-prop">Property</th>
                   <th className="c-sub">Subject</th>
                   <th className="c-pri">Priority</th>
-                  <th className="c-score">Score</th>
+                  <th className="c-score">Heat</th>
                   <th className="c-assign">Assigned</th>
                   <th className="c-wait">Wait</th>
                   <th className="c-msg">Msgs</th>
@@ -528,11 +555,15 @@ export default function AdminPendingQueue() {
                       <td className="c-check" onClick={(e) => e.stopPropagation()}>
                         <input type="checkbox" className="um-check" checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
                       </td>
+                      <td className="c-conv">
+                        <span className="paq-convid">#{t.convNum}</span>
+                      </td>
                       <td className="c-user">
                         <div className="paq-user">
                           <Avatar user={t.user} size={30} />
                           <div>
                             <strong>{t.user?.name || t.user?.fullName || 'Unknown'}</strong>
+                            <em className="paq-email">{t.user?.email || '—'}</em>
                             <span className={`paq-tag ${t.isVip ? 'vip' : ''}`}>{t.userTag}</span>
                           </div>
                         </div>
@@ -546,7 +577,12 @@ export default function AdminPendingQueue() {
                           </div>
                         ) : <span className="paq-muted">—</span>}
                       </td>
-                      <td className="c-sub"><span className="paq-trunc">{t.subject}</span></td>
+                      <td className="c-sub">
+                        <div className="paq-subject">
+                          <strong className="paq-trunc">{t.subject}</strong>
+                          <em>#{t.convNum} · {t.messages} msgs · Heat {t.helpScore}</em>
+                        </div>
+                      </td>
                       <td className="c-pri">
                         <span className={`paq-priority ${t.priority.toLowerCase()}`}>{t.priority}</span>
                       </td>
@@ -698,44 +734,82 @@ export default function AdminPendingQueue() {
         width={760}
       >
         {drawer && (
-          <div className="paq-drawer-top">
-            <div className="paq-drawer-profile">
-              <div className="paq-drawer-tags">
-                <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
-                <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority} Priority</span>
-              </div>
-              <HelpScore score={drawer.helpScore} />
-              <dl className="paq-drawer-meta">
-                <div><dt>Email</dt><dd>{buyer?.email || '—'}</dd></div>
-                <div><dt>Phone</dt><dd>{buyer?.phone || '—'}</dd></div>
-                <div><dt>Channel</dt><dd>{drawer.channel}</dd></div>
-              </dl>
+          <div className="paq-drawer-hero">
+            <div className="paq-drawer-convid-bar">
+              <strong>{drawer.convId}</strong>
+              <span className={`paq-status ${drawer.status.replace(/\s+/g, '-').toLowerCase()}`}>{drawer.status}</span>
+              <span className={drawer.slaOverdue ? 'paq-overdue' : 'paq-muted'}>SLA: {drawer.sla}</span>
             </div>
-            {drawer.property && (
-              <div className="paq-drawer-prop">
-                {propImage(drawer.property) ? (
-                  <img src={propImage(drawer.property)} alt="" />
-                ) : (
-                  <span className="ph">🏠</span>
-                )}
-                <div>
-                  <strong>{propLabel(drawer.property)}</strong>
-                  <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
-                  <em>{drawer.property.propertyStatus || 'Active'}</em>
+
+            <div className="paq-drawer-user">
+              <Avatar user={buyer} size={52} />
+              <div className="paq-drawer-user-info">
+                <div className="paq-drawer-name-row">
+                  <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
+                  <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
+                  <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority} Priority</span>
+                </div>
+                <div className="paq-drawer-contacts">
+                  <span>{buyer?.email || '—'}</span>
+                  <span>{buyer?.phone || '—'}</span>
+                  <span>{drawer.location}</span>
+                </div>
+                <div className="paq-drawer-active">
+                  <i className={drawer.online ? 'on' : ''} />
+                  Last Active: {timeAgo(drawer.waitingSince)}
+                  {drawer.online ? <em>Online</em> : null}
                 </div>
               </div>
-            )}
+              <div className="paq-drawer-heat">
+                <HelpScore score={drawer.helpScore} size={64} />
+                <span>Heat Score</span>
+              </div>
+            </div>
+
+            <div className="paq-drawer-prop-row">
+              {drawer.property ? (
+                <div className="paq-drawer-prop">
+                  {propImage(drawer.property) ? (
+                    <img src={propImage(drawer.property)} alt="" />
+                  ) : (
+                    <span className="ph">🏠</span>
+                  )}
+                  <div>
+                    <strong>{propLabel(drawer.property)}</strong>
+                    <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="paq-drawer-prop">
+                  <span className="ph">—</span>
+                  <div><strong>No property linked</strong></div>
+                </div>
+              )}
+              <div className="paq-drawer-match">
+                <div>
+                  <em>Buy Box</em>
+                  <strong>{drawer.buyBox || '—'}</strong>
+                </div>
+                <div>
+                  <em>Match Score</em>
+                  <strong className="match">{drawer.matchScore ?? '—'}%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="paq-drawer-stats">
+              <div><em>Conversation</em><strong>#{drawer.convNum}</strong></div>
+              <div><em>Heat Score</em><strong>{drawer.helpScore}</strong></div>
+              <div><em>Assigned</em><strong>{drawer.assignedTo?.name || '—'}</strong></div>
+              <div><em>Wait</em><strong>{waitingLabel(drawer.waitingSince)}</strong></div>
+              <div><em>Msgs</em><strong>{drawer.messages}</strong></div>
+              <div><em>SLA</em><strong className={drawer.slaOverdue ? 'paq-overdue' : ''}>{drawer.sla}</strong></div>
+            </div>
           </div>
         )}
 
         {drawerTab === 'conversation' && (
           <div className="paq-conv-tab">
-            <div className="paq-ai-summary">
-              <h4>AI Summary</h4>
-              <ul>
-                {aiSummary.map((line, i) => <li key={i}>{line}</li>)}
-              </ul>
-            </div>
             {drawer?.kind === 'chat' ? (
               messagesLoading ? <div className="paq-empty">Loading messages…</div>
                 : messages.length === 0 ? <div className="paq-empty">No messages yet</div>
@@ -762,13 +836,37 @@ export default function AdminPendingQueue() {
                 Send Reply
               </button>
             </div>
+
+            <div className="paq-ai-summary">
+              <h4>AI Summary</h4>
+              <ul>
+                {aiSummary.map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+              <button type="button" className="paq-ai-link" onClick={() => showToast('Full AI summary')}>
+                View Full AI Summary
+              </button>
+            </div>
+
             <div className="paq-quick-actions">
-              <button type="button" onClick={() => showToast('Assigned to agent')}>Add to Agent</button>
+              <button type="button" onClick={() => showToast('Assigned to agent')}>Assign to Agent</button>
               <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Send Email</button>
               <button type="button" onClick={() => showToast('SMS queued')}>Send SMS</button>
-              <button type="button" onClick={() => showToast('Tag added')}>Assign Tag</button>
+              <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>Add Note</button>
               <button type="button" onClick={() => showToast('Marked resolved')}>Mark Resolved</button>
               <button type="button" onClick={() => showToast('Escalated')}>Escalate</button>
+            </div>
+
+            <div className="paq-internal-note">
+              <label>Internal Note</label>
+              <div className="paq-note-inline">
+                <input
+                  placeholder="Add a note…"
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && saveNote()}
+                />
+                <button type="button" className="um-btn sm primary" onClick={saveNote}>Add Note</button>
+              </div>
             </div>
           </div>
         )}

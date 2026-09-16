@@ -168,6 +168,44 @@ export const EmailPerfLine = ({ labels, sent, opened, clicked }) => {
   return <Line data={data} options={options} />
 }
 
+/** Property Views analytics — Views / Unique Visitors / Saves */
+export const ViewsPerfLine = ({ labels, views, unique, saves }) => {
+  const mk = (data, color, fill = false) => ({
+    data,
+    borderColor: color,
+    backgroundColor: fill ? `${color}22` : color,
+    fill,
+    tension: 0.4,
+    borderWidth: 2.5,
+    pointRadius: 2.5,
+    pointHoverRadius: 5,
+  })
+  const data = {
+    labels,
+    datasets: [
+      { label: 'Views', ...mk(views, chartColors.info, true) },
+      { label: 'Unique Visitors', ...mk(unique, chartColors.success) },
+      { label: 'Saves', ...mk(saves, chartColors.gold) },
+    ],
+  }
+  const options = {
+    ...baseOptions,
+    plugins: {
+      ...baseOptions.plugins,
+      legend: {
+        display: true,
+        position: 'bottom',
+        labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, padding: 12, font: { size: 11 } },
+      },
+    },
+    scales: {
+      x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 } } },
+      y: { beginAtZero: true, grid: { color: chartColors.grid }, border: { display: false }, ticks: { font: { size: 10 }, precision: 0 } },
+    },
+  }
+  return <Line data={data} options={options} />
+}
+
 export const SmsPerfBar = ({ labels, delivered }) => {
   const data = {
     labels,

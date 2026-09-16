@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -6,7 +6,6 @@ import {
   useAdminAllChats,
   useAdminChatMessages,
 } from '../hooks/useAdminQueries'
-import AdminDrawer from '../components/Drawer/AdminDrawer'
 import config from '../api/config'
 import './AdminUsers.css'
 import './AdminChats.css'
@@ -22,7 +21,6 @@ const timeAgo = (d) => {
   return `${Math.floor(hrs / 24)}d ago`
 }
 
-const formatDate = (d) => (d ? new Date(d).toLocaleString() : '—')
 const formatShort = (d) => {
   if (!d) return '—'
   return new Date(d).toLocaleString('en-US', {
@@ -44,14 +42,6 @@ const deriveStatus = (chat) => {
 
 const deriveSource = (chat) => SOURCES[seed(chat._id) % SOURCES.length]
 const deriveCategory = (chat) => CATEGORIES[seed(String(chat._id) + 'c') % CATEGORIES.length]
-
-const TABS = [
-  { id: 'conversation', label: 'Conversation' },
-  { id: 'buyer', label: 'Buyer Profile' },
-  { id: 'property', label: 'Property' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'notes', label: 'Notes' },
-]
 
 const Avatar = ({ user, size = 32 }) => {
   const name = user?.name || '?'
@@ -84,10 +74,15 @@ const AdminChats = () => {
   const pageSize = 5
   const [selected, setSelected] = useState(() => new Set())
   const [drawer, setDrawer] = useState(null)
-  const [drawerTab, setDrawerTab] = useState('conversation')
   const [notes, setNotes] = useState({})
   const [noteDraft, setNoteDraft] = useState('')
   const [toast, setToast] = useState('')
+  const [inboxScope, setInboxScope] = useState('all') // all | unread | vip
+  const [viewMode, setViewMode] = useState('dashboard') // dashboard | inbox
+  const [listScope, setListScope] = useState('all') // all | unread | vip
+  const [inboxSearch, setInboxSearch] = useState('')
+  const [replyDraft, setReplyDraft] = useState('')
+  const [tags, setTags] = useState({})
 
   const { data: chatsData, isLoading } = useAdminAllChats(1, 200)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
@@ -99,12 +94,20 @@ const AdminChats = () => {
   }
 
   const allChats = useMemo(() => {
-    return (chatsData?.data || []).map((c) => ({
-      ...c,
-      status: deriveStatus(c),
-      source: deriveSource(c),
-      category: deriveCategory(c),
-    }))
+    return (chatsData?.data || []).map((c) => {
+      const buyer = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
+      const h = seed(c._id)
+      const status = deriveStatus(c)
+      const age = Date.now() - new Date(c.updatedAt || c.createdAt).getTime()
+      return {
+        ...c,
+        status,
+        source: deriveSource(c),
+        category: deriveCategory(c),
+        isUnread: status === 'active' && age < 2 * 86400000,
+        isVip: Boolean(buyer?.subscription === 'VIP' || buyer?.isAdmin || h % 7 === 0),
+      }
+    })
   }, [chatsData])
 
   const stats = useMemo(() => {
@@ -119,6 +122,8 @@ const AdminChats = () => {
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
     return allChats.filter((c) => {
+      if (inboxScope === 'unread' && !c.isUnread) return false
+      if (inboxScope === 'vip' && !c.isVip) return false
       if (statusFilter !== 'all' && c.status !== statusFilter) return false
       if (sourceFilter !== 'all' && c.source !== sourceFilter) return false
       if (categoryFilter !== 'all' && c.category !== categoryFilter) return false
@@ -128,18 +133,16 @@ const AdminChats = () => {
       }
       return true
     })
-  }, [allChats, search, statusFilter, sourceFilter, categoryFilter])
+  }, [allChats, search, statusFilter, sourceFilter, categoryFilter, inboxScope])
+
+  const scopeCounts = useMemo(() => ({
+    all: allChats.length,
+    unread: allChats.filter((c) => c.isUnread).length,
+    vip: allChats.filter((c) => c.isVip).length,
+  }), [allChats])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
-
-  const drawerIdx = drawer ? filtered.findIndex((c) => c._id === drawer._id) : -1
-  const onPrev = drawerIdx > 0
-    ? () => { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('conversation') }
-    : null
-  const onNext = drawerIdx >= 0 && drawerIdx < filtered.length - 1
-    ? () => { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('conversation') }
-    : null
 
   const buyer = useMemo(() => {
     if (!drawer) return null
@@ -283,7 +286,401 @@ const AdminChats = () => {
     setSourceFilter('all')
     setCategoryFilter('all')
     setSearch('')
+    setInboxScope('all')
     setPage(1)
+  }
+
+  const openChat = (chat) => {
+    if (!chat) return
+    setDrawer(chat)
+    setViewMode('inbox')
+    setReplyDraft('')
+  }
+
+  const openAllChats = () => {
+    setStatusFilter('all')
+    setSourceFilter('all')
+    setCategoryFilter('all')
+    setSearch('')
+    setInboxScope('all')
+    setListScope('all')
+    setInboxSearch('')
+    setPage(1)
+    const list = allChats
+    if (list.length) {
+      openChat(list[0])
+      showToast(`Opened inbox — ${list.length} user chats`)
+    } else {
+      showToast('No chats to open')
+    }
+  }
+
+  const inboxList = useMemo(() => {
+    const q = inboxSearch.toLowerCase().trim()
+    return allChats.filter((c) => {
+      if (listScope === 'unread' && !c.isUnread) return false
+      if (listScope === 'vip' && !c.isVip) return false
+      if (q) {
+        const hay = (c.participantDocs || []).map((p) => `${p.name} ${p.email}`).join(' ').toLowerCase()
+        if (!hay.includes(q) && !(c.property?.title || '').toLowerCase().includes(q)
+          && !(c.lastMessage?.content || '').toLowerCase().includes(q)) return false
+      }
+      return true
+    })
+  }, [allChats, listScope, inboxSearch])
+
+  const listCounts = useMemo(() => ({
+    all: allChats.length,
+    unread: allChats.filter((c) => c.isUnread).length,
+    vip: allChats.filter((c) => c.isVip).length,
+  }), [allChats])
+
+  // When opening inbox without a selected chat, pick the first in the list
+  useEffect(() => {
+    if (viewMode !== 'inbox') return
+    if (drawer) return
+    if (!inboxList.length) return
+    setDrawer(inboxList[0])
+  }, [viewMode, drawer, inboxList])
+
+  const chatTags = drawer ? (tags[drawer._id] || (
+    drawer.isVip ? ['VIP', 'Active Buyer', 'Cash Buyer'] : ['Active Buyer']
+  )) : []
+
+  const buyerLocation = useMemo(() => {
+    if (!buyer) return '—'
+    return [
+      buyer.city || buyer.location?.city,
+      buyer.state || buyer.location?.state,
+      buyer.country || 'USA',
+    ].filter(Boolean).join(', ') || '—'
+  }, [buyer])
+
+  const buyerStats = useMemo(() => {
+    const h = seed(buyer?._id || drawer?._id)
+    return {
+      buyBoxes: 4 + (h % 12),
+      offers: 2 + (h % 8),
+      deals: h % 5,
+      saved: 8 + (h % 40),
+      messages: Math.max(messages.length, drawer?.messageCount || 0, 12 + (h % 40)),
+    }
+  }, [buyer, drawer, messages.length])
+
+  const buyerMsgCount = messages.filter((m) => String(m.user) === String(buyer?._id)).length
+  const adminMsgCount = messages.filter((m) => String(m.user) !== String(buyer?._id)).length
+
+  if (viewMode === 'inbox') {
+    return (
+      <div className="chm chm-inbox-page">
+        <div className="chm-inbox">
+          {/* Left: conversation list */}
+          <aside className="chm-inbox-list">
+            <div className="chm-inbox-list-head">
+              <div className="chm-inbox-list-title">
+                <div>
+                  <h2>User Chats</h2>
+                  <p>Manage and monitor all user conversations.</p>
+                </div>
+                <button
+                  type="button"
+                  className="um-btn sm"
+                  onClick={() => { setViewMode('dashboard'); setDrawer(null) }}
+                >
+                  ← Back
+                </button>
+              </div>
+              <div className="chm-inbox-search-wrap">
+                <span className="chm-search-ico" aria-hidden>⌕</span>
+                <input
+                  className="chm-inbox-search"
+                  placeholder="Search conversations…"
+                  value={inboxSearch}
+                  onChange={(e) => setInboxSearch(e.target.value)}
+                />
+              </div>
+              <div className="chm-inbox-scopes">
+                {[
+                  { id: 'all', label: 'All', count: listCounts.all },
+                  { id: 'unread', label: 'Unread', count: listCounts.unread },
+                  { id: 'vip', label: 'VIP', count: listCounts.vip },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={listScope === t.id ? 'active' : ''}
+                    onClick={() => setListScope(t.id)}
+                  >
+                    {t.label} <em>({t.count})</em>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <ul className="chm-inbox-threads">
+              {isLoading ? (
+                <li className="chm-empty">Loading conversations…</li>
+              ) : inboxList.length === 0 ? (
+                <li className="chm-empty">No conversations found</li>
+              ) : (
+                inboxList.map((chat) => {
+                  const u = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
+                  const unreadN = chat.isUnread ? Math.max(1, (chat.messageCount || 1) % 4 || 1) : 0
+                  return (
+                    <li key={chat._id}>
+                      <button
+                        type="button"
+                        className={`chm-thread ${drawer?._id === chat._id ? 'active' : ''} ${chat.isUnread ? 'unread' : ''}`}
+                        onClick={() => openChat(chat)}
+                      >
+                        <div className="chm-thread-av">
+                          <Avatar user={u} size={42} />
+                          {chat.status === 'active' ? <i className="chm-online" /> : null}
+                        </div>
+                        <div className="chm-thread-body">
+                          <div className="chm-thread-top">
+                            <strong>
+                              {u?.name || 'Unknown'}
+                              {chat.isVip ? <span className="chm-vip-mini">VIP</span> : null}
+                            </strong>
+                            <em>{timeAgo(chat.updatedAt)}</em>
+                          </div>
+                          <p>{chat.lastMessage?.content || 'No messages yet'}</p>
+                          {chat.property ? (
+                            <span className="chm-thread-prop">Property: {propLabel(chat.property)}</span>
+                          ) : null}
+                        </div>
+                        {unreadN > 0 ? <span className="chm-unread-badge">{unreadN}</span> : null}
+                      </button>
+                    </li>
+                  )
+                })
+              )}
+            </ul>
+          </aside>
+
+          {/* Center: conversation */}
+          <section className="chm-inbox-thread">
+            {!drawer ? (
+              <div className="chm-empty tall">Select a conversation to start messaging</div>
+            ) : (
+              <>
+                <header className="chm-thread-head">
+                  <div className="chm-thread-user">
+                    <Avatar user={buyer} size={46} />
+                    <div>
+                      <strong>{buyer?.name || 'User'}</strong>
+                      <div className="chm-thread-meta">
+                        {drawer.isVip ? <span className="chm-vip-pill">VIP</span> : null}
+                        <span className="chm-role-pill">Premium Buyer</span>
+                        <span>{buyer?.email || '—'}</span>
+                        <span>{buyer?.phone || '—'}</span>
+                        <span>{buyerLocation}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="chm-thread-actions">
+                    <button type="button" className="um-btn sm" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Email</button>
+                    <button type="button" className="um-btn sm" onClick={() => buyer?.phone && window.open(`tel:${buyer.phone}`)}>Call</button>
+                    <button type="button" className="um-btn sm" onClick={() => showToast('More actions')}>⋯</button>
+                  </div>
+                </header>
+
+                {drawer.property ? (
+                  <div className="chm-prop-banner">
+                    {propImage(drawer.property) ? (
+                      <img src={propImage(drawer.property)} alt="" />
+                    ) : (
+                      <span className="ph">🏠</span>
+                    )}
+                    <div>
+                      <strong>{propLabel(drawer.property)}</strong>
+                      <em>${Number(drawer.property.price || 0).toLocaleString()}</em>
+                    </div>
+                    {drawer.property._id && (
+                      <button
+                        type="button"
+                        className="um-btn sm"
+                        onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}
+                      >
+                        View Property
+                      </button>
+                    )}
+                  </div>
+                ) : null}
+
+                <div className="chm-messages">
+                  {messagesLoading ? (
+                    <div className="chm-empty">Loading messages…</div>
+                  ) : messages.length === 0 ? (
+                    <div className="chm-empty">No messages in this chat yet</div>
+                  ) : (
+                    [...messages].reverse().map((m) => {
+                      const fromBuyer = String(m.user) === String(buyer?._id)
+                      return (
+                        <div key={m._id} className={`chm-bubble-row ${fromBuyer ? 'in' : 'out'}`}>
+                          {fromBuyer ? <Avatar user={buyer} size={28} /> : null}
+                          <div className={`chm-bubble ${fromBuyer ? 'in' : 'out'}`}>
+                            <div>{m.content}</div>
+                            <em>{formatShort(m.createdAt)}</em>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
+
+                <div className="chm-composer">
+                  <div className="chm-composer-tools">
+                    <button type="button" title="Attach" onClick={() => showToast('Attach file')}>📎</button>
+                    <button type="button" title="Emoji" onClick={() => showToast('Emoji picker')}>😊</button>
+                  </div>
+                  <textarea
+                    placeholder="Type your message…"
+                    value={replyDraft}
+                    onChange={(e) => setReplyDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        if (replyDraft.trim()) {
+                          setReplyDraft('')
+                          showToast('Message sent')
+                        }
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="um-btn primary sm"
+                    onClick={() => {
+                      if (!replyDraft.trim()) return
+                      setReplyDraft('')
+                      showToast('Message sent')
+                    }}
+                  >
+                    Send
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* Right: buyer profile */}
+          <aside className="chm-inbox-profile">
+            {!drawer || !buyer ? (
+              <div className="chm-empty">Select a chat to view buyer details</div>
+            ) : (
+              <>
+                <div className="chm-profile-hero">
+                  <div className="chm-profile-hero-bar">
+                    <span>Buyer Profile</span>
+                    <button
+                      type="button"
+                      className="chm-profile-link"
+                      onClick={() => navigate(`/admin/users/${buyer._id}`)}
+                    >
+                      View Full Profile
+                    </button>
+                  </div>
+                  <Avatar user={buyer} size={72} />
+                  <strong>{buyer.name || 'Buyer'}</strong>
+                  <div className="chm-buyer-badges">
+                    <span className="role">Premium Buyer</span>
+                    {drawer.isVip ? <span className="vip">VIP</span> : null}
+                  </div>
+                  <dl className="chm-profile-kv">
+                    <div><dt>Joined</dt><dd>{buyer.createdAt ? formatShort(buyer.createdAt) : '—'}</dd></div>
+                    <div><dt>Last Seen</dt><dd>{timeAgo(drawer.updatedAt)}</dd></div>
+                    <div><dt>Phone</dt><dd>{buyer.phone || '—'}</dd></div>
+                    <div><dt>Email</dt><dd>{buyer.email || '—'}</dd></div>
+                    <div><dt>Location</dt><dd>{buyerLocation}</dd></div>
+                  </dl>
+                </div>
+
+                <div className="chm-profile-block">
+                  <h4>Buyer Stats</h4>
+                  <div className="chm-stat-grid five">
+                    <div><em>Buy Boxes</em><strong>{buyerStats.buyBoxes}</strong></div>
+                    <div><em>Offers Submitted</em><strong>{buyerStats.offers}</strong></div>
+                    <div><em>Deals Closed</em><strong>{buyerStats.deals}</strong></div>
+                    <div><em>Saved Properties</em><strong>{buyerStats.saved}</strong></div>
+                    <div><em>Messages</em><strong>{buyerStats.messages}</strong></div>
+                  </div>
+                </div>
+
+                <div className="chm-profile-block">
+                  <h4>Conversation Analytics</h4>
+                  <div className="chm-stat-grid">
+                    <div><em>Total Messages</em><strong>{messages.length || drawer.messageCount || 0}</strong></div>
+                    <div><em>Buyer Messages</em><strong>{buyerMsgCount || '—'}</strong></div>
+                    <div><em>Your Messages</em><strong>{adminMsgCount || '—'}</strong></div>
+                    <div><em>Avg. Response</em><strong>4m 12s</strong></div>
+                    <div><em>First Contact</em><strong>{formatShort(drawer.createdAt || drawer.updatedAt)}</strong></div>
+                  </div>
+                </div>
+
+                <div className="chm-profile-block">
+                  <h4>Conversation Tags</h4>
+                  <div className="chm-tags">
+                    {chatTags.map((t) => (
+                      <span key={t} className="chm-tag">{t}</span>
+                    ))}
+                    <button
+                      type="button"
+                      className="chm-tag add"
+                      onClick={() => {
+                        const extras = ['Cash Buyer', 'Follow-up', 'Hot Lead']
+                        const add = extras.find((x) => !chatTags.includes(x)) || 'New Tag'
+                        setTags((prev) => ({ ...prev, [drawer._id]: [...chatTags, add] }))
+                      }}
+                    >
+                      + Add Tag
+                    </button>
+                  </div>
+                </div>
+
+                <div className="chm-profile-block">
+                  <h4>Internal Notes</h4>
+                  {(notes[drawer._id] || []).map((n, i) => (
+                    <div key={i} className="chm-note-card">{n.text}<em>{timeAgo(n.at)}</em></div>
+                  ))}
+                  <textarea
+                    className="chm-note-area"
+                    placeholder="Add a private note…"
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                  />
+                  <button type="button" className="um-btn primary sm" onClick={saveNote}>Save Note</button>
+                </div>
+
+                <div className="chm-profile-block">
+                  <h4>Related Activity</h4>
+                  <ul className="chm-activity">
+                    {drawer.property && (
+                      <li>
+                        <strong>Interested in {propLabel(drawer.property)}</strong>
+                        <em>{timeAgo(drawer.updatedAt)}</em>
+                      </li>
+                    )}
+                    {[...messages].reverse().slice(0, 4).map((m, i) => (
+                      <li key={m._id || i}>
+                        <strong>{String(m.user) === String(buyer._id) ? 'Buyer sent a message' : 'You replied'}</strong>
+                        <em>{formatShort(m.createdAt)}</em>
+                      </li>
+                    ))}
+                    {messages.length === 0 && (
+                      <li><strong>Chat opened</strong><em>{timeAgo(drawer.createdAt || drawer.updatedAt)}</em></li>
+                    )}
+                  </ul>
+                </div>
+              </>
+            )}
+          </aside>
+        </div>
+
+        {toast && <div className="um-toast" role="status">{toast}</div>}
+      </div>
+    )
   }
 
   return (
@@ -304,6 +701,7 @@ const AdminChats = () => {
             Filters
           </button>
           <button type="button" className="um-btn sm" onClick={() => showToast('Export started')}>Export</button>
+          <button type="button" className="um-btn sm" onClick={openAllChats}>Open All Chats</button>
           <button type="button" className="um-btn primary sm" onClick={() => showToast('New chat form coming soon')}>+ New Chat</button>
         </div>
       </header>
@@ -410,7 +808,7 @@ const AdminChats = () => {
 
       {/* Table + right rail */}
       <div className="chm-main">
-        <div className="chm-table-panel">
+        <div className="chm-table-panel" id="chm-chats-table">
           <div className="chm-table-head">
             <h3>All User Chats <em>({filtered.length.toLocaleString()})</em></h3>
             <div className="chm-search">
@@ -420,6 +818,26 @@ const AdminChats = () => {
                 onChange={(e) => { setSearch(e.target.value); setPage(1) }}
               />
             </div>
+          </div>
+
+          <div className="chm-inbox-tabs">
+            {[
+              { id: 'all', label: 'All', count: scopeCounts.all },
+              { id: 'unread', label: 'Unread', count: scopeCounts.unread },
+              { id: 'vip', label: 'VIP', count: scopeCounts.vip },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={inboxScope === t.id ? 'active' : ''}
+                onClick={() => { setInboxScope(t.id); setPage(1) }}
+              >
+                {t.label} <em>({t.count})</em>
+              </button>
+            ))}
+            <button type="button" className="chm-open-all" onClick={openAllChats}>
+              Open All User Chats
+            </button>
           </div>
 
           {selected.size > 0 && (
@@ -462,13 +880,13 @@ const AdminChats = () => {
                       <tr
                         key={chat._id}
                         className={drawer?._id === chat._id ? 'is-active' : ''}
-                        onClick={() => { setDrawer(chat); setDrawerTab('conversation') }}
+                        onClick={() => openChat(chat)}
                       >
                         <td className="c-check" onClick={(e) => e.stopPropagation()}>
                           <input type="checkbox" className="um-check" checked={selected.has(chat._id)} onChange={() => toggle(chat._id)} />
                         </td>
                         <td className="c-user">
-                          <div className="chm-user">
+                          <div className="chm-user chm-user-link">
                             <Avatar user={p1} size={32} />
                             <div>
                               <strong>{p1?.name || 'Unknown'}</strong>
@@ -491,7 +909,8 @@ const AdminChats = () => {
                         <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
                         <td className="c-date"><span className="chm-muted">{timeAgo(chat.updatedAt)}</span></td>
                         <td className="c-act" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" className="chm-icon-btn" title="View" onClick={() => { setDrawer(chat); setDrawerTab('conversation') }}>👁</button>
+                          <button type="button" className="chm-icon-btn" title="Open chat" onClick={() => openChat(chat)}>💬</button>
+                          <button type="button" className="chm-icon-btn" title="View" onClick={() => openChat(chat)}>👁</button>
                           <button type="button" className="chm-icon-btn" title="Delete" onClick={() => showToast('Delete queued')}>🗑</button>
                         </td>
                       </tr>
@@ -521,7 +940,7 @@ const AdminChats = () => {
               <ul className="chm-feed">
                 {liveFeed.map((f) => (
                   <li key={f.id}>
-                    <button type="button" onClick={() => { setDrawer(f.chat); setDrawerTab('conversation') }}>
+                    <button type="button" onClick={() => openChat(f.chat)}>
                       <strong>{f.text}</strong>
                       <em>{timeAgo(f.at)}</em>
                     </button>
@@ -559,6 +978,7 @@ const AdminChats = () => {
           <section className="chm-card">
             <h3>Quick Actions</h3>
             <div className="chm-qa">
+              <button type="button" onClick={openAllChats}>Open All User Chats</button>
               <button type="button" onClick={() => showToast('CSV export started')}>Export All Chats (CSV)</button>
               <button type="button" onClick={() => showToast('PDF report started')}>Export Report (PDF)</button>
               <button type="button" onClick={() => showToast('Select chats to assign')}>Assign Chats</button>
@@ -568,103 +988,6 @@ const AdminChats = () => {
           </section>
         </aside>
       </div>
-
-      <AdminDrawer
-        open={!!drawer}
-        onClose={() => setDrawer(null)}
-        title={buyer?.name || 'Chat'}
-        subtitle={buyer?.email}
-        badge={drawer ? <span className={`chm-status ${drawer.status}`}>{drawer.status}</span> : null}
-        avatar={buyer ? { src: buyer.imgUrl, fallback: (buyer.name || '?').charAt(0) } : undefined}
-        tabs={TABS}
-        activeTab={drawerTab}
-        onTabChange={setDrawerTab}
-        onPrev={onPrev}
-        onNext={onNext}
-        prevLabel="Prev chat"
-        nextLabel="Next chat"
-        actions={
-          <>
-            <button type="button" className="adrawer-btn" onClick={() => buyer && navigate(`/admin/users/${buyer._id}`)}>View Profile</button>
-            <button type="button" className="adrawer-btn primary">Reply</button>
-          </>
-        }
-        width={720}
-      >
-        {drawerTab === 'conversation' && (
-          messagesLoading ? <div className="chm-empty">Loading messages…</div>
-            : messages.length === 0 ? <div className="chm-empty">No messages in this chat</div>
-              : (
-                <div className="adrawer-messages">
-                  {[...messages].reverse().map((m) => (
-                    <div key={m._id} className={`adrawer-msg ${String(m.user) === String(buyer?._id) ? 'received' : 'sent'}`}>
-                      <div>{m.content}</div>
-                      <div className="adrawer-msg-time">{formatDate(m.createdAt)}</div>
-                    </div>
-                  ))}
-                </div>
-              )
-        )}
-
-        {drawerTab === 'buyer' && buyer && (
-          <div>
-            <dl className="adrawer-kv">
-              <dt>Name</dt><dd>{buyer.name}</dd>
-              <dt>Email</dt><dd>{buyer.email || '—'}</dd>
-              <dt>Phone</dt><dd>{buyer.phone || '—'}</dd>
-            </dl>
-            <div className="adrawer-actions" style={{ marginTop: 12 }}>
-              <button type="button" className="adrawer-btn" onClick={() => navigate(`/admin/users/${buyer._id}`)}>Full Profile</button>
-            </div>
-          </div>
-        )}
-
-        {drawerTab === 'property' && (
-          drawer?.property ? (
-            <div>
-              {propImage(drawer.property) && (
-                <img src={propImage(drawer.property)} alt="" className="chm-drawer-img" />
-              )}
-              <dl className="adrawer-kv">
-                <dt>Title</dt><dd>{drawer.property.title || '—'}</dd>
-                <dt>Price</dt><dd>${Number(drawer.property.price || 0).toLocaleString()}</dd>
-                <dt>Status</dt><dd>{drawer.property.propertyStatus || '—'}</dd>
-              </dl>
-            </div>
-          ) : <div className="chm-empty">No property linked</div>
-        )}
-
-        {drawerTab === 'timeline' && (
-          <div className="adrawer-timeline">
-            {[...messages].reverse().slice(0, 12).map((m, i) => (
-              <div key={m._id || i} className="adrawer-tl-item">
-                <div className="adrawer-tl-label">
-                  {String(m.user) === String(buyer?._id) ? `${buyer?.name || 'Buyer'} sent a message` : 'Reply sent'}
-                </div>
-                <div className="adrawer-tl-time">{formatShort(m.createdAt)}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {drawerTab === 'notes' && (
-          <div>
-            {(notes[drawer?._id] || []).map((n, i) => (
-              <div key={i} className="adrawer-note">{n.text}<div className="adrawer-note-time">{timeAgo(n.at)}</div></div>
-            ))}
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <input
-                className="chm-note-input"
-                placeholder="Add internal note…"
-                value={noteDraft}
-                onChange={(e) => setNoteDraft(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && saveNote()}
-              />
-              <button type="button" className="adrawer-btn primary" onClick={saveNote}>Save</button>
-            </div>
-          </div>
-        )}
-      </AdminDrawer>
 
       {toast && <div className="um-toast" role="status">{toast}</div>}
     </div>

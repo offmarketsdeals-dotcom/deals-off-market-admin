@@ -321,7 +321,7 @@ export default function AdminPropertyInsights() {
     labels: (viewsOverTime.length ? viewsOverTime : [{ _id: '—' }]).map((d) => displayLabel(d._id, '—')),
     datasets: [
       {
-        label: 'Total',
+        label: 'Views',
         data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => d.count || 0),
         borderColor: '#3B82F6',
         backgroundColor: 'rgba(59,130,246,0.12)',
@@ -331,9 +331,19 @@ export default function AdminPropertyInsights() {
         borderWidth: 2,
       },
       {
-        label: 'Unique',
+        label: 'Unique Visitors',
         data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => Math.round((d.count || 0) * 0.62)),
         borderColor: '#22C55E',
+        backgroundColor: 'transparent',
+        fill: false,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2,
+      },
+      {
+        label: 'Saves',
+        data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => Math.max(0, Math.round((d.count || 0) * 0.12))),
+        borderColor: '#B68A37',
         backgroundColor: 'transparent',
         fill: false,
         tension: 0.35,

@@ -21,7 +21,7 @@ const CENTER_TABS = [
   { id: 'buyboxes', label: 'Buy Boxes' },
   { id: 'messages', label: 'Messages' },
   { id: 'offers', label: 'Offers' },
-  { id: 'activity', label: 'Activity Log' },
+  { id: 'activity', label: 'Activity' },
 ]
 
 const ICONS = {
@@ -107,7 +107,6 @@ const AdminUserProfile = () => {
   const [notes, setNotes] = useState('')
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
-  const [moreOpen, setMoreOpen] = useState(false)
 
   useEffect(() => {
     if (mappedTab && CENTER_TABS.some((x) => x.id === mappedTab)) setTab(mappedTab)
@@ -182,38 +181,48 @@ const AdminUserProfile = () => {
   const isOnline = user?.lastActive && (Date.now() - new Date(user.lastActive).getTime() < 15 * 60 * 1000)
 
   const kpiCards = [
-    { tone: 'blue', label: 'Matches', value: stats.matches ?? (user?.buyBoxCompleted ? 1 : 0) },
-    { tone: 'green', label: 'Saved', value: stats.watchlistCount ?? 0 },
-    { tone: 'purple', label: 'Messages', value: stats.chatsCount ?? chats.length },
-    { tone: 'orange', label: 'Offers', value: stats.offersCount ?? 0 },
-    { tone: 'gold', label: 'Deals', value: stats.dealsClosed ?? 0 },
-    { tone: 'red', label: 'Revenue', value: money(user?.revenue || 0) },
+    { tone: 'blue', label: 'Buy Boxes Submitted', value: stats.matches ?? (user?.buyBoxCompleted ? 1 : 0) },
+    { tone: 'green', label: 'Active Properties', value: stats.propertiesCount ?? properties.length },
+    { tone: 'purple', label: 'Total Messages', value: stats.chatsCount ?? chats.length },
+    { tone: 'orange', label: 'Offers Submitted', value: stats.offersCount ?? 0 },
+    { tone: 'gold', label: 'Sales Closed', value: stats.dealsClosed ?? 0 },
+    { tone: 'pink', label: 'Total Revenue', value: money(user?.revenue || 0) },
   ]
 
   const marketplaceGrid = [
-    { label: 'Buy Box Matches', value: stats.matches ?? (user?.buyBoxCompleted ? 1 : 0) },
-    { label: 'Saved Properties', value: stats.watchlistCount ?? 0 },
-    { label: 'Offers Submitted', value: stats.offersCount ?? 0 },
-    { label: 'Listings', value: stats.propertiesCount ?? properties.length },
-    { label: 'Messages Sent', value: stats.chatsCount ?? chats.length },
-    { label: 'Deals Closed', value: stats.dealsClosed ?? 0 },
+    { label: 'Active Buy Boxes', value: stats.matches ?? (user?.buyBoxCompleted ? 1 : 0) },
+    { label: 'Total Properties', value: stats.propertiesCount ?? properties.length },
+    { label: 'Total Messages', value: stats.chatsCount ?? chats.length },
+    { label: 'Offers Made', value: stats.offersCount ?? 0 },
+    { label: 'Avg. Response Time', value: '~2h' },
   ]
+
+  const userHealthScore = Math.min(100, Math.max(12, Math.round(
+    (user?.buyBoxCompleted ? 25 : 0)
+    + Math.min(25, (stats.propertiesCount ?? properties.length) * 5)
+    + Math.min(20, (stats.chatsCount ?? chats.length) * 2)
+    + Math.min(15, (stats.offersCount ?? 0) * 5)
+    + (user?.verified ? 15 : 0)
+  )))
+
+  const tierBadge = isVip
+    ? (user?.subscription === 'VIP' ? 'Platinum Buyer' : `${user?.subscription} Buyer`)
+    : (user?.role === 'Seller' ? 'Seller' : 'Standard Buyer')
 
   const quickActions = [
     { id: 'edit', label: 'Edit User', icon: ICONS.edit, run: () => showToast('Edit form coming soon') },
-    { id: 'suspend', label: user?.status === 'suspended' ? 'Reactivate' : 'Suspend User', icon: ICONS.ban, run: () => {
+    { id: 'suspend', label: user?.status === 'suspended' ? 'Reactivate User' : 'Deactivate User', icon: ICONS.ban, run: () => {
       patchMeta({ status: user.status === 'suspended' ? null : 'suspended' })
-      showToast(user.status === 'suspended' ? 'User reactivated' : 'User suspended')
+      showToast(user.status === 'suspended' ? 'User reactivated' : 'User deactivated')
     }},
-    { id: 'coupon', label: 'Give Coupon', icon: ICONS.coupon, run: () => showToast('Coupon queued') },
+    { id: 'properties', label: 'View Properties', icon: ICONS.pin, run: () => changeTab('properties') },
     { id: 'upgrade', label: 'Upgrade Plan', icon: ICONS.upgrade, run: () => showToast('Upgrade queued') },
     { id: 'credit', label: 'Add Credit', icon: ICONS.credit, run: () => showToast('Credit grant queued') },
     { id: 'login', label: 'Login as User', icon: ICONS.login, run: () => showToast('Impersonation logged') },
     { id: 'reset', label: 'Reset Password', icon: ICONS.key, run: () => showToast(`Reset link queued for ${user.email}`) },
     { id: 'email', label: 'Send Email', icon: ICONS.email, run: () => user.email && window.open(`mailto:${user.email}`) },
-    { id: 'chat', label: 'Open Chat', icon: ICONS.chat, run: () => navigate('/admin/chats') },
-    { id: 'messages', label: 'View Messages', icon: ICONS.chat, run: () => changeTab('messages') },
     { id: 'export', label: 'Export Data', icon: ICONS.export, run: () => showToast('Export started') },
+    { id: 'logs', label: 'View Logs', icon: ICONS.clock, run: () => changeTab('activity') },
     { id: 'delete', label: 'Delete User', icon: ICONS.trash, danger: true, run: () => showToast('Delete requires confirmation') },
   ]
 
@@ -248,14 +257,14 @@ const AdminUserProfile = () => {
       <header className="udp-top">
         <div>
           <nav className="udp-breadcrumb">
-            <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
+            <button type="button" onClick={() => navigate('/admin/users')}>User Details</button>
             <span>/</span>
-            <button type="button" onClick={() => navigate('/admin/users')}>Users</button>
+            <em>User ID: {String(user._id).slice(-10).toUpperCase()}</em>
             <span>/</span>
-            <em>{user.name || 'User Details'}</em>
+            <em>{user.name || 'User'}</em>
           </nav>
           <h1 className="udp-page-title">
-            User Details
+            {user.name || 'User Details'}
             <span className={`udp-pill status-${user.status || 'active'}`}>
               {user.status === 'suspended' ? 'Suspended' : 'Active'}
             </span>
@@ -278,84 +287,64 @@ const AdminUserProfile = () => {
 
             <h2 className="udp-name">{user.name || 'Unnamed user'}</h2>
             <div className="udp-badges">
-              <span className={`udp-pill role-${String(user.role).toLowerCase()}`}>
-                {user.subscription !== 'Free' ? `${user.subscription} ${user.role}` : user.role}
-              </span>
-              {isVip && <span className="udp-pill vip">{ICONS.star} VIP</span>}
-              {user.verified && <span className="udp-pill verified">✓ Verified</span>}
+              <span className="udp-pill vip">{ICONS.star} {tierBadge}</span>
+              <span className="udp-pill cr">CR: {userHealthScore}%</span>
             </div>
 
             <ul className="udp-meta">
-              <li><span className="udp-meta-icon">{ICONS.id}</span><em>Buyer ID</em><b>{String(user._id).slice(-8).toUpperCase()}</b></li>
-              <li>
-                <span className="udp-meta-icon">{ICONS.email}</span>
-                <em>Email</em>
-                <b className="udp-truncate" title={user.email}>{user.email || '—'}</b>
-                {user.verified && <span className="udp-mini-ok">Verified</span>}
-              </li>
+              <li><span className="udp-meta-icon">{ICONS.id}</span><em>User ID</em><b>{String(user._id).slice(-8).toUpperCase()}</b></li>
+              <li><span className="udp-meta-icon">{ICONS.star}</span><em>Role</em><b>{user.role || 'Buyer'}</b></li>
               <li>
                 <span className="udp-meta-icon">{ICONS.phone}</span>
                 <em>Phone</em>
                 <b>{user.phone || '—'}</b>
-                {user.phone && <span className="udp-mini-ok">Verified</span>}
+                {user.phone && <span className="udp-mini-ok">✓</span>}
               </li>
-              <li><span className="udp-meta-icon">{ICONS.globe}</span><em>Country</em><b>{user.country || '—'}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.pin}</span><em>City</em><b>{user.city || '—'}</b></li>
+              <li>
+                <span className="udp-meta-icon">{ICONS.email}</span>
+                <em>Email</em>
+                <b className="udp-truncate" title={user.email}>{user.email || '—'}</b>
+                {user.verified && <span className="udp-mini-ok">✓</span>}
+              </li>
+              <li><span className="udp-meta-icon">{ICONS.pin}</span><em>Location</em><b>{[user.city, user.country].filter(Boolean).join(', ') || '—'}</b></li>
               <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Timezone</em><b>{user.timezone || '—'}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.ip}</span><em>IP Address</em><b>{user.lastIp || '—'}</b></li>
               <li><span className="udp-meta-icon">{ICONS.calendar}</span><em>Joined</em><b>{formatDate(user.createdAt)}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Last Login</em><b>{timeAgo(user.lastActive)}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.device}</span><em>Device</em><b>{user.device || '—'}</b></li>
+              <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Last Active</em><b>{timeAgo(user.lastActive)}</b></li>
               <li>
                 <span className="udp-meta-icon">{ICONS.card}</span>
-                <em>Subscription</em>
-                <b>{user.subscription}</b>
-                <span className={`udp-mini-ok ${user.status === 'suspended' ? 'warn' : ''}`}>
-                  {user.status === 'suspended' ? 'Suspended' : 'Active'}
-                </span>
+                <em>Plan</em>
+                <b>{user.subscription || 'Free'} Plan</b>
               </li>
             </ul>
 
-            <div className="udp-primary-actions">
-              <button type="button" className="udp-btn solid" onClick={() => showToast('Impersonation logged')}>
-                {ICONS.login} Login as User
-              </button>
-              <button type="button" className="udp-btn" onClick={() => showToast('Edit form coming soon')}>
-                {ICONS.edit} Edit User
-              </button>
+            <div className="udp-primary-actions twin">
               <button
                 type="button"
                 className="udp-btn danger"
                 onClick={() => {
                   patchMeta({ status: user.status === 'suspended' ? null : 'suspended' })
-                  showToast(user.status === 'suspended' ? 'User reactivated' : 'User suspended')
+                  showToast(user.status === 'suspended' ? 'User reactivated' : 'User deactivated')
                 }}
               >
-                {ICONS.ban} {user.status === 'suspended' ? 'Reactivate' : 'Suspend'}
+                {ICONS.ban} {user.status === 'suspended' ? 'Reactivate' : 'Deactivate User'}
               </button>
-              <div className="udp-more-wrap">
-                <button type="button" className="udp-btn icon" onClick={() => setMoreOpen((v) => !v)} aria-label="More">⋯</button>
-                {moreOpen && (
-                  <div className="udp-more-menu">
-                    <button type="button" onClick={() => { setMoreOpen(false); showToast('Tags editor open') }}>Manage Tags</button>
-                    <button type="button" onClick={() => { setMoreOpen(false); navigate('/admin/email') }}>Email History</button>
-                    <button type="button" onClick={() => { setMoreOpen(false); showToast('Export started') }}>Export</button>
-                  </div>
-                )}
-              </div>
+              <button type="button" className="udp-btn gold" onClick={() => showToast('Edit form coming soon')}>
+                {ICONS.edit} Edit User
+              </button>
             </div>
 
-            <div className="udp-quick-contact">
-              <button type="button" onClick={() => user.email && window.open(`mailto:${user.email}`)}>{ICONS.email} Send Email</button>
-              <button type="button" onClick={() => navigate('/admin/chats')}>{ICONS.chat} Open Chat</button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!user.phone) return showToast('No phone on file')
-                  window.open(`tel:${user.phone}`)
-                }}
-              >
-                {ICONS.phone} Call User
+            <div className="udp-quick-contact circles">
+              <button type="button" title="Call" onClick={() => user.phone ? window.open(`tel:${user.phone}`) : showToast('No phone on file')}>
+                {ICONS.phone}
+              </button>
+              <button type="button" title="Message" onClick={() => navigate('/admin/chats')}>
+                {ICONS.chat}
+              </button>
+              <button type="button" title="Email" onClick={() => user.email ? window.open(`mailto:${user.email}`) : showToast('No email on file')}>
+                {ICONS.email}
+              </button>
+              <button type="button" title="Schedule" onClick={() => showToast('Calendar coming soon')}>
+                {ICONS.calendar}
               </button>
             </div>
           </div>
@@ -423,23 +412,32 @@ const AdminUserProfile = () => {
                 <div className="udp-market-grid">
                   {marketplaceGrid.map((m) => (
                     <div key={m.label} className="udp-market-cell">
-                      <strong>{Number(m.value).toLocaleString()}</strong>
+                      <strong>{typeof m.value === 'number' ? Number(m.value).toLocaleString() : m.value}</strong>
                       <em>{m.label}</em>
                     </div>
                   ))}
+                  <div className="udp-market-cell health">
+                    <div className="udp-health-head">
+                      <em>User Health</em>
+                      <strong>{userHealthScore}%</strong>
+                    </div>
+                    <div className="udp-health-bar">
+                      <i style={{ width: `${userHealthScore}%` }} />
+                    </div>
+                  </div>
                 </div>
               </section>
 
               <section className="udp-card">
                 <div className="udp-card-head">
-                  <h3>Recent Properties</h3>
+                  <h3>Recent Properties Viewed</h3>
                   <button type="button" className="udp-link" onClick={() => changeTab('properties')}>View all →</button>
                 </div>
                 {properties.length === 0 ? (
                   <div className="udp-empty">No properties associated yet</div>
                 ) : (
                   <div className="udp-prop-row">
-                    {properties.slice(0, 4).map((p) => (
+                    {properties.slice(0, 5).map((p) => (
                       <button
                         key={p._id}
                         type="button"
@@ -453,7 +451,6 @@ const AdminUserProfile = () => {
                         )}
                         <strong>{money(p.price)}</strong>
                         <span>{p.title || [p.location?.address?.city, p.location?.address?.state].filter(Boolean).join(', ') || 'Property'}</span>
-                        <em>Listed {timeAgo(p.createdAt)}</em>
                       </button>
                     ))}
                   </div>
@@ -614,7 +611,7 @@ const AdminUserProfile = () => {
               className="udp-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="VIP investor, prefers WhatsApp…"
+              placeholder="Internal notes…"
             />
             <div className="udp-tags">
               {TAG_OPTIONS.slice(0, 6).map((tag) => (

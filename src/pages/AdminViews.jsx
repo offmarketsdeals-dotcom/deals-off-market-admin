@@ -8,7 +8,7 @@ import {
   useAdminPropertyOffers,
   useAdminControlCenter,
 } from '../hooks/useAdminQueries'
-import { EmailPerfLine } from '../components/Charts/Charts'
+import { ViewsPerfLine } from '../components/Charts/Charts'
 import config from '../api/config'
 import {
   enrichProperty,
@@ -158,11 +158,20 @@ const AdminViews = () => {
   }, [enriched, meta, ccData])
 
   const chartSeries = useMemo(() => {
-    const total = totals.views || 0
-    const base = Math.max(12, Math.round(total / 18))
-    const sent = [0.7, 0.85, 0.75, 1.05, 0.95, 1.15, 1].map((m) => Math.round(base * m))
-    return { labels: weekLabels(), sent, opened: sent.map((n) => Math.round(n * 0.55)), clicked: sent.map((n) => Math.round(n * 0.2)) }
-  }, [totals.views])
+    const viewsTotal = totals.views || 0
+    const uniqueTotal = totals.unique || Math.round(viewsTotal * 0.62)
+    const savesTotal = totals.saves || 0
+    const viewsBase = Math.max(8, Math.round(viewsTotal / 18))
+    const uniqueBase = Math.max(4, Math.round(uniqueTotal / 18))
+    const savesBase = Math.max(1, Math.round(savesTotal / 18))
+    const weights = [0.7, 0.85, 0.75, 1.05, 0.95, 1.15, 1]
+    return {
+      labels: weekLabels(),
+      views: weights.map((m) => Math.round(viewsBase * m)),
+      unique: weights.map((m) => Math.round(uniqueBase * m)),
+      saves: weights.map((m) => Math.round(savesBase * m)),
+    }
+  }, [totals.views, totals.unique, totals.saves])
 
   const topViewed = useMemo(() => [...enriched].sort((a, b) => b.engagement.views - a.engagement.views).slice(0, 5), [enriched])
   const topSaved = useMemo(() => [...enriched].sort((a, b) => b.engagement.saves - a.engagement.saves).slice(0, 5), [enriched])
@@ -393,7 +402,12 @@ const AdminViews = () => {
           <h3>Views Over Time</h3>
           <p>Last 7 days marketplace traffic</p>
           <div className="pv-chart">
-            <EmailPerfLine labels={chartSeries.labels} sent={chartSeries.sent} opened={chartSeries.opened} clicked={chartSeries.clicked} />
+            <ViewsPerfLine
+              labels={chartSeries.labels}
+              views={chartSeries.views}
+              unique={chartSeries.unique}
+              saves={chartSeries.saves}
+            />
           </div>
         </div>
 
@@ -688,7 +702,7 @@ const AdminViews = () => {
                   <div className="pm-drawer-stats">
                     {[
                       { tone: 'blue', label: 'Views', value: drawerEng?.views, tab: 'viewers' },
-                      { tone: 'teal', label: 'Unique', value: drawerEng?.unique, tab: 'viewers' },
+                      { tone: 'teal', label: 'Unique Visitors', value: drawerEng?.unique, tab: 'viewers' },
                       { tone: 'pink', label: 'Saves', value: drawerEng?.saves, insight: 'saves' },
                       { tone: 'green', label: 'Matches', value: drawerEng?.matches, insight: 'views' },
                       { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads, insight: 'questions' },
