@@ -248,13 +248,13 @@
 
 .smsa-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 960px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 11px;
 }
 
-.smsa-table.logs { min-width: 1180px; }
+.smsa-table.logs { min-width: 1280px; }
 
 .smsa-table th {
   text-align: left;
@@ -276,6 +276,28 @@
 
 .smsa-table tbody tr { cursor: pointer; }
 .smsa-table tbody tr:hover { background: #F9FAFB; }
+
+/* Keep Date + Actions from collapsing / overlapping */
+.smsa-table th:nth-last-child(2),
+.smsa-table td.smsa-date {
+  width: 110px;
+  min-width: 110px;
+  white-space: nowrap;
+}
+
+.smsa-table th:last-child,
+.smsa-table td.smsa-actions {
+  width: 56px;
+  min-width: 56px;
+  max-width: 56px;
+  text-align: center;
+  overflow: visible;
+}
+
+.smsa-table tbody tr:has(.um-menu) {
+  position: relative;
+  z-index: 40;
+}
 
 .smsa-camp-name {
   display: block;
@@ -377,6 +399,19 @@
 .smsa-actions {
   position: relative;
   white-space: nowrap;
+  overflow: visible;
+}
+
+.smsa-actions .um-actions-wrap {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.smsa-actions .um-menu {
+  right: 0;
+  left: auto;
+  width: 180px;
 }
 
 .smsa-pager {

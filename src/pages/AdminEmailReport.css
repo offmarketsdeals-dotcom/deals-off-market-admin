@@ -330,9 +330,22 @@
 .emc-actions {
   white-space: nowrap;
   position: relative;
+  width: 56px;
+  min-width: 56px;
+  overflow: visible;
 }
 
-.emc-actions .um-menu { position: relative; }
+.emc-actions .um-actions-wrap {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.emc-actions .um-menu {
+  right: 0;
+  left: auto;
+  width: 180px;
+}
 
 .emc-icon {
   border: none;

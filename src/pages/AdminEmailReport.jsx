@@ -394,19 +394,20 @@ const AdminEmailReport = () => {
                         <td className="emc-rev">${c.revenue.toLocaleString()}</td>
                         <td><span className="emc-status sent">{c.status}</span></td>
                         <td className="emc-actions" onClick={(e) => e.stopPropagation()}>
-                          <div className="um-menu">
+                          <div className="um-actions-wrap">
                             <button
                               type="button"
-                              className="um-menu-btn"
+                              className={`um-more${menuOpen === c.id ? ' open' : ''}`}
+                              aria-label="Actions"
                               onClick={() => setMenuOpen(menuOpen === c.id ? null : c.id)}
                             >
                               ⋮
                             </button>
                             {menuOpen === c.id && (
-                              <div className="um-menu-pop">
-                                <button type="button" onClick={() => { setSelectedCampaign(c); showToast('Campaign selected') }}>View</button>
-                                <button type="button" onClick={() => showToast('Duplicated')}>Duplicate</button>
-                                <button type="button" onClick={() => showToast('Resend queued')}>Resend</button>
+                              <div className="um-menu">
+                                <button type="button" onClick={() => { setMenuOpen(null); setSelectedCampaign(c); showToast('Campaign selected') }}>View</button>
+                                <button type="button" onClick={() => { setMenuOpen(null); showToast('Duplicated') }}>Duplicate</button>
+                                <button type="button" onClick={() => { setMenuOpen(null); showToast('Resend queued') }}>Resend</button>
                               </div>
                             )}
                           </div>

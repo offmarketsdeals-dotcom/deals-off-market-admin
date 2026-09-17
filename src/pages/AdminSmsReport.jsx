@@ -429,21 +429,22 @@ const AdminSmsReport = () => {
                       <td>{c.replies}</td>
                       <td>{c.clicks}</td>
                       <td>{c.optOuts}</td>
-                      <td>{formatDay(c.date)}</td>
+                      <td className="smsa-date">{formatDay(c.date)}</td>
                       <td className="smsa-actions" onClick={(e) => e.stopPropagation()}>
-                        <div className="um-menu">
+                        <div className="um-actions-wrap">
                           <button
                             type="button"
-                            className="um-menu-btn"
+                            className={`um-more${menuOpen === c.id ? ' open' : ''}`}
+                            aria-label="Actions"
                             onClick={() => setMenuOpen(menuOpen === c.id ? null : c.id)}
                           >
                             ⋮
                           </button>
                           {menuOpen === c.id && (
-                            <div className="um-menu-pop">
-                              <button type="button" onClick={() => { setCampaignFilter(c.id); showToast(`Filtered: ${c.name}`) }}>View Logs</button>
-                              <button type="button" onClick={() => showToast('Duplicated')}>Duplicate</button>
-                              <button type="button" onClick={() => showToast('Resend queued')}>Resend</button>
+                            <div className="um-menu">
+                              <button type="button" onClick={() => { setMenuOpen(null); setCampaignFilter(c.id); showToast(`Filtered: ${c.name}`) }}>View Logs</button>
+                              <button type="button" onClick={() => { setMenuOpen(null); showToast('Duplicated') }}>Duplicate</button>
+                              <button type="button" onClick={() => { setMenuOpen(null); showToast('Resend queued') }}>Resend</button>
                             </div>
                           )}
                         </div>
@@ -500,21 +501,22 @@ const AdminSmsReport = () => {
                       <td>
                         <span className={`smsa-status ${l.status.toLowerCase()}`}>{l.status}</span>
                       </td>
-                      <td className="nowrap">{formatDay(l.date)}</td>
+                      <td className="smsa-date nowrap">{formatDay(l.date)}</td>
                       <td className="smsa-actions" onClick={(e) => e.stopPropagation()}>
-                        <div className="um-menu">
+                        <div className="um-actions-wrap">
                           <button
                             type="button"
-                            className="um-menu-btn"
+                            className={`um-more${menuOpen === l.id ? ' open' : ''}`}
+                            aria-label="Actions"
                             onClick={() => setMenuOpen(menuOpen === l.id ? null : l.id)}
                           >
                             ⋮
                           </button>
                           {menuOpen === l.id && (
-                            <div className="um-menu-pop">
-                              <button type="button" onClick={() => { setDrawer(l); setDrawerTab('overview') }}>View</button>
-                              <button type="button" onClick={() => showToast('Resend queued')}>Resend</button>
-                              <button type="button" onClick={() => showToast('Copied message')}>Copy Message</button>
+                            <div className="um-menu">
+                              <button type="button" onClick={() => { setMenuOpen(null); setDrawer(l); setDrawerTab('overview') }}>View</button>
+                              <button type="button" onClick={() => { setMenuOpen(null); showToast('Resend queued') }}>Resend</button>
+                              <button type="button" onClick={() => { setMenuOpen(null); showToast('Copied message') }}>Copy Message</button>
                             </div>
                           )}
                         </div>
