@@ -153,6 +153,8 @@ export const estimateEngagement = (property) => {
       matches: cached.matches ?? 0,
       offers: cached.offers ?? 0,
       leads: cached.leads ?? cached.questions ?? 0,
+      conversations: cached.conversations ?? property?.conversations ?? 0,
+      shares: cached.shares ?? property?.shares ?? 0,
       avgTime: cached.avgTime || '02:12',
       live: true,
     }
@@ -164,6 +166,8 @@ export const estimateEngagement = (property) => {
     matches: views ? Math.max(0, Math.floor(views * (0.015 + (seed % 4) / 100))) : 0,
     offers: views ? Math.max(0, Math.floor(views * (0.008 + (seed % 3) / 100))) : 0,
     leads: views ? Math.max(0, Math.floor(views * (0.03 + (seed % 5) / 100))) : 0,
+    conversations: Number(property?.conversations || 0),
+    shares: Number(property?.shares || 0),
     avgTime: `0${1 + (seed % 4)}:${String(10 + (seed % 50)).padStart(2, '0')}`,
     live: false,
   }
@@ -174,12 +178,16 @@ export const enrichProperty = (property, { owner = null, meta = null } = {}) => 
   const eng = estimateEngagement(property)
   const status = resolveStatus(property, m)
   const listingType = m.listingType || (m.featured ? 'featured' : 'standard')
+  const typeName = property?.propertyType?.name
+    || (typeof property?.propertyType === 'string' ? property.propertyType : null)
+    || '—'
   return {
     ...property,
     owner,
     ownerId: owner?._id || property.user,
     meta: m,
     listingType,
+    propertyTypeName: typeName,
     featured: Boolean(m.featured || listingType === 'featured'),
     displayStatus: status,
     engagement: eng,

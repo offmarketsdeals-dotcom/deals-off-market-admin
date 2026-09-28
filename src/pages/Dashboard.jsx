@@ -345,6 +345,23 @@ const Dashboard = () => {
     const userById = {}
     allUsers.forEach((u) => { userById[String(u._id)] = u })
 
+    const tierByUser = cc.tierByUser || {}
+    let freeUsers = 0
+    let premiumUsers = 0
+    let vipUsers = 0
+    allUsers.forEach((u) => {
+      const raw = String(tierByUser[String(u._id)] || u.subscription || u.plan || 'free').toLowerCase()
+      if (raw === 'vip') vipUsers += 1
+      else if (raw === 'premium') premiumUsers += 1
+      else freeUsers += 1
+    })
+    // Prefer control-center paid counts when present; free = remaining users
+    const ccBiz = cc.business || {}
+    if (ccBiz.premiumUsers != null) premiumUsers = Number(ccBiz.premiumUsers) || 0
+    if (ccBiz.vipUsers != null) vipUsers = Number(ccBiz.vipUsers) || 0
+    freeUsers = Math.max(0, totalUsers - premiumUsers - vipUsers)
+    const paidSubscribers = premiumUsers + vipUsers
+
     const sellerMap = {}
     allProperties.forEach((p) => {
       const ownerId = p.user ? String(p.user) : null
@@ -355,12 +372,12 @@ const Dashboard = () => {
           views: 0,
           count: 0,
           user: userById[ownerId] || null,
-          tier: cc.tierByUser?.[ownerId] || null,
+          tier: tierByUser[ownerId] || null,
         }
       }
       sellerMap[ownerId].views += p.totalViews || 0
       sellerMap[ownerId].count += 1
-      if (!sellerMap[ownerId].tier && cc.tierByUser?.[ownerId]) sellerMap[ownerId].tier = cc.tierByUser[ownerId]
+      if (!sellerMap[ownerId].tier && tierByUser[ownerId]) sellerMap[ownerId].tier = tierByUser[ownerId]
     })
     const topSellers = Object.values(sellerMap).sort((a, b) => b.views - a.views).slice(0, 5)
 
@@ -382,8 +399,15 @@ const Dashboard = () => {
       totalUsers, usersTrend: trend7d(allUsers), totalProperties, active, sold, pendingProps, totalViews,
       activeBuyBoxes: buyBoxUsers.length, newBuyBoxThisWeek, withoutBuyBox, newUsersThisWeek,
       topProperty, topSellers, recent, propTrend: trend7d(allProperties),
+      subscribers: {
+        // Headline = paid (Premium + VIP); subline shows full Free · Premium · VIP split
+        total: paidSubscribers,
+        free: freeUsers,
+        premium: premiumUsers,
+        vip: vipUsers,
+      },
     }
-  }, [allUsers, allProperties, usersData, propertiesData, cc.tierByUser])
+  }, [allUsers, allProperties, usersData, propertiesData, cc.tierByUser, cc.business])
 
   const topPropId = metrics.topProperty?._id
   const { data: topInsightsData } = useAdminPropertyInsights(topPropId)
@@ -432,7 +456,14 @@ const Dashboard = () => {
   /* ---- Primary stats ---- */
   const primaryStats = [
     { tone: 'blue', icon: 'users', label: 'Total Users', value: metrics.totalUsers, delta: metrics.usersTrend, href: '/admin/users' },
-    { tone: 'purple', icon: 'star', label: 'Subscribers', value: SAMPLE.subscribers.total, sub: `${SAMPLE.subscribers.free} Free · ${SAMPLE.subscribers.premium} Premium · ${SAMPLE.subscribers.vip} VIP`, href: '/admin/users?filter=subscribers' },
+    {
+      tone: 'purple',
+      icon: 'star',
+      label: 'Subscribers',
+      value: metrics.subscribers.total,
+      sub: `${metrics.subscribers.free} Free · ${metrics.subscribers.premium} Premium · ${metrics.subscribers.vip} VIP`,
+      href: '/admin/users?filter=subscribers',
+    },
     { tone: 'orange', icon: 'briefcase', label: 'Active Deals', value: metrics.active, delta: metrics.propTrend, href: '/admin/properties?status=active' },
     { tone: 'green', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, delta: null, href: '/admin/users?buyBox=yes' },
     { tone: 'gold', icon: 'dollar', label: 'Revenue (MTD)', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), delta: 9, href: '/admin/reports' },
@@ -486,9 +517,9 @@ const Dashboard = () => {
     { label: 'Renewals This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users', tone: 'teal' },
     { label: 'Failed Payments', value: business.failedPayments ?? 0, href: '/admin/users', tone: 'red' },
     { label: 'Trial Users', value: business.trialUsers ?? 0, href: '/admin/users', tone: 'orange' },
-    { label: 'Free Users', value: business.freeUsers ?? SAMPLE.subscribers.free, href: '/admin/users', tone: 'indigo' },
-    { label: 'Premium Users', value: business.premiumUsers ?? SAMPLE.subscribers.premium, href: '/admin/users', tone: 'pink' },
-    { label: 'VIP Users', value: business.vipUsers ?? SAMPLE.subscribers.vip, href: '/admin/users', tone: 'gold' },
+    { label: 'Free Users', value: metrics.subscribers.free, href: '/admin/users', tone: 'indigo' },
+    { label: 'Premium Users', value: metrics.subscribers.premium, href: '/admin/users?filter=subscribers', tone: 'pink' },
+    { label: 'VIP Users', value: metrics.subscribers.vip, href: '/admin/users?filter=subscribers', tone: 'gold' },
   ]
 
   const userHealthItems = [

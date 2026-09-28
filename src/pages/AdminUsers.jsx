@@ -75,6 +75,7 @@ const AdminUsers = () => {
   const [toast, setToast] = useState('')
   const [modal, setModal] = useState(null)
   const [notesDraft, setNotesDraft] = useState('')
+  const [activeKpi, setActiveKpi] = useState(null)
 
   const { error, refetch, isFetching } = useAdminUsers(1, 10)
   const { data: allData, isLoading, refetch: refetchAll } = useAdminUsers(1, 1000)
@@ -214,7 +215,10 @@ const AdminUsers = () => {
     setMetaTick((t) => t + 1)
   }
 
-  const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
+  const setFilter = (key, value) => {
+    setActiveKpi(null)
+    setFilters((f) => ({ ...f, [key]: value }))
+  }
 
   const toggle = (id) => {
     setSelected((prev) => {
@@ -377,13 +381,49 @@ const AdminUsers = () => {
   }
 
   const kpis = [
-    { tone: 'blue', icon: 'users', label: 'Users', value: stats.users, delta: stats.usersDelta },
-    { tone: 'purple', icon: 'sellers', label: 'Sellers', value: stats.sellers, delta: stats.sellersDelta },
-    { tone: 'green', icon: 'buybox', label: 'Buy Boxes', value: stats.buyBoxes, delta: stats.buyBoxesDelta },
-    { tone: 'orange', icon: 'revenue', label: 'Revenue', value: money(stats.revenue), delta: stats.revenueDelta },
-    { tone: 'cyan', icon: 'properties', label: 'Properties', value: stats.properties, delta: stats.propertiesDelta },
-    { tone: 'pink', icon: 'messages', label: 'Messages', value: stats.messages, delta: stats.messagesDelta },
+    { id: 'users', tone: 'blue', icon: 'users', label: 'Users', value: stats.users, delta: stats.usersDelta, hint: 'Showing all users' },
+    { id: 'sellers', tone: 'purple', icon: 'sellers', label: 'Sellers', value: stats.sellers, delta: stats.sellersDelta, hint: 'Filtered to sellers' },
+    { id: 'buybox', tone: 'green', icon: 'buybox', label: 'Buy Boxes', value: stats.buyBoxes, delta: stats.buyBoxesDelta, hint: 'Filtered to users with buy boxes' },
+    { id: 'revenue', tone: 'orange', icon: 'revenue', label: 'Revenue', value: money(stats.revenue), delta: stats.revenueDelta, hint: 'Filtered to paid subscribers' },
+    { id: 'properties', tone: 'cyan', icon: 'properties', label: 'Properties', value: stats.properties, delta: stats.propertiesDelta, hint: 'Opening properties' },
+    { id: 'messages', tone: 'pink', icon: 'messages', label: 'Messages', value: stats.messages, delta: stats.messagesDelta, hint: 'Opening chats' },
   ]
+
+  const onKpiClick = (kpi) => {
+    if (kpi.id === 'properties') {
+      navigate('/admin/properties')
+      return
+    }
+    if (kpi.id === 'messages') {
+      navigate('/admin/chats')
+      return
+    }
+
+    const next = activeKpi === kpi.id ? null : kpi.id
+    setActiveKpi(next)
+    setPage(1)
+
+    if (!next) {
+      setFilters((f) => ({ ...f, role: 'all', buyBox: 'all', subscription: 'all' }))
+      showToast('Filter cleared')
+      return
+    }
+
+    if (kpi.id === 'users') {
+      setFilters((f) => ({ ...f, role: 'all', buyBox: 'all', subscription: 'all' }))
+    } else if (kpi.id === 'sellers') {
+      setFilters((f) => ({ ...f, role: 'Seller', buyBox: 'all', subscription: 'all' }))
+    } else if (kpi.id === 'buybox') {
+      setFilters((f) => ({ ...f, role: 'all', buyBox: 'yes', subscription: 'all' }))
+    } else if (kpi.id === 'revenue') {
+      setFilters((f) => ({ ...f, role: 'all', buyBox: 'all', subscription: 'paid' }))
+    }
+
+    showToast(kpi.hint)
+    window.setTimeout(() => {
+      document.getElementById('um-users-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
+  }
 
   return (
     <div className="um">
@@ -412,7 +452,14 @@ const AdminUsers = () => {
 
       <div className="um-kpis">
         {kpis.map((k) => (
-          <div key={k.label} className={`um-kpi t-${k.tone}`}>
+          <button
+            key={k.id}
+            type="button"
+            className={`um-kpi t-${k.tone} is-link${activeKpi === k.id ? ' is-active' : ''}`}
+            onClick={() => onKpiClick(k)}
+            aria-pressed={activeKpi === k.id}
+            title={k.hint}
+          >
             <div className="um-kpi-top">
               <span className="um-kpi-icon"><Icon name={k.icon} size={14} /></span>
               <span className="um-kpi-label">{k.label}</span>
@@ -425,7 +472,7 @@ const AdminUsers = () => {
                 {k.delta >= 0 ? '+' : ''}{k.delta}% vs last 7 days
               </span>
             )}
-          </div>
+          </button>
         ))}
       </div>
 

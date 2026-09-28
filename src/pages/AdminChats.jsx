@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
 import {
@@ -66,6 +66,7 @@ const Avatar = ({ user, size = 32 }) => {
 
 const AdminChats = () => {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [sourceFilter, setSourceFilter] = useState('all')
@@ -92,6 +93,15 @@ const AdminChats = () => {
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(''), 2200)
   }
+
+  // Deep-link from Property Views "Send Message"
+  useEffect(() => {
+    const userId = searchParams.get('user')
+    if (!userId) return
+    setViewMode('inbox')
+    setInboxSearch(userId)
+    showToast('Find this buyer in the inbox to send a message')
+  }, [searchParams])
 
   const allChats = useMemo(() => {
     return (chatsData?.data || []).map((c) => {
@@ -321,8 +331,14 @@ const AdminChats = () => {
       if (listScope === 'unread' && !c.isUnread) return false
       if (listScope === 'vip' && !c.isVip) return false
       if (q) {
-        const hay = (c.participantDocs || []).map((p) => `${p.name} ${p.email}`).join(' ').toLowerCase()
-        if (!hay.includes(q) && !(c.property?.title || '').toLowerCase().includes(q)
+        const hay = (c.participantDocs || [])
+          .map((p) => `${p.name} ${p.email} ${p._id}`)
+          .join(' ')
+          .toLowerCase()
+        const ids = (c.participants || []).map(String).join(' ').toLowerCase()
+        if (!hay.includes(q)
+          && !ids.includes(q)
+          && !(c.property?.title || '').toLowerCase().includes(q)
           && !(c.lastMessage?.content || '').toLowerCase().includes(q)) return false
       }
       return true

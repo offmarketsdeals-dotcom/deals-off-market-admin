@@ -71,6 +71,25 @@ const TABS = [
   { id: 'activity', label: 'Activity' },
 ]
 
+const CAMPAIGN_TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'performance', label: 'Performance' },
+  { id: 'recipients', label: 'Recipients' },
+  { id: 'email', label: 'Email' },
+  { id: 'activity', label: 'Activity' },
+]
+
+const CAMPAIGN_ACTIONS = [
+  { id: 'report', label: 'View Campaign Report' },
+  { id: 'recipients', label: 'View Recipients' },
+  { id: 'email', label: 'View Email' },
+  { id: 'edit', label: 'Edit Campaign' },
+  { id: 'duplicate', label: 'Duplicate Campaign' },
+  { id: 'resend', label: 'Resend Campaign' },
+  { id: 'export', label: 'Export Report' },
+  { id: 'delete', label: 'Delete Campaign', danger: true },
+]
+
 /** Group individual email logs into campaign-like rows */
 const buildCampaigns = (logs) => {
   const map = new Map()
@@ -134,9 +153,15 @@ const AdminEmailReport = () => {
   const pageSize = 6
   const [toast, setToast] = useState('')
   const [selectedCampaign, setSelectedCampaign] = useState(null)
-  const [drawer, setDrawer] = useState(null)
+  const [drawer, setDrawer] = useState(null) // recipient log drawer
   const [drawerTab, setDrawerTab] = useState('overview')
+  const [campaignDrawer, setCampaignDrawer] = useState(null) // campaign detail drawer
+  const [campaignTab, setCampaignTab] = useState('overview')
+  const [editDraft, setEditDraft] = useState(null)
   const [menuOpen, setMenuOpen] = useState(null)
+  const [deletedIds, setDeletedIds] = useState(() => new Set())
+  const [extraCampaigns, setExtraCampaigns] = useState([])
+  const [recipientFocusId, setRecipientFocusId] = useState(null)
 
   const { data, isLoading, error } = useAdminEmailLogs(metric, 1, 200)
 
@@ -149,7 +174,17 @@ const AdminEmailReport = () => {
     showToast._t = window.setTimeout(() => setToast(''), 2200)
   }
 
-  const campaigns = useMemo(() => buildCampaigns(logs), [logs])
+  const builtCampaigns = useMemo(() => buildCampaigns(logs), [logs])
+
+  const campaigns = useMemo(() => {
+    const overrides = new Map(extraCampaigns.map((c) => [c.id, c]))
+    const baseIds = new Set(builtCampaigns.map((c) => c.id))
+    const base = builtCampaigns
+      .filter((c) => !deletedIds.has(c.id))
+      .map((c) => overrides.get(c.id) || c)
+    const onlyExtras = extraCampaigns.filter((c) => !deletedIds.has(c.id) && !baseIds.has(c.id))
+    return [...onlyExtras, ...base]
+  }, [builtCampaigns, deletedIds, extraCampaigns])
 
   const filteredCampaigns = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -164,7 +199,146 @@ const AdminEmailReport = () => {
   const pages = Math.max(1, Math.ceil(filteredCampaigns.length / pageSize) || 1)
   const pageItems = filteredCampaigns.slice((page - 1) * pageSize, page * pageSize)
 
-  const active = selectedCampaign || filteredCampaigns[0] || null
+  const active = selectedCampaign && !deletedIds.has(selectedCampaign.id)
+    ? (campaigns.find((c) => c.id === selectedCampaign.id) || selectedCampaign)
+    : (filteredCampaigns[0] || null)
+
+  const openCampaignDrawer = (campaign, tab = 'overview') => {
+    const live = campaigns.find((c) => c.id === campaign.id) || campaign
+    setSelectedCampaign(live)
+    setCampaignDrawer(live)
+    setCampaignTab(tab)
+    setEditDraft(null)
+    setDrawer(null)
+  }
+
+  const exportCampaignCsv = (campaign) => {
+    const recipients = campaign.logs || []
+    const rows = [
+      ['Campaign', 'Audience', 'Sent', 'Delivered', 'Open Rate', 'Click Rate', 'Replied', 'Deals', 'Revenue', 'Status'].join(','),
+      [
+        `"${(campaign.name || '').replace(/"/g, '""')}"`,
+        campaign.audience,
+        campaign.sent,
+        campaign.delivered,
+        `${campaign.openRate}%`,
+        `${campaign.clickRate}%`,
+        campaign.replied,
+        campaign.deals,
+        campaign.revenue,
+        campaign.status,
+      ].join(','),
+      '',
+      ['Recipient', 'Email', 'Opened', 'Clicked', 'Sent At'].join(','),
+      ...recipients.map((r) => [
+        `"${(r.user?.name || '').replace(/"/g, '""')}"`,
+        r.recipientEmail || '',
+        r.openedAt ? formatDate(r.openedAt) : '',
+        r.clickedAt ? formatDate(r.clickedAt) : '',
+        r.sentAt ? formatDate(r.sentAt) : '',
+      ].join(',')),
+    ].join('\n')
+    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `campaign-report-${String(campaign.name || 'export').slice(0, 32).replace(/\W+/g, '-')}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleCampaignAction = (actionId, campaign) => {
+    setMenuOpen(null)
+    switch (actionId) {
+      case 'report':
+        openCampaignDrawer(campaign, 'overview')
+        break
+      case 'recipients':
+        openCampaignDrawer(campaign, 'recipients')
+        setRecipientFocusId(campaign.id)
+        window.setTimeout(() => {
+          document.getElementById('emc-recipients')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 80)
+        break
+      case 'email':
+        openCampaignDrawer(campaign, 'email')
+        break
+      case 'edit':
+        openCampaignDrawer(campaign, 'overview')
+        setEditDraft({
+          name: campaign.name,
+          audience: campaign.audience,
+          status: campaign.status,
+        })
+        showToast('Edit campaign details in the drawer')
+        break
+      case 'duplicate': {
+        const copy = {
+          ...campaign,
+          id: `${campaign.id}::copy::${Date.now()}`,
+          name: `${campaign.name} (Copy)`,
+          status: 'Draft',
+          sentAt: new Date().toISOString(),
+          logs: [...(campaign.logs || [])],
+        }
+        setExtraCampaigns((prev) => [copy, ...prev])
+        setSelectedCampaign(copy)
+        showToast('Campaign duplicated')
+        break
+      }
+      case 'resend':
+        setSelectedCampaign(campaign)
+        showToast(`Resend queued for ${campaign.sent} recipients`)
+        break
+      case 'export':
+        exportCampaignCsv(campaign)
+        showToast('Report exported')
+        break
+      case 'delete':
+        if (window.confirm(`Delete campaign “${campaign.name}”?`)) {
+          setDeletedIds((prev) => new Set([...prev, campaign.id]))
+          if (selectedCampaign?.id === campaign.id) setSelectedCampaign(null)
+          if (campaignDrawer?.id === campaign.id) setCampaignDrawer(null)
+          showToast('Campaign deleted')
+        }
+        break
+      default:
+        break
+    }
+  }
+
+  const saveCampaignEdit = () => {
+    if (!campaignDrawer || !editDraft) return
+    const patch = {
+      name: editDraft.name.trim() || campaignDrawer.name,
+      audience: editDraft.audience,
+      status: editDraft.status,
+    }
+    setExtraCampaigns((prev) => {
+      const exists = prev.some((c) => c.id === campaignDrawer.id)
+      if (exists) return prev.map((c) => (c.id === campaignDrawer.id ? { ...c, ...patch } : c))
+      return [{ ...campaignDrawer, ...patch }, ...prev]
+    })
+    const updated = { ...campaignDrawer, ...patch }
+    setCampaignDrawer(updated)
+    setSelectedCampaign(updated)
+    setEditDraft(null)
+    showToast('Campaign updated')
+  }
+
+  const campaignRecipients = useMemo(() => {
+    if (!campaignDrawer?.logs) return []
+    return campaignDrawer.logs.map((log) => {
+      const h = seed(log._id)
+      return {
+        ...log,
+        buyerType: AUDIENCES[h % AUDIENCES.length].replace(' Buyers', ' Buyer').replace('Investors', 'Investor'),
+        replied: Boolean(log.clickedAt) && h % 3 !== 0,
+        offer: Boolean(log.clickedAt) && h % 5 === 0,
+        lastActivity: log.clickedAt || log.openedAt || log.deliveredAt || log.sentAt,
+      }
+    })
+  }, [campaignDrawer])
 
   const kpis = useMemo(() => {
     const sent = stats.sent || logs.length || 0
@@ -295,7 +469,20 @@ const AdminEmailReport = () => {
         <div className="emc-head-actions">
           <span className="emc-daterange">Last 7 days</span>
           <button type="button" className="um-btn sm" onClick={() => showToast('Filters coming soon')}>Filters</button>
-          <button type="button" className="um-btn sm" onClick={() => showToast('Export started')}>Export</button>
+          <button
+            type="button"
+            className="um-btn sm"
+            onClick={() => {
+              if (!active) {
+                showToast('No campaign to export')
+                return
+              }
+              exportCampaignCsv(active)
+              showToast('Report exported')
+            }}
+          >
+            Export
+          </button>
           <button type="button" className="um-btn primary sm" onClick={() => showToast('New campaign form coming soon')}>
             + New Campaign
           </button>
@@ -399,15 +586,25 @@ const AdminEmailReport = () => {
                               type="button"
                               className={`um-more${menuOpen === c.id ? ' open' : ''}`}
                               aria-label="Actions"
-                              onClick={() => setMenuOpen(menuOpen === c.id ? null : c.id)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setMenuOpen(menuOpen === c.id ? null : c.id)
+                              }}
                             >
                               ⋮
                             </button>
                             {menuOpen === c.id && (
-                              <div className="um-menu">
-                                <button type="button" onClick={() => { setMenuOpen(null); setSelectedCampaign(c); showToast('Campaign selected') }}>View</button>
-                                <button type="button" onClick={() => { setMenuOpen(null); showToast('Duplicated') }}>Duplicate</button>
-                                <button type="button" onClick={() => { setMenuOpen(null); showToast('Resend queued') }}>Resend</button>
+                              <div className="um-menu" onClick={(e) => e.stopPropagation()}>
+                                {CAMPAIGN_ACTIONS.map((item) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    className={item.danger ? 'danger' : ''}
+                                    onClick={() => handleCampaignAction(item.id, c)}
+                                  >
+                                    {item.label}
+                                  </button>
+                                ))}
                               </div>
                             )}
                           </div>
@@ -528,16 +725,46 @@ const AdminEmailReport = () => {
             </section>
           </div>
 
-          <section className="emc-panel">
+          <section className="emc-panel" id="emc-recipients">
             <div className="emc-panel-head">
-              <h3>Top Recipients</h3>
-              <button type="button" className="emc-link" onClick={() => showToast('Opening all recipients')}>
-                View All Recipients
-              </button>
+              <h3>
+                {recipientFocusId
+                  ? `Recipients — ${campaigns.find((c) => c.id === recipientFocusId)?.name || 'Campaign'}`
+                  : 'Top Recipients'}
+              </h3>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                {recipientFocusId && (
+                  <button type="button" className="emc-link" onClick={() => setRecipientFocusId(null)}>
+                    Clear filter
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="emc-link"
+                  onClick={() => {
+                    if (active) openCampaignDrawer(active, 'recipients')
+                    else showToast('Select a campaign first')
+                  }}
+                >
+                  View All Recipients
+                </button>
+              </div>
             </div>
-            {topRecipients.length === 0 ? (
-              <div className="emc-empty">No recipient activity yet</div>
-            ) : (
+            {(() => {
+              const list = recipientFocusId
+                ? (campaigns.find((c) => c.id === recipientFocusId)?.logs || []).map((log) => {
+                  const h = seed(log._id)
+                  return {
+                    ...log,
+                    buyerType: AUDIENCES[h % AUDIENCES.length].replace(' Buyers', ' Buyer').replace('Investors', 'Investor'),
+                    replied: Boolean(log.clickedAt) && h % 3 !== 0,
+                    offer: Boolean(log.clickedAt) && h % 5 === 0,
+                    lastActivity: log.clickedAt || log.openedAt || log.deliveredAt || log.sentAt,
+                  }
+                })
+                : topRecipients
+              if (list.length === 0) return <div className="emc-empty">No recipient activity yet</div>
+              return (
               <div className="emc-table-wrap">
                 <table className="emc-table recipients">
                   <thead>
@@ -554,8 +781,8 @@ const AdminEmailReport = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {topRecipients.map((r) => (
-                      <tr key={r._id} onClick={() => { setDrawer(r); setDrawerTab('overview') }}>
+                    {list.slice(0, recipientFocusId ? 50 : 8).map((r) => (
+                      <tr key={r._id} onClick={() => { setDrawer(r); setDrawerTab('overview'); setCampaignDrawer(null) }}>
                         <td>
                           <div className="emc-recip">
                             <Avatar user={r.user} size={28} fallback={r.recipientEmail} />
@@ -573,7 +800,7 @@ const AdminEmailReport = () => {
                         <td><span className={r.offer ? 'yes' : 'no'}>{r.offer ? 'Yes' : 'No'}</span></td>
                         <td>{timeAgo(r.lastActivity)}</td>
                         <td className="emc-actions" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" className="emc-icon" title="View" onClick={() => { setDrawer(r); setDrawerTab('overview') }}>👁</button>
+                          <button type="button" className="emc-icon" title="View" onClick={() => { setDrawer(r); setDrawerTab('overview'); setCampaignDrawer(null) }}>👁</button>
                           <button type="button" className="emc-icon" title="Resend" onClick={() => showToast('Resend queued')}>✈</button>
                           <button type="button" className="emc-icon danger" title="Delete" onClick={() => showToast('Removed from list')}>🗑</button>
                         </td>
@@ -582,7 +809,8 @@ const AdminEmailReport = () => {
                   </tbody>
                 </table>
               </div>
-            )}
+              )
+            })()}
           </section>
         </div>
 
@@ -595,10 +823,24 @@ const AdminEmailReport = () => {
                 <span>Off-Market Opportunities</span>
               </div>
               <p>{active?.name || 'Select a campaign to preview'}</p>
-              <button type="button" className="emc-preview-cta" onClick={() => showToast('Opening deals')}>
+              <button
+                type="button"
+                className="emc-preview-cta"
+                onClick={() => active && openCampaignDrawer(active, 'email')}
+              >
                 View Deals
               </button>
-              <button type="button" className="emc-link" onClick={() => showToast('Full email preview')}>
+              <button
+                type="button"
+                className="emc-link"
+                onClick={() => {
+                  if (!active) {
+                    showToast('Select a campaign first')
+                    return
+                  }
+                  openCampaignDrawer(active, 'email')
+                }}
+              >
                 View Full Email
               </button>
             </div>
@@ -635,20 +877,228 @@ const AdminEmailReport = () => {
           <section className="emc-panel">
             <h3>Quick Actions</h3>
             <div className="emc-qa">
-              {[
-                'Create New Campaign',
-                'Duplicate Campaign',
-                'Resend to Non-Openers',
-                'Resend to Non-Clickers',
-                'Compare Campaigns',
-                'Manage Templates',
-              ].map((a) => (
-                <button key={a} type="button" onClick={() => showToast(a)}>{a}</button>
-              ))}
+              <button type="button" onClick={() => showToast('New campaign form coming soon')}>Create New Campaign</button>
+              <button type="button" onClick={() => active && handleCampaignAction('duplicate', active)}>Duplicate Campaign</button>
+              <button type="button" onClick={() => active && handleCampaignAction('resend', active)}>Resend to Non-Openers</button>
+              <button type="button" onClick={() => active && handleCampaignAction('resend', active)}>Resend to Non-Clickers</button>
+              <button type="button" onClick={() => active && openCampaignDrawer(active, 'performance')}>Compare Campaigns</button>
+              <button type="button" onClick={() => active && openCampaignDrawer(active, 'email')}>Manage Templates</button>
             </div>
           </section>
         </aside>
       </div>
+
+      {/* Campaign Detail Right-Side Drawer */}
+      <AdminDrawer
+        open={!!campaignDrawer}
+        onClose={() => { setCampaignDrawer(null); setEditDraft(null) }}
+        title={campaignDrawer?.name || 'Campaign'}
+        subtitle={`${campaignDrawer?.audience || ''} · ${formatShort(campaignDrawer?.sentAt)}`}
+        badge={campaignDrawer?.status}
+        avatar={{ fallback: '✉' }}
+        tabs={CAMPAIGN_TABS}
+        activeTab={campaignTab}
+        onTabChange={(id) => { setCampaignTab(id); setEditDraft(null) }}
+        onPrev={(() => {
+          const idx = campaignDrawer ? filteredCampaigns.findIndex((c) => c.id === campaignDrawer.id) : -1
+          return idx > 0
+            ? () => openCampaignDrawer(filteredCampaigns[idx - 1], campaignTab)
+            : null
+        })()}
+        onNext={(() => {
+          const idx = campaignDrawer ? filteredCampaigns.findIndex((c) => c.id === campaignDrawer.id) : -1
+          return idx >= 0 && idx < filteredCampaigns.length - 1
+            ? () => openCampaignDrawer(filteredCampaigns[idx + 1], campaignTab)
+            : null
+        })()}
+        prevLabel="Prev campaign"
+        nextLabel="Next campaign"
+        actions={
+          <>
+            <button type="button" className="adrawer-btn" onClick={() => campaignDrawer && handleCampaignAction('export', campaignDrawer)}>Export</button>
+            <button type="button" className="adrawer-btn" onClick={() => campaignDrawer && handleCampaignAction('resend', campaignDrawer)}>Resend</button>
+            <button
+              type="button"
+              className="adrawer-btn primary"
+              onClick={() => {
+                if (!campaignDrawer) return
+                setEditDraft({
+                  name: campaignDrawer.name,
+                  audience: campaignDrawer.audience,
+                  status: campaignDrawer.status,
+                })
+                setCampaignTab('overview')
+              }}
+            >
+              Edit
+            </button>
+          </>
+        }
+        width={720}
+      >
+        {campaignDrawer && campaignTab === 'overview' && (
+          <div className="emc-camp-drawer">
+            <div className="emc-camp-stats">
+              {[
+                { label: 'Sent', value: campaignDrawer.sent },
+                { label: 'Delivered', value: campaignDrawer.delivered },
+                { label: 'Open Rate', value: `${campaignDrawer.openRate}%` },
+                { label: 'Click Rate', value: `${campaignDrawer.clickRate}%` },
+                { label: 'Replied', value: campaignDrawer.replied },
+                { label: 'Deals', value: campaignDrawer.deals },
+                { label: 'Revenue', value: `$${Number(campaignDrawer.revenue || 0).toLocaleString()}` },
+              ].map((s) => (
+                <div key={s.label} className="emc-camp-stat">
+                  <em>{s.label}</em>
+                  <strong>{typeof s.value === 'number' ? s.value.toLocaleString() : s.value}</strong>
+                </div>
+              ))}
+            </div>
+
+            {editDraft ? (
+              <div className="emc-edit-form">
+                <label>
+                  Campaign name
+                  <input
+                    value={editDraft.name}
+                    onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
+                  />
+                </label>
+                <label>
+                  Audience
+                  <select
+                    value={editDraft.audience}
+                    onChange={(e) => setEditDraft((d) => ({ ...d, audience: e.target.value }))}
+                  >
+                    {AUDIENCES.map((a) => <option key={a} value={a}>{a}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={editDraft.status}
+                    onChange={(e) => setEditDraft((d) => ({ ...d, status: e.target.value }))}
+                  >
+                    {['Sent', 'Draft', 'Scheduled', 'Paused'].map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </label>
+                <div className="emc-edit-actions">
+                  <button type="button" className="um-btn sm" onClick={() => setEditDraft(null)}>Cancel</button>
+                  <button type="button" className="um-btn primary sm" onClick={saveCampaignEdit}>Save Changes</button>
+                </div>
+              </div>
+            ) : (
+              <dl className="adrawer-kv">
+                <dt>Campaign</dt><dd>{campaignDrawer.name}</dd>
+                <dt>Type</dt><dd>{TYPE_LABEL[campaignDrawer.type] || campaignDrawer.type}</dd>
+                <dt>Audience</dt><dd>{campaignDrawer.audience} ({campaignDrawer.audienceCount})</dd>
+                <dt>Status</dt><dd>{campaignDrawer.status}</dd>
+                <dt>Sent At</dt><dd>{formatDate(campaignDrawer.sentAt)}</dd>
+              </dl>
+            )}
+
+            <div className="emc-drawer-qa">
+              <button type="button" onClick={() => setCampaignTab('recipients')}>View Recipients</button>
+              <button type="button" onClick={() => setCampaignTab('email')}>View Email</button>
+              <button type="button" onClick={() => handleCampaignAction('duplicate', campaignDrawer)}>Duplicate</button>
+              <button type="button" onClick={() => handleCampaignAction('delete', campaignDrawer)}>Delete</button>
+            </div>
+          </div>
+        )}
+
+        {campaignDrawer && campaignTab === 'performance' && (
+          <dl className="adrawer-kv">
+            <dt>Sent</dt><dd>{campaignDrawer.sent.toLocaleString()}</dd>
+            <dt>Delivered</dt><dd>{campaignDrawer.delivered.toLocaleString()} ({pct(campaignDrawer.delivered, campaignDrawer.sent)}%)</dd>
+            <dt>Opened</dt><dd>{campaignDrawer.opened.toLocaleString()} ({campaignDrawer.openRate}%)</dd>
+            <dt>Clicked</dt><dd>{campaignDrawer.clicked.toLocaleString()} ({campaignDrawer.clickRate}%)</dd>
+            <dt>Replied</dt><dd>{campaignDrawer.replied}</dd>
+            <dt>Deals</dt><dd>{campaignDrawer.deals}</dd>
+            <dt>Revenue</dt><dd>${Number(campaignDrawer.revenue || 0).toLocaleString()}</dd>
+          </dl>
+        )}
+
+        {campaignDrawer && campaignTab === 'recipients' && (
+          <div className="emc-drawer-recipients">
+            {campaignRecipients.length === 0 ? (
+              <div className="emc-empty">No recipients for this campaign</div>
+            ) : (
+              campaignRecipients.map((r) => (
+                <button
+                  key={r._id}
+                  type="button"
+                  className="emc-drawer-recip"
+                  onClick={() => { setDrawer(r); setDrawerTab('overview'); setCampaignDrawer(null) }}
+                >
+                  <Avatar user={r.user} size={32} fallback={r.recipientEmail} />
+                  <div>
+                    <strong>{r.user?.name || r.recipientEmail}</strong>
+                    <em>{r.recipientEmail}</em>
+                  </div>
+                  <span className={r.openedAt ? 'yes' : 'no'}>{r.openedAt ? 'Opened' : 'Sent'}</span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+
+        {campaignDrawer && campaignTab === 'email' && (
+          <div className="emc-email-preview">
+            <div className="emc-email-meta">
+              <div><em>From</em><strong>Deals Off Market &lt;noreply@dealsoffmarket.com&gt;</strong></div>
+              <div><em>Subject</em><strong>{campaignDrawer.name}</strong></div>
+              <div><em>Audience</em><strong>{campaignDrawer.audience}</strong></div>
+              <div><em>Sent</em><strong>{formatDate(campaignDrawer.sentAt)}</strong></div>
+            </div>
+            <div className="emc-email-body">
+              <div className="emc-preview-brand">DEALS OFF MARKET</div>
+              <div className="emc-preview-hero">
+                <span>Off-Market Opportunities</span>
+              </div>
+              <h4>{campaignDrawer.name}</h4>
+              <p>
+                Hi there — we found new off-market opportunities that match your buy box.
+                Open the listing below to review details, photos, and next steps.
+              </p>
+              {campaignDrawer.logs?.[0]?.property?.title && (
+                <div className="emc-email-prop">
+                  <strong>{campaignDrawer.logs[0].property.title}</strong>
+                  <em>Featured in this send</em>
+                </div>
+              )}
+              <button type="button" className="emc-preview-cta">View Deals</button>
+              <p className="emc-email-foot">You’re receiving this because you subscribed to deal alerts.</p>
+            </div>
+          </div>
+        )}
+
+        {campaignDrawer && campaignTab === 'activity' && (
+          <div className="adrawer-timeline">
+            <div className="adrawer-tl-item">
+              <div className="adrawer-tl-label">Campaign sent to {campaignDrawer.sent} recipients</div>
+              <div className="adrawer-tl-time">{formatDate(campaignDrawer.sentAt)}</div>
+            </div>
+            <div className="adrawer-tl-item">
+              <div className="adrawer-tl-label">{campaignDrawer.delivered} delivered</div>
+              <div className="adrawer-tl-time">{formatShort(campaignDrawer.sentAt)}</div>
+            </div>
+            <div className="adrawer-tl-item">
+              <div className="adrawer-tl-label">{campaignDrawer.opened} opens · {campaignDrawer.openRate}% open rate</div>
+              <div className="adrawer-tl-time">Engagement</div>
+            </div>
+            <div className="adrawer-tl-item">
+              <div className="adrawer-tl-label">{campaignDrawer.clicked} clicks · {campaignDrawer.replied} replies</div>
+              <div className="adrawer-tl-time">Conversion</div>
+            </div>
+            {campaignDrawer.deals > 0 && (
+              <div className="adrawer-tl-item">
+                <div className="adrawer-tl-label">{campaignDrawer.deals} deals · ${Number(campaignDrawer.revenue).toLocaleString()} revenue</div>
+                <div className="adrawer-tl-time">Revenue</div>
+              </div>
+            )}
+          </div>
+        )}
+      </AdminDrawer>
 
       <AdminDrawer
         open={!!drawer}

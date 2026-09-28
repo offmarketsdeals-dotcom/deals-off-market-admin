@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Line, Doughnut, Bar } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -30,9 +30,15 @@ const TABS = [
   { id: 'conversation', label: 'Conversation' },
   { id: 'user', label: 'User Profile' },
   { id: 'property', label: 'Property' },
-  { id: 'history', label: 'History' },
-  { id: 'notes', label: 'Notes' },
+  { id: 'history', label: 'Activity Timeline' },
+  { id: 'notes', label: 'Internal Notes' },
 ]
+
+const QUICK_EMOJIS = ['👍', '🙏', '😊', '🏠', '💰', '✅', '👋', '🔥', '⭐', '📎']
+
+const IMG_URL_RE = /(https?:\/\/[^\s]+\.(?:png|jpe?g|gif|webp|svg)(?:\?[^\s]*)?)/gi
+const FILE_URL_RE = /(https?:\/\/[^\s]+\.(?:pdf|docx?|xlsx?|zip|csv)(?:\?[^\s]*)?)/gi
+const OFFER_RE = /^offer\s+inquiry/i
 
 const timeAgo = (d) => {
   if (!d) return '—'
@@ -126,6 +132,82 @@ const propLabel = (prop) => {
     || [prop.address, prop.city, prop.state].filter(Boolean).join(', ')
     || [prop.location?.address?.city, prop.location?.address?.state].filter(Boolean).join(', ')
     || 'Property'
+}
+
+const parseMessageParts = (content = '') => {
+  const text = String(content || '')
+  const images = [...text.matchAll(IMG_URL_RE)].map((m) => m[1])
+  const files = [...text.matchAll(FILE_URL_RE)].map((m) => m[1])
+  const isOffer = OFFER_RE.test(text.trim())
+  let body = text
+  ;[...images, ...files].forEach((url) => {
+    body = body.replace(url, '').trim()
+  })
+  return { body, images, files, isOffer }
+}
+
+const ConversationMessage = ({ message, isReceived, property, onOpenProperty }) => {
+  const parts = parseMessageParts(message.content)
+  const showPropertyCard = Boolean(
+    property && (
+      parts.isOffer
+      || /property|listing|address|viewed|interested/i.test(message.content || '')
+      || (property.title && String(message.content || '').includes(property.title))
+    )
+  )
+  const read = message.isRead !== false
+
+  return (
+    <div className={`adrawer-msg paq-msg ${isReceived ? 'received' : 'sent'}`}>
+      {parts.isOffer && (
+        <div className="paq-msg-card offer">
+          <span className="paq-msg-card-badge">Offer</span>
+          <strong>Offer Inquiry</strong>
+          <em>{parts.body.replace(OFFER_RE, '').trim() || 'Buyer submitted an offer inquiry'}</em>
+          {property?.price != null && (
+            <span className="paq-msg-card-meta">Asking ${Number(property.price).toLocaleString()}</span>
+          )}
+        </div>
+      )}
+
+      {showPropertyCard && property && (
+        <button type="button" className="paq-msg-card property" onClick={() => onOpenProperty?.(property)}>
+          {propImage(property) ? <img src={propImage(property)} alt="" /> : <span className="ph">🏠</span>}
+          <div>
+            <strong>{propLabel(property)}</strong>
+            <em>${Number(property.price || 0).toLocaleString()}</em>
+            <span>Property card</span>
+          </div>
+        </button>
+      )}
+
+      {parts.images.map((src) => (
+        <a key={src} href={src} target="_blank" rel="noreferrer" className="paq-msg-image">
+          <img src={src} alt="Attachment" />
+        </a>
+      ))}
+
+      {parts.files.map((href) => {
+        const name = href.split('/').pop()?.split('?')[0] || 'Attachment'
+        return (
+          <a key={href} href={href} target="_blank" rel="noreferrer" className="paq-msg-file">
+            📎 {decodeURIComponent(name)}
+          </a>
+        )
+      })}
+
+      {!parts.isOffer && parts.body && (
+        <div className="paq-msg-body">{parts.body}</div>
+      )}
+
+      <div className="adrawer-msg-time paq-msg-meta">
+        <span>{formatDate(message.createdAt)}</span>
+        <span className={`paq-msg-read ${read ? 'yes' : 'no'}`} title={read ? 'Read' : 'Unread'}>
+          {read ? '✓✓ Read' : '✓ Sent'}
+        </span>
+      </div>
+    </div>
+  )
 }
 
 const buildTicketFromChat = (chat) => {
@@ -258,7 +340,10 @@ export default function AdminPendingQueue() {
   const [notes, setNotes] = useState({})
   const [noteDraft, setNoteDraft] = useState('')
   const [replyDraft, setReplyDraft] = useState('')
+  const [replyAttachments, setReplyAttachments] = useState([])
+  const [emojiOpen, setEmojiOpen] = useState(false)
   const [toast, setToast] = useState('')
+  const fileInputRef = useRef(null)
 
   const { data: chatsData, isLoading: chatsLoading } = useAdminAllChats(1, 200)
   const { data: approvalData, isLoading: approvalLoading } = useAdminPendingQueue('approval')
@@ -728,7 +813,14 @@ export default function AdminPendingQueue() {
             {buyer?._id && (
               <button type="button" className="adrawer-btn" onClick={() => navigate(`/admin/users/${buyer._id}`)}>Profile</button>
             )}
-            <button type="button" className="adrawer-btn primary" onClick={() => showToast('Reply sent')}>Reply</button>
+            <button
+              type="button"
+              className="adrawer-btn"
+              onClick={() => showToast(drawer?.property ? 'Seller notified about this conversation' : 'No seller linked to notify')}
+            >
+              Notify Seller
+            </button>
+            <button type="button" className="adrawer-btn primary" onClick={() => { setDrawerTab('conversation'); showToast('Compose a reply below') }}>Reply</button>
           </>
         }
         width={760}
@@ -816,23 +908,102 @@ export default function AdminPendingQueue() {
                   : (
                     <div className="adrawer-messages">
                       {[...messages].reverse().map((m) => (
-                        <div key={m._id} className={`adrawer-msg ${String(m.user) === String(buyer?._id) ? 'received' : 'sent'}`}>
-                          <div>{m.content}</div>
-                          <div className="adrawer-msg-time">{formatDate(m.createdAt)}</div>
-                        </div>
+                        <ConversationMessage
+                          key={m._id}
+                          message={m}
+                          isReceived={String(m.user) === String(buyer?._id)}
+                          property={drawer?.property}
+                          onOpenProperty={(p) => p?._id && navigate(`/admin/properties/${p._id}/insights`)}
+                        />
                       ))}
                     </div>
                   )
             ) : (
               <div className="paq-empty">{drawer?.subject}</div>
             )}
+
             <div className="paq-reply">
+              <div className="paq-reply-toolbar">
+                <button
+                  type="button"
+                  className="paq-reply-tool"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Attach files"
+                >
+                  📎 Attach Files
+                </button>
+                <button
+                  type="button"
+                  className={`paq-reply-tool${emojiOpen ? ' active' : ''}`}
+                  onClick={() => setEmojiOpen((v) => !v)}
+                  title="Emoji"
+                >
+                  😊 Emoji
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  hidden
+                  onChange={(e) => {
+                    const files = [...(e.target.files || [])]
+                    if (!files.length) return
+                    setReplyAttachments((prev) => [...prev, ...files.map((f) => ({ name: f.name, size: f.size }))])
+                    showToast(`${files.length} file${files.length === 1 ? '' : 's'} attached`)
+                    e.target.value = ''
+                  }}
+                />
+              </div>
+
+              {emojiOpen && (
+                <div className="paq-emoji-bar" role="listbox" aria-label="Emojis">
+                  {QUICK_EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => {
+                        setReplyDraft((d) => `${d}${em}`)
+                        setEmojiOpen(false)
+                      }}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {replyAttachments.length > 0 && (
+                <div className="paq-reply-attachments">
+                  {replyAttachments.map((f, i) => (
+                    <span key={`${f.name}-${i}`} className="paq-reply-chip">
+                      📎 {f.name}
+                      <button
+                        type="button"
+                        aria-label="Remove attachment"
+                        onClick={() => setReplyAttachments((prev) => prev.filter((_, idx) => idx !== i))}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
               <textarea
                 placeholder="Type your reply…"
                 value={replyDraft}
                 onChange={(e) => setReplyDraft(e.target.value)}
               />
-              <button type="button" className="um-btn primary sm" onClick={() => { setReplyDraft(''); showToast('Reply sent') }}>
+              <button
+                type="button"
+                className="um-btn primary sm"
+                onClick={() => {
+                  setReplyDraft('')
+                  setReplyAttachments([])
+                  setEmojiOpen(false)
+                  showToast('Reply sent')
+                }}
+              >
                 Send Reply
               </button>
             </div>
@@ -851,6 +1022,12 @@ export default function AdminPendingQueue() {
               <button type="button" onClick={() => showToast('Assigned to agent')}>Assign to Agent</button>
               <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Send Email</button>
               <button type="button" onClick={() => showToast('SMS queued')}>Send SMS</button>
+              <button
+                type="button"
+                onClick={() => showToast(drawer?.property ? 'Seller notified' : 'No seller linked')}
+              >
+                Notify Seller
+              </button>
               <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>Add Note</button>
               <button type="button" onClick={() => showToast('Marked resolved')}>Mark Resolved</button>
               <button type="button" onClick={() => showToast('Escalated')}>Escalate</button>
@@ -947,7 +1124,7 @@ export default function AdminPendingQueue() {
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
               />
-              <button type="button" className="adrawer-btn primary" onClick={saveNote}>Add Note</button>
+              <button type="button" className="adrawer-btn primary" onClick={saveNote}>Add Internal Note</button>
             </div>
           </div>
         )}

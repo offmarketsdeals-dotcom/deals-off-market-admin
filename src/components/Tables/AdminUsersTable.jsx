@@ -105,7 +105,7 @@ const AdminUsersTable = ({
   }
 
   return (
-    <div className="um-table-card um-users-table-card">
+    <div id="um-users-table" className="um-table-card um-users-table-card">
       <div className="um-users-table-wrap">
         <table className="um-table um-users-table">
           <thead>

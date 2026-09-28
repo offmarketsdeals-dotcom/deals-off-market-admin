@@ -327,7 +327,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+.pv-chip.loc {
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+/* Sticky bulk action bar so it's visible when selecting rows in a long table */
+.pv-bulk {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12);
 }
 
 @media (max-width: 1200px) {

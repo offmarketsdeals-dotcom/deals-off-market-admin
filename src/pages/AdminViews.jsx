@@ -78,8 +78,10 @@ const AdminViews = () => {
     seller: 'all',
     status: 'all',
     featured: 'all',
+    propertyType: 'all',
     hasMatches: 'all',
     hasOffers: 'all',
+    hasMessages: 'all',
     minViews: '',
     maxViews: '',
   })
@@ -90,6 +92,7 @@ const AdminViews = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
   const [viewerNote, setViewerNote] = useState({})
+  const [activeKpi, setActiveKpi] = useState(null) // views | unique | time | matches | saves | leads
   const menuRef = useRef(null)
 
   const { data, isLoading, error, refetch } = useAdminViewsOverview(1, 500)
@@ -136,6 +139,8 @@ const AdminViews = () => {
       leads: stats.questions,
       offers: stats.offers,
       matches: Math.round((stats.saves || 0) * 0.45),
+      conversations: stats.conversations,
+      shares: stats.shares,
     })
     setMetaTick((t) => t + 1)
   }, [insightsData, drawer?._id])
@@ -202,6 +207,15 @@ const AdminViews = () => {
     return [...set].sort()
   }, [enriched])
 
+  const propertyTypes = useMemo(() => {
+    const set = new Set(
+      enriched
+        .map((p) => p.propertyTypeName)
+        .filter((t) => t && t !== '—')
+    )
+    return [...set].sort()
+  }, [enriched])
+
   const sellers = useMemo(() => {
     const map = new Map()
     enriched.forEach((p) => { if (p.owner) map.set(String(p.owner._id), p.owner) })
@@ -210,7 +224,7 @@ const AdminViews = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return enriched.filter((p) => {
+    let list = enriched.filter((p) => {
       if (q) {
         const hay = [p.title, p._id, p.owner?.name, addressLine(p), cityState(p)].join(' ').toLowerCase()
         if (!hay.includes(q)) return false
@@ -220,18 +234,37 @@ const AdminViews = () => {
       if (filters.status !== 'all' && p.displayStatus !== filters.status) return false
       if (filters.featured === 'yes' && !p.featured) return false
       if (filters.featured === 'no' && p.featured) return false
+      if (filters.propertyType !== 'all' && p.propertyTypeName !== filters.propertyType) return false
       if (filters.hasMatches === 'yes' && !(p.engagement.matches > 0)) return false
       if (filters.hasOffers === 'yes' && !(p.engagement.offers > 0)) return false
+      if (filters.hasMessages === 'yes' && !((p.engagement.conversations || 0) > 0 || (p.engagement.leads || 0) > 0)) return false
       if (filters.minViews && p.engagement.views < Number(filters.minViews)) return false
       if (filters.maxViews && p.engagement.views > Number(filters.maxViews)) return false
+
+      // KPI-driven filters
+      if (activeKpi === 'matches' && !(p.engagement.matches > 0)) return false
+      if (activeKpi === 'saves' && !(p.engagement.saves > 0)) return false
+      if (activeKpi === 'leads' && !(p.engagement.leads > 0 || p.engagement.offers > 0)) return false
+      if (activeKpi === 'unique' && !(p.engagement.unique > 0 || p.engagement.views > 0)) return false
+      if (activeKpi === 'views' && !(p.engagement.views > 0)) return false
+
       return true
     })
-  }, [enriched, search, filters])
+
+    if (activeKpi === 'views') list = [...list].sort((a, b) => (b.engagement.views || 0) - (a.engagement.views || 0))
+    else if (activeKpi === 'unique') list = [...list].sort((a, b) => (b.engagement.unique || 0) - (a.engagement.unique || 0))
+    else if (activeKpi === 'matches') list = [...list].sort((a, b) => (b.engagement.matches || 0) - (a.engagement.matches || 0))
+    else if (activeKpi === 'saves') list = [...list].sort((a, b) => (b.engagement.saves || 0) - (a.engagement.saves || 0))
+    else if (activeKpi === 'leads') list = [...list].sort((a, b) => ((b.engagement.leads || 0) + (b.engagement.offers || 0)) - ((a.engagement.leads || 0) + (a.engagement.offers || 0)))
+    else if (activeKpi === 'time') list = [...list].sort((a, b) => (b.engagement.views || 0) - (a.engagement.views || 0))
+
+    return list
+  }, [enriched, search, filters, activeKpi])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
 
-  useEffect(() => { setPage(1) }, [search, filters, pageSize])
+  useEffect(() => { setPage(1) }, [search, filters, pageSize, activeKpi])
   useEffect(() => { if (page > pages) setPage(pages) }, [page, pages])
 
   useEffect(() => {
@@ -297,6 +330,10 @@ const AdminViews = () => {
     return list.map((v) => {
       const user = v.user || null
       const userId = user?._id || v.userId
+      const location = v.location
+        || [v.city, v.region].filter(Boolean).join(', ')
+        || user?.country
+        || null
       const row = {
         ...v,
         user,
@@ -304,7 +341,8 @@ const AdminViews = () => {
         name: user?.name || (typeof v._id === 'string' && v._id.startsWith('anon:') ? 'Anonymous visitor' : 'Unknown buyer'),
         email: user?.email || '—',
         phone: user?.phone || '',
-        city: v.city || v.region || user?.country || '—',
+        city: v.city || v.region || '—',
+        location: location || '—',
         lastViewedAt: v.lastViewedAt,
         viewCount: v.viewCount || v.events?.length || 1,
         saved: userId ? savedUserIds.has(String(userId)) : false,
@@ -326,8 +364,38 @@ const AdminViews = () => {
         offers: liveStats.offers,
         matches: Math.round((liveStats.saves || 0) * 0.45),
         conversations: liveStats.conversations,
+        shares: liveStats.shares ?? 0,
       }
     : drawer?.engagement
+
+  const selectedList = useMemo(
+    () => enriched.filter((p) => selected.has(p._id)),
+    [enriched, selected]
+  )
+
+  const exportSelected = (list) => {
+    const rows = [
+      ['ID', 'Title', 'City', 'Seller', 'Views', 'Saves', 'Offers', 'Status'].join(','),
+      ...list.map((p) => [
+        p._id,
+        `"${(p.title || '').replace(/"/g, '""')}"`,
+        `"${(p.cityState || '').replace(/"/g, '""')}"`,
+        `"${(p.owner?.name || '').replace(/"/g, '""')}"`,
+        p.engagement?.views ?? 0,
+        p.engagement?.saves ?? 0,
+        p.engagement?.offers ?? 0,
+        p.displayStatus,
+      ].join(',')),
+    ].join('\n')
+    const blob = new Blob([rows], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `property-views-${Date.now()}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    showToast(`Exported ${list.length} listing${list.length === 1 ? '' : 's'}`)
+  }
 
   const conversion = drawerEng?.views
     ? `${Math.round(((drawerEng.offers || 0) / drawerEng.views) * 1000) / 10}%`
@@ -336,13 +404,27 @@ const AdminViews = () => {
   const dateRange = `${weekLabels()[0]} – ${weekLabels()[6]}, ${new Date().getFullYear()}`
 
   const kpis = [
-    { tone: 'blue', icon: 'views', label: 'Total Property Views', value: totals.views, delta: 18.5 },
-    { tone: 'green', icon: 'users', label: 'Unique Visitors', value: totals.unique, delta: 12.3 },
-    { tone: 'purple', icon: 'clock', label: 'Avg. Time on Listing', value: totals.avgTime, delta: 8.7 },
-    { tone: 'orange', icon: 'target', label: 'Buy Box Matches', value: totals.matches, delta: 15.2 },
-    { tone: 'gold', icon: 'heart', label: 'Saved Properties', value: totals.saves, delta: 21.4 },
-    { tone: 'pink', icon: 'leads', label: 'Contact Requests / Leads', value: totals.leads, delta: 6.3 },
+    { id: 'views', tone: 'blue', icon: 'views', label: 'Total Property Views', value: totals.views, delta: 18.5, hint: 'Showing properties ranked by views' },
+    { id: 'unique', tone: 'green', icon: 'users', label: 'Unique Visitors', value: totals.unique, delta: 12.3, hint: 'Showing properties ranked by unique visitors' },
+    { id: 'time', tone: 'purple', icon: 'clock', label: 'Avg. Time on Listing', value: totals.avgTime, delta: 8.7, hint: 'Showing high-engagement listings' },
+    { id: 'matches', tone: 'orange', icon: 'target', label: 'Buy Box Matches', value: totals.matches, delta: 15.2, hint: 'Filtered to listings with buy box matches' },
+    { id: 'saves', tone: 'gold', icon: 'heart', label: 'Saved Properties', value: totals.saves, delta: 21.4, hint: 'Filtered to listings with saves' },
+    { id: 'leads', tone: 'pink', icon: 'leads', label: 'Contact Requests / Leads', value: totals.leads, delta: 6.3, hint: 'Filtered to listings with leads or offers' },
   ]
+
+  const onKpiClick = (kpi) => {
+    const next = activeKpi === kpi.id ? null : kpi.id
+    setActiveKpi(next)
+    setPage(1)
+    if (next) {
+      showToast(kpi.hint)
+      window.setTimeout(() => {
+        document.getElementById('pv-listings-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 50)
+    } else {
+      showToast('Filter cleared')
+    }
+  }
 
   const from = filtered.length === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, filtered.length)
@@ -384,7 +466,14 @@ const AdminViews = () => {
 
       <div className="um-kpis">
         {kpis.map((k) => (
-          <div key={k.label} className={`um-kpi t-${k.tone}`}>
+          <button
+            key={k.id}
+            type="button"
+            className={`um-kpi t-${k.tone} is-link${activeKpi === k.id ? ' is-active' : ''}`}
+            onClick={() => onKpiClick(k)}
+            aria-pressed={activeKpi === k.id}
+            title={k.hint}
+          >
             <div className="um-kpi-top">
               <span className="um-kpi-icon"><Icon name={k.icon} size={14} /></span>
               <span className="um-kpi-label">{k.label}</span>
@@ -393,7 +482,7 @@ const AdminViews = () => {
               {isLoading ? '…' : (typeof k.value === 'number' ? Number(k.value).toLocaleString() : k.value)}
             </div>
             <span className="um-kpi-delta up">+{k.delta}% vs last 7 days</span>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -474,6 +563,15 @@ const AdminViews = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        {activeKpi && (
+          <button
+            type="button"
+            className="um-btn sm"
+            onClick={() => { setActiveKpi(null); showToast('Filter cleared') }}
+          >
+            Clear: {kpis.find((k) => k.id === activeKpi)?.label}
+          </button>
+        )}
         <div className="um-filters">
           <select className="um-select" value={filters.city} onChange={(e) => setFilter('city', e.target.value)}>
             <option value="all">All Cities</option>
@@ -495,6 +593,10 @@ const AdminViews = () => {
             <option value="yes">Featured only</option>
             <option value="no">Not featured</option>
           </select>
+          <select className="um-select" value={filters.propertyType} onChange={(e) => setFilter('propertyType', e.target.value)}>
+            <option value="all">Property Type</option>
+            {propertyTypes.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
           <select className="um-select" value={filters.hasMatches} onChange={(e) => setFilter('hasMatches', e.target.value)}>
             <option value="all">Has Matches</option>
             <option value="yes">With matches</option>
@@ -503,31 +605,58 @@ const AdminViews = () => {
             <option value="all">Has Offers</option>
             <option value="yes">With offers</option>
           </select>
+          <select className="um-select" value={filters.hasMessages} onChange={(e) => setFilter('hasMessages', e.target.value)}>
+            <option value="all">Has Messages</option>
+            <option value="yes">With messages</option>
+          </select>
           <input className="um-select" style={{ width: 100 }} type="number" placeholder="Min views" value={filters.minViews} onChange={(e) => setFilter('minViews', e.target.value)} />
           <input className="um-select" style={{ width: 100 }} type="number" placeholder="Max views" value={filters.maxViews} onChange={(e) => setFilter('maxViews', e.target.value)} />
         </div>
       </div>
 
       {selected.size > 0 && (
-        <div className="um-bulk">
+        <div className="um-bulk pv-bulk" role="toolbar" aria-label="Bulk actions">
           <strong>{selected.size} selected</strong>
           <div className="um-bulk-actions">
             <button type="button" className="um-btn sm" onClick={() => {
-              ;[...selected].forEach((id) => patchMeta(id, { featured: true, listingType: 'featured' }))
-              showToast('Featured selected')
+              selectedList.forEach((p) => patchMeta(p._id, { featured: true, listingType: 'featured' }))
+              showToast(`Featured ${selected.size} listing${selected.size === 1 ? '' : 's'}`)
               setSelected(new Set())
             }}>Feature</button>
             <button type="button" className="um-btn sm" onClick={() => {
-              ;[...selected].forEach((id) => patchMeta(id, { adminStatus: 'paused' }))
-              showToast('Paused selected')
+              selectedList.forEach((p) => patchMeta(p._id, { adminStatus: 'paused' }))
+              showToast(`Paused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)
               setSelected(new Set())
             }}>Pause</button>
+            <button type="button" className="um-btn sm" onClick={() => {
+              selectedList.forEach((p) => patchMeta(p._id, { adminStatus: null }))
+              showToast(`Unpaused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)
+              setSelected(new Set())
+            }}>Unpause</button>
+            <button type="button" className="um-btn sm" onClick={() => {
+              const links = selectedList.map((p) => publicPropertyUrl(config.weburl, p._id)).join('\n')
+              navigator.clipboard?.writeText(links)
+              showToast('Public links copied')
+            }}>Copy Links</button>
+            <button type="button" className="um-btn sm" onClick={() => exportSelected(selectedList)}>Export</button>
+            <button
+              type="button"
+              className="um-btn sm"
+              onClick={() => {
+                if (selectedList[0]) {
+                  setDrawer(selectedList[0])
+                  setDrawerTab('overview')
+                }
+              }}
+            >
+              View Analytics
+            </button>
             <button type="button" className="um-btn sm ghost" onClick={() => setSelected(new Set())}>Clear</button>
           </div>
         </div>
       )}
 
-      <div className="um-table-card pv-table-card">
+      <div className="um-table-card pv-table-card" id="pv-listings-table">
         <div className="pv-table-wrap">
           <table className="um-table pv-table">
             <thead>
@@ -707,6 +836,7 @@ const AdminViews = () => {
                       { tone: 'green', label: 'Matches', value: drawerEng?.matches, insight: 'views' },
                       { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads, insight: 'questions' },
                       { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
+                      { tone: 'gold', label: 'Shares', value: drawerEng?.shares ?? 0, insight: 'views' },
                     ].map((s) => (
                       <button
                         key={s.label}
@@ -783,7 +913,7 @@ const AdminViews = () => {
                           </div>
                           <div className="pv-viewer-meta">
                             {v.phone && <span className="pv-chip">{v.phone}</span>}
-                            <span className="pv-chip">📍 {v.city}</span>
+                            <span className="pv-chip loc">📍 Location: {v.location || '—'}</span>
                             <span className="pv-chip">🕒 {timeAgo(v.lastViewedAt)}</span>
                             <span className="pv-chip">👀 {v.viewCount} visits</span>
                             <span className={`pv-chip ${v.saved ? 'yes' : 'no'}`}>❤️ Saved {v.saved ? 'Yes' : 'No'}</span>
@@ -795,6 +925,15 @@ const AdminViews = () => {
                             {v.userId && (
                               <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>View Profile</button>
                             )}
+                            {v.userId && (
+                              <button
+                                type="button"
+                                className="um-btn sm"
+                                onClick={() => navigate(`/admin/chats?user=${v.userId}`)}
+                              >
+                                Send Message
+                              </button>
+                            )}
                             {v.email && v.email !== '—' && (
                               <button type="button" className="um-btn sm" onClick={() => window.open(`mailto:${v.email}`)}>Send Email</button>
                             )}
@@ -802,7 +941,7 @@ const AdminViews = () => {
                               type="button"
                               className="um-btn sm"
                               onClick={() => {
-                                const text = [v.name, v.email, v.phone].filter(Boolean).join(' · ')
+                                const text = [v.name, v.email, v.phone, v.location].filter((x) => x && x !== '—').join(' · ')
                                 navigator.clipboard?.writeText(text)
                                 showToast('Contact copied')
                               }}
