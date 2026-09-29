@@ -427,6 +427,67 @@
   overflow-y: auto;
   padding: 22px 24px 48px;
   scroll-behavior: smooth;
+  min-width: 0;
+}
+
+/* Global: admin data tables fill available width — no inner horizontal scroll on desktop */
+.admin-content .smsa-table-wrap,
+.admin-content .emc-table-wrap,
+.admin-content .paq-table-wrap,
+.admin-content .um-table-scroll,
+.admin-content .um-users-table-wrap,
+.admin-content .pm-table-wrap,
+.admin-content .pv-table-wrap,
+.admin-content .chm-table-wrap,
+.admin-content .ppi-table-wrap,
+.admin-content .table-wrapper {
+  overflow-x: hidden !important;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.admin-content .smsa-table,
+.admin-content .emc-table,
+.admin-content .paq-table,
+.admin-content .um-table,
+.admin-content .chm-table,
+.admin-content .admin-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+.admin-content .smsa-table th,
+.admin-content .smsa-table td,
+.admin-content .emc-table th,
+.admin-content .emc-table td,
+.admin-content .paq-table th,
+.admin-content .paq-table td,
+.admin-content .um-table th,
+.admin-content .um-table td,
+.admin-content .chm-table th,
+.admin-content .chm-table td,
+.admin-content .admin-table th,
+.admin-content .admin-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Action cells must not clip ⋮ menus */
+.admin-content td.smsa-actions,
+.admin-content td.emc-actions,
+.admin-content td.um-actions,
+.admin-content .smsa-actions,
+.admin-content .emc-actions {
+  overflow: visible !important;
+}
+
+@media (min-width: 901px) {
+  .admin-content {
+    overflow-x: hidden;
+  }
 }
 
 @media (max-width: 900px) {

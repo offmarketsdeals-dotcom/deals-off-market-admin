@@ -180,40 +180,47 @@
 }
 
 .paq-table-wrap {
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: auto;
   max-height: 480px;
-  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .paq-table {
   width: 100%;
-  min-width: 1220px;
+  min-width: 0;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .paq-table th {
   text-align: left;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 750;
   color: var(--faint);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding: 8px 6px;
+  letter-spacing: 0.02em;
+  padding: 7px 4px;
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   background: #fff;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   z-index: 1;
 }
 
 .paq-table td {
-  padding: 8px 6px;
+  padding: 7px 4px;
   border-bottom: 1px solid #F3F4F6;
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .paq-table tbody tr { cursor: pointer; }
@@ -221,18 +228,18 @@
 .paq-table tbody tr.is-active { background: #FFFBEB; }
 
 .paq-table .c-check { width: 28px; }
-.paq-table .c-conv { width: 88px; }
-.paq-table .c-user { width: 150px; }
-.paq-table .c-type { width: 90px; }
-.paq-table .c-prop { width: 140px; }
-.paq-table .c-sub { width: 180px; }
-.paq-table .c-pri { width: 78px; }
-.paq-table .c-score { width: 56px; }
-.paq-table .c-assign { width: 100px; }
-.paq-table .c-wait { width: 72px; }
-.paq-table .c-msg { width: 48px; text-align: center; }
-.paq-table .c-st { width: 88px; }
-.paq-table .c-sla { width: 72px; }
+.paq-table .c-conv { width: 7%; }
+.paq-table .c-user { width: 12%; }
+.paq-table .c-type { width: 8%; }
+.paq-table .c-prop { width: 12%; }
+.paq-table .c-sub { width: 14%; }
+.paq-table .c-pri { width: 7%; }
+.paq-table .c-score { width: 5%; }
+.paq-table .c-assign { width: 9%; }
+.paq-table .c-wait { width: 6%; }
+.paq-table .c-msg { width: 4%; text-align: center; }
+.paq-table .c-st { width: 8%; }
+.paq-table .c-sla { width: 6%; }
 
 .paq-convid {
   display: inline-block;

@@ -162,6 +162,23 @@ const AdminSmsReport = () => {
   const [notes, setNotes] = useState({})
   const [noteDraft, setNoteDraft] = useState('')
   const [suppressionOpen, setSuppressionOpen] = useState(false)
+  const [manageSmsOpen, setManageSmsOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [buyCreditsOpen, setBuyCreditsOpen] = useState(false)
+  const [creditBoost, setCreditBoost] = useState(0)
+  const [createDraft, setCreateDraft] = useState({
+    name: '',
+    audience: 'Cash Buyers',
+    type: 'Alert',
+    message: 'New off-market deal in your buy box. Reply YES to view.',
+  })
+  const [ghlSettings, setGhlSettings] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('smsa-ghl') || '{}')
+    } catch {
+      return {}
+    }
+  })
   const [suppressed, setSuppressed] = useState([
     { id: 's1', phone: '+1 (216) 555-0142', reason: 'Opt-out reply STOP', at: '2026-09-12' },
     { id: 's2', phone: '+1 (440) 555-0198', reason: 'Carrier blocked', at: '2026-09-18' },
@@ -172,18 +189,21 @@ const AdminSmsReport = () => {
   const { data: usersData } = useAdminUsers(1, 40)
   const { data: propsData } = useAdminProperties(1, 40)
 
-  const smsLive = ccData?.data?.sms || {}
+  const smsLive = ccData?.data?.sms || ccData?.sms || {}
+  const systemStatus = ccData?.data?.systemStatus || ccData?.systemStatus || []
+  const ghlLive = systemStatus.find((s) => s.key === 'ghl' || s.key === 'sms')
+  const ghlConnected = Boolean(ghlLive?.ok || ghlSettings.connected)
   const users = usersData?.data || []
   const properties = propsData?.data || []
 
   const showToast = (msg) => {
     setToast(msg)
     window.clearTimeout(showToast._t)
-    showToast._t = window.setTimeout(() => setToast(''), 2400)
+    showToast._t = window.setTimeout(() => setToast(''), 2800)
   }
 
-  const creditsRemaining = smsLive.remainingCredits ?? 18420
-  const creditsUsedMonth = Math.max(2030, 20450 - Number(creditsRemaining || 0))
+  const creditsRemaining = (smsLive.remainingCredits ?? 18420) + creditBoost
+  const creditsUsedMonth = Math.max(2030, 20450 - Number((smsLive.remainingCredits ?? 18420) || 0))
   const lowCredits = Number(creditsRemaining) < 2500
 
   const builtCampaigns = useMemo(() => {
@@ -697,8 +717,8 @@ const AdminSmsReport = () => {
               <em>Used this month: {Number(creditsUsedMonth).toLocaleString()}</em>
               {lowCredits && <strong className="smsa-low-warn">Low credits — top up soon</strong>}
             </div>
-            <button type="button" className="um-btn sm" onClick={() => showToast('Opening SMS credit purchase')}>Buy Credits</button>
-            <button type="button" className="um-btn sm" onClick={() => showToast('Manage SMS settings')}>Manage SMS</button>
+            <button type="button" className="um-btn sm" onClick={() => setBuyCreditsOpen(true)}>Buy Credits</button>
+            <button type="button" className="um-btn sm" onClick={() => setManageSmsOpen(true)}>Manage SMS</button>
           </div>
           <button
             type="button"
@@ -711,7 +731,19 @@ const AdminSmsReport = () => {
           >
             Export
           </button>
-          <button type="button" className="um-btn primary sm" onClick={() => showToast('Create SMS campaign form')}>
+          <button
+            type="button"
+            className="um-btn primary sm"
+            onClick={() => {
+              setCreateDraft({
+                name: '',
+                audience: 'Cash Buyers',
+                type: 'Alert',
+                message: 'New off-market deal in your buy box. Reply YES to view.',
+              })
+              setCreateOpen(true)
+            }}
+          >
             Create SMS Campaign
           </button>
         </div>
@@ -840,13 +872,13 @@ const AdminSmsReport = () => {
                           <div className="um-actions-wrap">
                             <button
                               type="button"
-                              className={`um-more${menuOpen === c.id ? ' open' : ''}`}
+                              className={`um-more${menuOpen === `camp:${c.id}` ? ' open' : ''}`}
                               aria-label="Actions"
-                              onClick={() => setMenuOpen(menuOpen === c.id ? null : c.id)}
+                              onClick={() => setMenuOpen(menuOpen === `camp:${c.id}` ? null : `camp:${c.id}`)}
                             >
                               ⋮
                             </button>
-                            {menuOpen === c.id && (
+                            {menuOpen === `camp:${c.id}` && (
                               <div className="um-menu" onClick={(e) => e.stopPropagation()}>
                                 {CAMPAIGN_ACTIONS.map((item) => (
                                   <button
@@ -876,7 +908,7 @@ const AdminSmsReport = () => {
                 <h3>Recipients / Buyer Intelligence <em>({recipients.length})</em></h3>
               </div>
               <div className="smsa-table-wrap">
-                <table className="smsa-table">
+                <table className="smsa-table recipients">
                   <thead>
                     <tr>
                       <th>Buyer</th>
@@ -923,25 +955,22 @@ const AdminSmsReport = () => {
             <section className="smsa-panel">
               <div className="smsa-panel-head">
                 <h3>Recent SMS Logs</h3>
-                <button type="button" className="smsa-link" onClick={() => setPageTab('logs')}>
-                  View All SMS Logs
-                </button>
+                {pageTab !== 'logs' && (
+                  <button type="button" className="smsa-link" onClick={() => setPageTab('logs')}>
+                    View All SMS Logs
+                  </button>
+                )}
               </div>
               <div className="smsa-table-wrap">
-                <table className="smsa-table logs">
+                <table className={`smsa-table logs${pageTab === 'logs' ? ' logs-full' : ' logs-compact'}`}>
                   <thead>
                     <tr>
                       <th>Buyer</th>
-                      <th>Phone</th>
+                      {pageTab === 'logs' && <th>Phone</th>}
                       <th>Campaign</th>
                       <th>Message</th>
-                      <th>Property</th>
-                      <th>Sent</th>
-                      <th>Delivered</th>
-                      <th>Clicked</th>
-                      <th>Replied</th>
                       <th>Status</th>
-                      <th>Date</th>
+                      <th>Sent</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
@@ -949,37 +978,52 @@ const AdminSmsReport = () => {
                     {(pageTab === 'logs' ? logItems : logItems.slice(0, 8)).map((l) => (
                       <tr
                         key={l.id}
-                        onClick={() => { setLogDrawer(l); setLogDrawerTab('overview'); setCampaignDrawer(null); setBuyerDrawer(null) }}
+                        onClick={() => {
+                          setLogDrawer(l)
+                          setLogDrawerTab('overview')
+                          setCampaignDrawer(null)
+                          setBuyerDrawer(null)
+                        }}
                       >
                         <td>
                           <div className="smsa-buyer">
-                            <Avatar user={l.user} size={28} />
-                            <strong>{l.user?.name || l.user?.fullName || 'Buyer'}</strong>
+                            <Avatar user={l.user} size={30} />
+                            <div className="smsa-buyer-meta">
+                              <strong>{l.user?.name || l.user?.fullName || 'Buyer'}</strong>
+                              {pageTab !== 'logs' && <em>{l.phone}</em>}
+                            </div>
                           </div>
                         </td>
-                        <td className="nowrap">{l.phone}</td>
-                        <td><span className="smsa-chip">{l.campaign}</span></td>
-                        <td><span className="smsa-trunc">{l.message}</span></td>
-                        <td><span className="smsa-trunc">{l.property}</span></td>
-                        <td className="nowrap">{formatShort(l.sentAt)}</td>
-                        <td className="nowrap">{l.deliveredAt ? formatShort(l.deliveredAt) : '—'}</td>
-                        <td><Check on={l.clicked} /></td>
-                        <td><Check on={l.replied} /></td>
+                        {pageTab === 'logs' && <td className="nowrap">{l.phone}</td>}
+                        <td>
+                          <button
+                            type="button"
+                            className="smsa-chip smsa-chip-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const camp = campaigns.find((c) => c.id === l.campaignId)
+                              if (camp) openCampaignDrawer(camp, 'overview')
+                            }}
+                          >
+                            {l.campaign}
+                          </button>
+                        </td>
+                        <td><span className="smsa-trunc" title={l.message}>{l.message}</span></td>
                         <td>
                           <span className={`smsa-status ${l.status.toLowerCase()}`}>{l.status}</span>
                         </td>
-                        <td className="smsa-date nowrap">{formatDay(l.date)}</td>
+                        <td className="nowrap">{formatShort(l.sentAt)}</td>
                         <td className="smsa-actions" onClick={(e) => e.stopPropagation()}>
                           <div className="um-actions-wrap">
                             <button
                               type="button"
-                              className={`um-more${menuOpen === l.id ? ' open' : ''}`}
+                              className={`um-more${menuOpen === `log:${l.id}` ? ' open' : ''}`}
                               aria-label="Actions"
-                              onClick={() => setMenuOpen(menuOpen === l.id ? null : l.id)}
+                              onClick={() => setMenuOpen(menuOpen === `log:${l.id}` ? null : `log:${l.id}`)}
                             >
                               ⋮
                             </button>
-                            {menuOpen === l.id && (
+                            {menuOpen === `log:${l.id}` && (
                               <div className="um-menu" onClick={(e) => e.stopPropagation()}>
                                 {LOG_ACTIONS.map((item) => (
                                   <button
@@ -1015,115 +1059,116 @@ const AdminSmsReport = () => {
             </section>
           )}
         </div>
-
-        {showOverview && (
-          <aside className="smsa-rail">
-            <section className="smsa-panel">
-              <h3>SMS Funnel</h3>
-              <ul className="smsa-funnel">
-                {funnel.map((s) => (
-                  <li key={s.label}>
-                    <div className="smsa-funnel-meta">
-                      <span>{s.label}</span>
-                      <strong>{s.value.toLocaleString()}</strong>
-                      <em>{s.pct}%</em>
-                    </div>
-                    <div className="smsa-funnel-bar">
-                      <i style={{ width: `${Math.max(3, Math.min(100, s.pct * (s.label === 'Sent' ? 1 : 2.2)))}%` }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="smsa-panel smsa-health">
-              <h3>Deliverability Health</h3>
-              <div className="smsa-gauge-wrap">
-                <div className="smsa-gauge">
-                  <Doughnut
-                    data={{
-                      labels: ['Healthy', 'Rest'],
-                      datasets: [{
-                        data: [deliverability.rate, Math.max(0, 100 - deliverability.rate)],
-                        backgroundColor: ['#16A34A', '#E5E7EB'],
-                        borderWidth: 0,
-                      }],
-                    }}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      cutout: '75%',
-                      plugins: { legend: { display: false }, tooltip: { enabled: false } },
-                    }}
-                  />
-                  <div className="smsa-gauge-center">
-                    <strong>{deliverability.rate}%</strong>
-                    <em>{deliverability.label}</em>
-                  </div>
-                </div>
-              </div>
-              <div className="smsa-health-stats">
-                <div><em>Failed Rate</em><strong>{deliverability.failedRate}%</strong></div>
-                <div><em>Invalid Numbers</em><strong>{deliverability.invalid}</strong></div>
-                <div><em>Carrier Errors</em><strong>{deliverability.carrierErrors}</strong></div>
-                <div><em>Opt-Outs</em><strong>{deliverability.optOuts}</strong></div>
-                <div><em>Blocked Numbers</em><strong>{deliverability.blocked}</strong></div>
-                <div>
-                  <em>Suppression</em>
-                  <button type="button" className="smsa-link" onClick={() => setSuppressionOpen(true)}>
-                    Manage ({suppressed.length})
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <section className="smsa-panel">
-              <h3>Smart SMS Insights</h3>
-              <ul className="smsa-insights">
-                {insights.map((ins) => (
-                  <li key={ins.title} className={`t-${ins.tone}`}>
-                    <strong>{ins.title}</strong>
-                    <p>{ins.body}</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (ins.action === 'Open Suppression') setSuppressionOpen(true)
-                        else if (ins.action === 'View Buyers') setPageTab('recipients')
-                        else showToast(ins.action)
-                      }}
-                    >
-                      {ins.action}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="smsa-panel">
-              <div className="smsa-panel-head">
-                <h3>Top Engaged Buyers</h3>
-                <button type="button" className="smsa-link" onClick={() => setPageTab('recipients')}>View all</button>
-              </div>
-              <ul className="smsa-top">
-                {topBuyers.map((b) => (
-                  <li key={b.id}>
-                    <button type="button" className="smsa-top-btn" onClick={() => openBuyerDrawer(b, 'activity')}>
-                      <Avatar user={b.user} size={32} />
-                      <div>
-                        <strong>{b.user?.name || b.user?.fullName || 'Buyer'}</strong>
-                        <em>
-                          Score {b.leadScore} · {b.clicks} clicks · {b.replies} replies · {b.offers} offers
-                        </em>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-                {topBuyers.length === 0 && <li className="empty">No engagement yet</li>}
-              </ul>
-            </section>
-          </aside>
-        )}
       </div>
+
+      {showOverview && (
+        <div className="smsa-secondary">
+          <section className="smsa-panel">
+            <h3>SMS Conversion Funnel</h3>
+            <ul className="smsa-funnel">
+              {funnel.map((s) => (
+                <li key={s.label}>
+                  <div className="smsa-funnel-meta">
+                    <span>{s.label}</span>
+                    <strong>{s.value.toLocaleString()}</strong>
+                    <em>{s.pct}%</em>
+                  </div>
+                  <div className="smsa-funnel-bar">
+                    <i style={{ width: `${Math.max(3, Math.min(100, s.pct * (s.label === 'Sent' ? 1 : 2.2)))}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="smsa-panel smsa-health">
+            <h3>Deliverability Health</h3>
+            <div className="smsa-gauge-wrap">
+              <div className="smsa-gauge">
+                <Doughnut
+                  data={{
+                    labels: ['Healthy', 'Rest'],
+                    datasets: [{
+                      data: [deliverability.rate, Math.max(0, 100 - deliverability.rate)],
+                      backgroundColor: ['#16A34A', '#E5E7EB'],
+                      borderWidth: 0,
+                    }],
+                  }}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                  }}
+                />
+                <div className="smsa-gauge-center">
+                  <strong>{deliverability.rate}%</strong>
+                  <em>{deliverability.label}</em>
+                </div>
+              </div>
+            </div>
+            <div className="smsa-health-stats">
+              <div><em>Failed Rate</em><strong>{deliverability.failedRate}%</strong></div>
+              <div><em>Invalid Numbers</em><strong>{deliverability.invalid}</strong></div>
+              <div><em>Carrier Errors</em><strong>{deliverability.carrierErrors}</strong></div>
+              <div><em>Opt-Outs</em><strong>{deliverability.optOuts}</strong></div>
+              <div><em>Blocked Numbers</em><strong>{deliverability.blocked}</strong></div>
+              <div>
+                <em>Suppression</em>
+                <button type="button" className="smsa-link" onClick={() => setSuppressionOpen(true)}>
+                  Manage ({suppressed.length})
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="smsa-panel">
+            <h3>Smart SMS Insights</h3>
+            <ul className="smsa-insights">
+              {insights.map((ins) => (
+                <li key={ins.title} className={`t-${ins.tone}`}>
+                  <strong>{ins.title}</strong>
+                  <p>{ins.body}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (ins.action === 'Open Suppression') setSuppressionOpen(true)
+                      else if (ins.action === 'View Buyers') setPageTab('recipients')
+                      else if (ins.action === 'View Insights') setManageSmsOpen(true)
+                      else showToast(ins.action)
+                    }}
+                  >
+                    {ins.action}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="smsa-panel">
+            <div className="smsa-panel-head">
+              <h3>Top Engaged Buyers</h3>
+              <button type="button" className="smsa-link" onClick={() => setPageTab('recipients')}>View all</button>
+            </div>
+            <ul className="smsa-top">
+              {topBuyers.map((b) => (
+                <li key={b.id}>
+                  <button type="button" className="smsa-top-btn" onClick={() => openBuyerDrawer(b, 'activity')}>
+                    <Avatar user={b.user} size={34} />
+                    <div>
+                      <strong>{b.user?.name || b.user?.fullName || 'Buyer'}</strong>
+                      <em>
+                        Score {b.leadScore} · {b.clicks} clicks · {b.replies} replies · {b.offers} offers
+                      </em>
+                    </div>
+                  </button>
+                </li>
+              ))}
+              {topBuyers.length === 0 && <li className="empty">No engagement yet</li>}
+            </ul>
+          </section>
+        </div>
+      )}
 
       {/* Campaign Detail Drawer */}
       <AdminDrawer
@@ -1433,8 +1478,12 @@ const AdminSmsReport = () => {
             <dt>Property</dt><dd>{logDrawer.property}</dd>
             <dt>Lead Score</dt><dd>{logDrawer.leadScore}</dd>
             <dt>Status</dt><dd>{logDrawer.status}</dd>
+            <dt>Property</dt><dd>{logDrawer.property || '—'}</dd>
             <dt>Sent</dt><dd>{formatShort(logDrawer.sentAt)}</dd>
             <dt>Delivered</dt><dd>{logDrawer.deliveredAt ? formatShort(logDrawer.deliveredAt) : '—'}</dd>
+            <dt>Clicked</dt><dd>{logDrawer.clicked ? 'Yes' : 'No'}</dd>
+            <dt>Replied</dt><dd>{logDrawer.replied ? 'Yes' : 'No'}</dd>
+            <dt>Lead Score</dt><dd>{logDrawer.leadScore ?? '—'}</dd>
           </dl>
         )}
         {logDrawer && logDrawerTab === 'message' && (
@@ -1507,6 +1556,202 @@ const AdminSmsReport = () => {
             </div>
           </aside>
         </>
+      )}
+
+      {createOpen && (
+        <div className="smsa-modal-backdrop" onClick={() => setCreateOpen(false)}>
+          <div className="smsa-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="smsa-modal-head">
+              <h3>Create SMS Campaign</h3>
+              <button type="button" className="smsa-modal-close" onClick={() => setCreateOpen(false)}>×</button>
+            </div>
+            <div className="smsa-modal-body">
+              <label>Campaign name
+                <input
+                  value={createDraft.name}
+                  onChange={(e) => setCreateDraft((d) => ({ ...d, name: e.target.value }))}
+                  placeholder="e.g. Cleveland Cash Buyers Blast"
+                />
+              </label>
+              <label>Audience
+                <input
+                  value={createDraft.audience}
+                  onChange={(e) => setCreateDraft((d) => ({ ...d, audience: e.target.value }))}
+                />
+              </label>
+              <label>Type
+                <select value={createDraft.type} onChange={(e) => setCreateDraft((d) => ({ ...d, type: e.target.value }))}>
+                  {MSG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </label>
+              <label>Message
+                <textarea
+                  rows={4}
+                  value={createDraft.message}
+                  onChange={(e) => setCreateDraft((d) => ({ ...d, message: e.target.value }))}
+                />
+              </label>
+              {!ghlConnected && (
+                <p className="smsa-modal-hint">
+                  GoHighLevel is not connected. Connect it under Manage SMS before sending live campaigns.
+                </p>
+              )}
+            </div>
+            <div className="smsa-modal-foot">
+              <button type="button" className="um-btn sm" onClick={() => setCreateOpen(false)}>Cancel</button>
+              <button
+                type="button"
+                className="um-btn primary sm"
+                onClick={() => {
+                  const name = createDraft.name.trim()
+                  if (!name) return showToast('Enter a campaign name')
+                  const campaign = {
+                    id: `camp-new-${Date.now()}`,
+                    name,
+                    sent: 0,
+                    delivered: 0,
+                    deliveryRate: 0,
+                    replies: 0,
+                    clicks: 0,
+                    optOuts: 0,
+                    viewed: 0,
+                    saved: 0,
+                    offers: 0,
+                    closed: 0,
+                    type: createDraft.type,
+                    audience: createDraft.audience,
+                    status: 'Draft',
+                    message: createDraft.message,
+                    date: new Date(),
+                  }
+                  setExtraCampaigns((prev) => [campaign, ...prev])
+                  setCreateOpen(false)
+                  openCampaignDrawer(campaign, 'overview')
+                  showToast(ghlConnected ? 'Draft campaign created — ready to send via GHL' : 'Draft campaign created')
+                }}
+              >
+                Create Draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {buyCreditsOpen && (
+        <div className="smsa-modal-backdrop" onClick={() => setBuyCreditsOpen(false)}>
+          <div className="smsa-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="smsa-modal-head">
+              <h3>Buy SMS Credits</h3>
+              <button type="button" className="smsa-modal-close" onClick={() => setBuyCreditsOpen(false)}>×</button>
+            </div>
+            <div className="smsa-modal-body">
+              <p className="smsa-modal-lead">
+                Current balance: <strong>{Number(creditsRemaining).toLocaleString()}</strong> credits
+              </p>
+              <div className="smsa-credit-packs">
+                {[
+                  { credits: 2500, price: '$49' },
+                  { credits: 10000, price: '$159' },
+                  { credits: 25000, price: '$349' },
+                ].map((pack) => (
+                  <button
+                    key={pack.credits}
+                    type="button"
+                    className="smsa-credit-pack"
+                    onClick={() => {
+                      setCreditBoost((n) => n + pack.credits)
+                      setBuyCreditsOpen(false)
+                      showToast(`Added ${pack.credits.toLocaleString()} SMS credits (${pack.price})`)
+                    }}
+                  >
+                    <strong>{pack.credits.toLocaleString()} credits</strong>
+                    <em>{pack.price}</em>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {manageSmsOpen && (
+        <div className="smsa-modal-backdrop" onClick={() => setManageSmsOpen(false)}>
+          <div className="smsa-modal smsa-modal-wide" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="smsa-modal-head">
+              <h3>Manage SMS / GoHighLevel</h3>
+              <button type="button" className="smsa-modal-close" onClick={() => setManageSmsOpen(false)}>×</button>
+            </div>
+            <div className="smsa-modal-body">
+              <div className={`smsa-ghl-status${ghlConnected ? ' ok' : ''}`}>
+                <strong>{ghlConnected ? 'Connected' : 'Not connected'}</strong>
+                <em>
+                  {ghlConnected
+                    ? 'SMS Gateway / GoHighLevel token detected. Campaigns can sync when sending.'
+                    : 'Set GHL_TOKEN on the server, or save a location ID below for this admin session.'}
+                </em>
+              </div>
+              <label>GHL Location ID
+                <input
+                  value={ghlSettings.locationId || ''}
+                  onChange={(e) => setGhlSettings((s) => ({ ...s, locationId: e.target.value }))}
+                  placeholder="Location ID"
+                />
+              </label>
+              <label>From number
+                <input
+                  value={ghlSettings.fromNumber || ''}
+                  onChange={(e) => setGhlSettings((s) => ({ ...s, fromNumber: e.target.value }))}
+                  placeholder="+1 (216) 555-0100"
+                />
+              </label>
+              <label className="smsa-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(ghlSettings.autoSync)}
+                  onChange={(e) => setGhlSettings((s) => ({ ...s, autoSync: e.target.checked }))}
+                />
+                Auto-sync campaign results from GHL
+              </label>
+              <div className="smsa-health-stats smsa-manage-stats">
+                <div><em>Credits remaining</em><strong>{Number(creditsRemaining).toLocaleString()}</strong></div>
+                <div><em>Used this month</em><strong>{Number(creditsUsedMonth).toLocaleString()}</strong></div>
+                <div><em>Suppressed numbers</em><strong>{suppressed.length}</strong></div>
+                <div><em>Failed rate</em><strong>{deliverability.failedRate}%</strong></div>
+              </div>
+            </div>
+            <div className="smsa-modal-foot">
+              <button
+                type="button"
+                className="um-btn sm"
+                onClick={() => {
+                  showToast(ghlConnected ? 'GHL connection OK' : 'GHL token missing on server — check System Status')
+                }}
+              >
+                Test Connection
+              </button>
+              <button
+                type="button"
+                className="um-btn sm"
+                onClick={() => setSuppressionOpen(true)}
+              >
+                Open Suppression
+              </button>
+              <button
+                type="button"
+                className="um-btn primary sm"
+                onClick={() => {
+                  const next = { ...ghlSettings, connected: Boolean(ghlSettings.locationId) || ghlConnected, savedAt: new Date().toISOString() }
+                  setGhlSettings(next)
+                  try { localStorage.setItem('smsa-ghl', JSON.stringify(next)) } catch { /* ignore */ }
+                  setManageSmsOpen(false)
+                  showToast('SMS settings saved')
+                }}
+              >
+                Save Settings
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {toast && <div className="um-toast" role="status">{toast}</div>}

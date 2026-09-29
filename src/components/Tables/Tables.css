@@ -222,9 +222,12 @@
   line-height: 1.5;
 }
 
-/* Table Wrapper */
+/* Table Wrapper — fill width, no inner horizontal scroll */
 .table-wrapper {
-  overflow-x: auto;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border-radius: 12px;
   border: 1px solid #eef0f2;
 }
@@ -232,6 +235,9 @@
 /* Admin Table */
 .admin-table {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   background: white;
 }

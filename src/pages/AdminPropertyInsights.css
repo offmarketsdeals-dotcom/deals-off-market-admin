@@ -437,8 +437,11 @@
 
 /* Viewers table */
 .ppi-table-wrap {
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   max-height: 280px;
+  width: 100%;
+  min-width: 0;
 }
 
 .ppi-table {

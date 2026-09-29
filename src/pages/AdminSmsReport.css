@@ -151,40 +151,42 @@
 .smsa-kpi.t-orange { --tint: #FFF7ED; --tone: #EA580C; --edge: #FFEDD5; }
 .smsa-kpi.t-gold   { --tint: #FBF7EC; --tone: #B68A37; --edge: #F1E4C6; }
 
-/* Layout */
+/* Layout — always full width (no side rail squeezing tables) */
 .smsa-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
+  width: 100%;
 }
 
 .smsa-main {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
+  width: 100%;
 }
 
-.smsa-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  position: sticky;
-  top: 8px;
+.smsa-secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin-top: 4px;
 }
 
 .smsa-panel {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 16px 18px;
   min-width: 0;
 }
 
 .smsa-panel h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
+  margin: 0 0 12px;
+  font-size: 14px;
   font-weight: 750;
 }
 
@@ -193,7 +195,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
@@ -211,10 +213,10 @@
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -229,7 +231,7 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #2563EB;
   cursor: pointer;
@@ -238,60 +240,140 @@
 
 .smsa-link:hover { text-decoration: underline; }
 
-.smsa-chart-h { height: 240px; }
+.smsa-chart-h { height: 260px; }
 
-/* Tables */
+/* Tables — full width, readable type, never inner H-scroll */
 .smsa-table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: visible !important;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .smsa-table {
   width: 100%;
-  min-width: 960px;
-  border-collapse: collapse;
+  min-width: 0 !important;
+  max-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
-  font-size: 11px;
+  font-size: 13px;
 }
 
-.smsa-table.logs { min-width: 1280px; }
+.smsa-table.logs { min-width: 0 !important; }
 
 .smsa-table th {
   text-align: left;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 750;
   color: var(--faint);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding: 8px 6px;
+  letter-spacing: 0.02em;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .smsa-table td {
-  padding: 9px 6px;
+  padding: 12px;
   border-bottom: 1px solid #F3F4F6;
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .smsa-table tbody tr { cursor: pointer; }
 .smsa-table tbody tr:hover { background: #F9FAFB; }
 
-/* Keep Date + Actions from collapsing / overlapping */
+/* Campaign performance */
+.smsa-table:not(.logs):not(.recipients) th:nth-child(1),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(1) { width: 28%; }
+.smsa-table:not(.logs):not(.recipients) th:nth-child(2),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(2),
+.smsa-table:not(.logs):not(.recipients) th:nth-child(3),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(3) { width: 9%; text-align: right; }
+.smsa-table:not(.logs):not(.recipients) th:nth-child(4),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(4) { width: 11%; text-align: right; }
+.smsa-table:not(.logs):not(.recipients) th:nth-child(5),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(5),
+.smsa-table:not(.logs):not(.recipients) th:nth-child(6),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(6),
+.smsa-table:not(.logs):not(.recipients) th:nth-child(7),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(7) { width: 8%; text-align: right; }
+.smsa-table:not(.logs):not(.recipients) th:nth-child(8),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(8) { width: 12%; }
+.smsa-table:not(.logs):not(.recipients) th:nth-child(9),
+.smsa-table:not(.logs):not(.recipients) td:nth-child(9) { width: 48px; }
+
+/* Recipients */
+.smsa-table.recipients th:nth-child(1),
+.smsa-table.recipients td:nth-child(1) { width: 18%; }
+.smsa-table.recipients th:nth-child(2),
+.smsa-table.recipients td:nth-child(2) { width: 14%; }
+.smsa-table.recipients th:nth-child(3),
+.smsa-table.recipients td:nth-child(3) { width: 12%; }
+.smsa-table.recipients th:nth-child(4),
+.smsa-table.recipients td:nth-child(4) { width: 10%; }
+.smsa-table.recipients th:nth-child(5),
+.smsa-table.recipients td:nth-child(5),
+.smsa-table.recipients th:nth-child(6),
+.smsa-table.recipients td:nth-child(6),
+.smsa-table.recipients th:nth-child(7),
+.smsa-table.recipients td:nth-child(7),
+.smsa-table.recipients th:nth-child(8),
+.smsa-table.recipients td:nth-child(8),
+.smsa-table.recipients th:nth-child(9),
+.smsa-table.recipients td:nth-child(9),
+.smsa-table.recipients th:nth-child(10),
+.smsa-table.recipients td:nth-child(10) { width: 7%; text-align: center; }
+.smsa-table.recipients th:nth-child(11),
+.smsa-table.recipients td:nth-child(11) { width: 11%; }
+
+/* Compact logs (overview) — 6 columns */
+.smsa-table.logs-compact th:nth-child(1),
+.smsa-table.logs-compact td:nth-child(1) { width: 18%; }
+.smsa-table.logs-compact th:nth-child(2),
+.smsa-table.logs-compact td:nth-child(2) { width: 18%; }
+.smsa-table.logs-compact th:nth-child(3),
+.smsa-table.logs-compact td:nth-child(3) { width: 34%; }
+.smsa-table.logs-compact th:nth-child(4),
+.smsa-table.logs-compact td:nth-child(4) { width: 12%; }
+.smsa-table.logs-compact th:nth-child(5),
+.smsa-table.logs-compact td:nth-child(5) { width: 12%; }
+.smsa-table.logs-compact th:nth-child(6),
+.smsa-table.logs-compact td:nth-child(6) { width: 48px; }
+
+/* Full logs tab — 7 columns */
+.smsa-table.logs-full th:nth-child(1),
+.smsa-table.logs-full td:nth-child(1) { width: 16%; }
+.smsa-table.logs-full th:nth-child(2),
+.smsa-table.logs-full td:nth-child(2) { width: 14%; }
+.smsa-table.logs-full th:nth-child(3),
+.smsa-table.logs-full td:nth-child(3) { width: 16%; }
+.smsa-table.logs-full th:nth-child(4),
+.smsa-table.logs-full td:nth-child(4) { width: 28%; }
+.smsa-table.logs-full th:nth-child(5),
+.smsa-table.logs-full td:nth-child(5) { width: 10%; }
+.smsa-table.logs-full th:nth-child(6),
+.smsa-table.logs-full td:nth-child(6) { width: 12%; }
+.smsa-table.logs-full th:nth-child(7),
+.smsa-table.logs-full td:nth-child(7) { width: 48px; }
+
 .smsa-table th:nth-last-child(2),
 .smsa-table td.smsa-date {
-  width: 110px;
-  min-width: 110px;
   white-space: nowrap;
 }
 
 .smsa-table th:last-child,
 .smsa-table td.smsa-actions {
-  width: 56px;
-  min-width: 56px;
-  max-width: 56px;
+  width: 48px;
+  overflow: visible !important;
+  position: relative;
+  white-space: nowrap;
   text-align: center;
-  overflow: visible;
 }
 
 .smsa-table tbody tr:has(.um-menu) {
@@ -301,7 +383,7 @@
 
 .smsa-camp-name {
   display: block;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
   overflow: hidden;
@@ -311,20 +393,38 @@
 .smsa-camp-type {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--faint);
 }
 
 .smsa-buyer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-.smsa-buyer strong {
-  font-size: 11.5px;
+.smsa-buyer-meta {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.smsa-buyer strong,
+.smsa-buyer-meta strong {
+  display: block;
+  font-size: 13px;
   font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smsa-buyer-meta em {
+  display: block;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -348,16 +448,27 @@
 .smsa-chip {
   display: inline-block;
   max-width: 100%;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   color: #2563EB;
   background: #EFF6FF;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.smsa-chip-btn {
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.smsa-chip-btn:hover { text-decoration: underline; }
 
 .smsa-trunc {
   display: block;
@@ -979,22 +1090,158 @@
   margin-top: 2px;
 }
 
+.smsa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.35);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.smsa-modal {
+  width: min(480px, 100%);
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.18);
+  display: flex;
+  flex-direction: column;
+  max-height: min(90vh, 760px);
+}
+
+.smsa-modal-wide { width: min(560px, 100%); }
+
+.smsa-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.smsa-modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+
+.smsa-modal-close {
+  border: none;
+  background: #F3F4F6;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.smsa-modal-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.smsa-modal-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.smsa-modal-body input,
+.smsa-modal-body select,
+.smsa-modal-body textarea {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.smsa-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.smsa-modal-hint,
+.smsa-modal-lead {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.smsa-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  font-weight: 650 !important;
+  color: var(--ink) !important;
+}
+
+.smsa-ghl-status {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+}
+
+.smsa-ghl-status.ok {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+}
+
+.smsa-ghl-status strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.smsa-ghl-status em { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.smsa-credit-packs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.smsa-credit-pack {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 12px;
+  cursor: pointer;
+  text-align: center;
+  font: inherit;
+}
+
+.smsa-credit-pack:hover {
+  border-color: var(--gold);
+  background: #FBF7EC;
+}
+
+.smsa-credit-pack strong { display: block; font-size: 14px; font-weight: 800; }
+.smsa-credit-pack em { display: block; font-style: normal; font-size: 13px; color: var(--gold); margin-top: 4px; font-weight: 750; }
+
+.smsa-manage-stats { margin-top: 4px; }
+
 /* Responsive */
 @media (max-width: 1400px) {
   .smsa-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-@media (max-width: 1280px) {
-  .smsa-layout { grid-template-columns: 1fr; }
-  .smsa-rail {
-    position: static;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+@media (max-width: 1100px) {
+  .smsa-secondary { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
   .smsa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .smsa-rail { grid-template-columns: 1fr; }
   .smsa-chart-h { height: 200px; }
+  .smsa-credit-packs { grid-template-columns: 1fr; }
 }
