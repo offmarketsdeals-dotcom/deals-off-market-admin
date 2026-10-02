@@ -410,6 +410,7 @@ const AdminEmailReport = () => {
   }
 
   const handleRecipientAction = (actionId, recipient) => {
+    setMenuOpen(null)
     if (actionId === 'view') {
       setDrawer(recipient)
       setDrawerTab('overview')
@@ -1050,9 +1051,29 @@ const AdminEmailReport = () => {
                         <td><span className={r.offer ? 'yes' : 'no'}>{r.offer ? 'Yes' : 'No'}</span></td>
                         <td>{timeAgo(r.lastActivity)}</td>
                         <td className="emc-actions emc-recip-actions" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" className="emc-icon" title="View profile" onClick={() => handleRecipientAction('view', r)}>👁</button>
-                          <button type="button" className="emc-icon" title="Resend email" onClick={() => handleRecipientAction('resend', r)}>✈</button>
-                          <button type="button" className="emc-icon danger" title="Remove" onClick={() => handleRecipientAction('delete', r)}>🗑</button>
+                          <div className="um-actions-wrap">
+                            <button
+                              type="button"
+                              className={`um-more${menuOpen === `recip:${r._id}` ? ' open' : ''}`}
+                              aria-label="Actions"
+                              onClick={() => setMenuOpen(menuOpen === `recip:${r._id}` ? null : `recip:${r._id}`)}
+                            >
+                              ⋮
+                            </button>
+                            {menuOpen === `recip:${r._id}` && (
+                              <div className="um-menu" onClick={(e) => e.stopPropagation()}>
+                                <button type="button" onClick={() => handleRecipientAction('view', r)}>
+                                  View Profile
+                                </button>
+                                <button type="button" onClick={() => handleRecipientAction('resend', r)}>
+                                  Resend Email
+                                </button>
+                                <button type="button" className="danger" onClick={() => handleRecipientAction('delete', r)}>
+                                  Remove
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

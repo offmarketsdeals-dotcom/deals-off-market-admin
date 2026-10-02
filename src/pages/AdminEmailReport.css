@@ -356,9 +356,9 @@
 .emc-table.recipients td:nth-child(8) { width: 10%; }
 .emc-table.recipients th:nth-child(9),
 .emc-table.recipients td:nth-child(9) {
-  width: 108px;
+  width: 48px;
   overflow: visible;
-  text-align: right;
+  text-align: center;
 }
 
 .emc-camp {
@@ -500,12 +500,22 @@
 }
 
 .emc-recip-actions {
-  width: 108px;
-  min-width: 108px;
+  width: 48px;
+  min-width: 48px;
+  text-align: center;
+  overflow: visible !important;
+}
+
+.emc-recip-actions .um-actions-wrap {
   display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+  justify-content: center;
+  width: 100%;
+}
+
+.emc-recip-actions .um-menu {
+  right: 0;
+  left: auto;
+  width: 170px;
 }
 
 .emc-actions .um-actions-wrap {

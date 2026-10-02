@@ -4,6 +4,7 @@ import {
   useAdminUsers,
   useAdminProperties,
   useAdminControlCenter,
+  useCreateAdminUser,
 } from '../hooks/useAdminQueries'
 import AdminUsersTable from '../components/Tables/AdminUsersTable'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
@@ -76,11 +77,23 @@ const AdminUsers = () => {
   const [modal, setModal] = useState(null)
   const [notesDraft, setNotesDraft] = useState('')
   const [activeKpi, setActiveKpi] = useState(null)
+  const [addUserOpen, setAddUserOpen] = useState(false)
+  const [addUserDraft, setAddUserDraft] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    plan: 'Free',
+    dealAlertsEnabled: true,
+  })
+  const [addUserError, setAddUserError] = useState('')
+  const [createdCreds, setCreatedCreds] = useState(null)
 
   const { error, refetch, isFetching } = useAdminUsers(1, 10)
   const { data: allData, isLoading, refetch: refetchAll } = useAdminUsers(1, 1000)
   const { data: propsData } = useAdminProperties(1, 1000)
   const { data: ccData } = useAdminControlCenter()
+  const createUserMutation = useCreateAdminUser()
 
   const showToast = (msg) => {
     setToast(msg)
@@ -348,12 +361,12 @@ const AdminUsers = () => {
         break
       case 'notes':
         setDrawerUser(user)
-        setDrawerTab('profile')
+        setDrawerTab('notes')
         setNotesDraft(user.notes || '')
         break
       case 'tags':
         setDrawerUser(user)
-        setDrawerTab('profile')
+        setDrawerTab('notes')
         break
       default:
         showToast('Action recorded')
@@ -366,9 +379,68 @@ const AdminUsers = () => {
     setNotesDraft(user.notes || '')
   }
 
+  const openAddUser = () => {
+    setAddUserError('')
+    setCreatedCreds(null)
+    setAddUserDraft({
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      plan: 'Free',
+      dealAlertsEnabled: true,
+    })
+    setAddUserOpen(true)
+  }
+
+  const submitAddUser = async () => {
+    setAddUserError('')
+    const name = addUserDraft.name.trim()
+    const email = addUserDraft.email.trim()
+    if (!name) {
+      setAddUserError('Name is required')
+      return
+    }
+    if (!email || !email.includes('@')) {
+      setAddUserError('A valid email is required')
+      return
+    }
+    try {
+      const res = await createUserMutation.mutateAsync({
+        name,
+        email,
+        phone: addUserDraft.phone.trim() || undefined,
+        password: addUserDraft.password.trim() || undefined,
+        dealAlertsEnabled: addUserDraft.dealAlertsEnabled,
+      })
+      const created = res?.data || res
+      if (created?._id) {
+        const metaPatch = { emailVerified: true }
+        if (addUserDraft.plan && addUserDraft.plan !== 'Free') {
+          metaPatch.subscription = addUserDraft.plan
+        }
+        patchMeta(created._id, metaPatch)
+      }
+      await refetchAll()
+      const tempPw = addUserDraft.password.trim() || created?.temporaryPassword || email
+      setCreatedCreds({ email, password: tempPw, name })
+      showToast(`${name} created — verified, no email confirmation needed`)
+      if (created?._id) {
+        openDrawer(enrichUser(created, {
+          listingCount: 0,
+          tier: null,
+          meta: getUserMeta(created._id),
+        }))
+      }
+    } catch (err) {
+      setAddUserError(err?.message || 'Failed to create user')
+    }
+  }
+
   const saveNotes = () => {
     if (!drawerUser) return
     patchMeta(drawerUser._id, { notes: notesDraft })
+    setDrawerTab('notes')
     showToast('Admin notes saved')
   }
 
@@ -444,7 +516,7 @@ const AdminUsers = () => {
           <button type="button" className="um-btn" onClick={() => exportUsers(filtered)}>
             <Icon name="download" size={14} /> Export
           </button>
-          <button type="button" className="um-btn primary" onClick={() => showToast('Add User form coming soon — use the main app signup for now')}>
+          <button type="button" className="um-btn primary" onClick={openAddUser}>
             <Icon name="plus" size={14} /> Add User
           </button>
         </div>
@@ -592,9 +664,13 @@ const AdminUsers = () => {
           { id: 'subscription', label: 'Subscription' },
           { id: 'comms', label: 'Messages' },
           { id: 'security', label: 'Security' },
+          { id: 'notes', label: 'Notes' },
         ]}
         activeTab={drawerTab}
-        onTabChange={setDrawerTab}
+        onTabChange={(id) => {
+          setDrawerTab(id)
+          if (id === 'notes' && drawerUser) setNotesDraft(drawerUser.notes || '')
+        }}
         onPrev={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx > 0 ? () => { openDrawer(filtered[idx - 1]); } : null })()}
         onNext={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx >= 0 && idx < filtered.length - 1 ? () => { openDrawer(filtered[idx + 1]); } : null })()}
         actions={
@@ -636,20 +712,15 @@ const AdminUsers = () => {
               </div>
             </div>
             <div className="adrawer-section">
-              <div className="adrawer-section-title">Notes & Tags</div>
-              <textarea
-                className="um-notes-ta"
-                value={notesDraft}
-                onChange={(e) => setNotesDraft(e.target.value)}
-                placeholder="Internal notes…"
-                style={{ width: '100%', minHeight: 60, border: '1px solid #ECEEF2', borderRadius: 10, padding: 10, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
-              />
-              <div className="um-tags" style={{ marginTop: 8 }}>
+              <div className="adrawer-section-title">Tags</div>
+              <div className="um-tags">
                 {TAG_OPTIONS.map((tag) => (
                   <button key={tag} type="button" className={`um-tag${(drawerUser.tags || []).includes(tag) ? ' active' : ''}`} onClick={() => toggleTag(tag)}>{tag}</button>
                 ))}
               </div>
-              <button type="button" className="adrawer-btn primary" style={{ marginTop: 8 }} onClick={saveNotes}>Save Notes</button>
+              <button type="button" className="adrawer-btn" style={{ marginTop: 10 }} onClick={() => setDrawerTab('notes')}>
+                Open Notes
+              </button>
             </div>
           </>
         )}
@@ -716,6 +787,41 @@ const AdminUsers = () => {
             </div>
           </div>
         )}
+
+        {drawerUser && drawerTab === 'notes' && (
+          <div className="adrawer-section">
+            <div className="adrawer-section-title">Admin Notes</div>
+            <textarea
+              className="um-notes-ta"
+              value={notesDraft}
+              onChange={(e) => setNotesDraft(e.target.value)}
+              placeholder="Internal notes for this user…"
+              style={{ width: '100%', minHeight: 140, border: '1px solid #ECEEF2', borderRadius: 10, padding: 12, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
+            />
+            <div className="adrawer-section-title" style={{ marginTop: 14 }}>Tags</div>
+            <div className="um-tags">
+              {TAG_OPTIONS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`um-tag${(drawerUser.tags || []).includes(tag) ? ' active' : ''}`}
+                  onClick={() => toggleTag(tag)}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+            {drawerUser.notes ? (
+              <div className="um-notes-saved" style={{ marginTop: 14, padding: 12, background: '#F9FAFB', border: '1px solid #ECEEF2', borderRadius: 10 }}>
+                <div className="adrawer-section-title" style={{ marginBottom: 6 }}>Saved note</div>
+                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{drawerUser.notes}</p>
+              </div>
+            ) : null}
+            <button type="button" className="adrawer-btn primary" style={{ marginTop: 12 }} onClick={saveNotes}>
+              Save Notes
+            </button>
+          </div>
+        )}
       </AdminDrawer>
 
       {modal && (
@@ -730,7 +836,10 @@ const AdminUsers = () => {
                     : `Change plan for ${modal.user?.name || modal.user?.email}.`}
                 </p>
                 <label>New plan</label>
-                <select id="um-plan" defaultValue="premium">
+                <select
+                  id="um-plan"
+                  defaultValue={modal.user?.subscription || modal.users?.[0]?.subscription || 'Premium'}
+                >
                   <option value="Free">Free</option>
                   <option value="Premium">Premium</option>
                   <option value="Pro">Pro</option>
@@ -742,9 +851,24 @@ const AdminUsers = () => {
                     type="button"
                     className="um-btn primary"
                     onClick={() => {
-                      showToast('Subscription update queued — billing sync will apply it')
+                      const plan = document.getElementById('um-plan')?.value || 'Free'
+                      const targets = modal.users?.length
+                        ? modal.users
+                        : (modal.user ? [modal.user] : [])
+                      if (!targets.length) {
+                        showToast('No user selected')
+                        return
+                      }
+                      targets.forEach((u) => patchMeta(u._id, { subscription: plan }))
+                      const label = targets.length === 1
+                        ? (targets[0].name || targets[0].email || 'User')
+                        : `${targets.length} users`
+                      showToast(`${label} → ${plan}`)
                       setModal(null)
                       setSelected(new Set())
+                      if (drawerUser && targets.some((u) => u._id === drawerUser._id)) {
+                        setDrawerTab('subscription')
+                      }
                     }}
                   >
                     Confirm
@@ -840,6 +964,104 @@ const AdminUsers = () => {
                     }}
                   >
                     Continue
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {addUserOpen && (
+        <div className="um-modal-backdrop" onClick={() => !createUserMutation.isPending && setAddUserOpen(false)}>
+          <div className="um-modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Add User</h3>
+            <p>
+              Create an account from the admin panel. Email verification is skipped —
+              the user can sign in immediately.
+            </p>
+            {createdCreds ? (
+              <div className="um-add-success">
+                <p><strong>{createdCreds.name}</strong> was created and marked verified.</p>
+                <dl className="adrawer-kv">
+                  <dt>Email</dt><dd>{createdCreds.email}</dd>
+                  <dt>Password</dt><dd><code>{createdCreds.password}</code></dd>
+                </dl>
+                <p className="um-add-hint">Share these credentials with the user. They can change the password after login.</p>
+                <div className="um-modal-actions">
+                  <button
+                    type="button"
+                    className="um-btn"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(`${createdCreds.email}\n${createdCreds.password}`)
+                      showToast('Credentials copied')
+                    }}
+                  >
+                    Copy credentials
+                  </button>
+                  <button type="button" className="um-btn primary" onClick={() => setAddUserOpen(false)}>Done</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <label>Full name</label>
+                <input
+                  value={addUserDraft.name}
+                  onChange={(e) => setAddUserDraft((d) => ({ ...d, name: e.target.value }))}
+                  placeholder="Jane Buyer"
+                  autoFocus
+                />
+                <label>Email</label>
+                <input
+                  type="email"
+                  value={addUserDraft.email}
+                  onChange={(e) => setAddUserDraft((d) => ({ ...d, email: e.target.value }))}
+                  placeholder="jane@example.com"
+                />
+                <label>Phone <em>(optional)</em></label>
+                <input
+                  value={addUserDraft.phone}
+                  onChange={(e) => setAddUserDraft((d) => ({ ...d, phone: e.target.value }))}
+                  placeholder="+1 (216) 555-0100"
+                />
+                <label>Password <em>(optional — defaults to email)</em></label>
+                <input
+                  type="text"
+                  value={addUserDraft.password}
+                  onChange={(e) => setAddUserDraft((d) => ({ ...d, password: e.target.value }))}
+                  placeholder="Leave blank to use email as password"
+                />
+                <label>Plan</label>
+                <select
+                  value={addUserDraft.plan}
+                  onChange={(e) => setAddUserDraft((d) => ({ ...d, plan: e.target.value }))}
+                >
+                  <option value="Free">Free</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Pro">Pro</option>
+                  <option value="VIP">VIP</option>
+                </select>
+                <label className="um-check-row">
+                  <input
+                    type="checkbox"
+                    checked={addUserDraft.dealAlertsEnabled}
+                    onChange={(e) => setAddUserDraft((d) => ({ ...d, dealAlertsEnabled: e.target.checked }))}
+                  />
+                  Enable deal alerts
+                </label>
+                <p className="um-add-hint">Verified: Yes — no confirmation email will be sent.</p>
+                {addUserError ? <p className="um-add-error">{addUserError}</p> : null}
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setAddUserOpen(false)} disabled={createUserMutation.isPending}>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="um-btn primary"
+                    onClick={submitAddUser}
+                    disabled={createUserMutation.isPending}
+                  >
+                    {createUserMutation.isPending ? 'Creating…' : 'Create User'}
                   </button>
                 </div>
               </>

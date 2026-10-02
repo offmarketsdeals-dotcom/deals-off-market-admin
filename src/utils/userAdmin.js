@@ -95,7 +95,12 @@ export const deriveStatus = (user, meta) => {
   return 'inactive'
 }
 
-export const isVerified = (user) => Boolean(user?.phone || user?.googleId || user?.emailVerified)
+export const isVerified = (user, meta) => Boolean(
+  user?.phone
+  || user?.googleId
+  || user?.emailVerified
+  || meta?.emailVerified
+)
 
 /** Pseudo IP for display until login history is wired on the backend */
 export const displayIp = (userId) => {
@@ -114,14 +119,17 @@ export const enrichUser = (user, { listingCount = 0, tier = null, revenue = 0, m
   const m = meta || getUserMeta(user._id)
   const role = deriveRole(user, listingCount)
   const status = deriveStatus(user, m)
-  const subscription = tierLabel(tier)
+  // Admin override (Change Plan) wins over control-center tier
+  const subscription = m.subscription || tierLabel(tier)
   return {
     ...user,
     role,
     status,
     subscription,
-    subscriptionTier: tier || 'basic',
-    verified: isVerified(user),
+    subscriptionTier: m.subscription
+      ? String(m.subscription).toLowerCase()
+      : (tier || 'basic'),
+    verified: isVerified(user, m),
     country: displayCountry(user),
     lastIp: user.lastLoginIp || displayIp(user._id),
     lastActive: user.lastLoginAt || user.updatedAt || user.createdAt,
