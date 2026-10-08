@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -6,6 +6,11 @@ import {
   useAdminControlCenter,
   useAdminUsers,
   useAdminProperties,
+  useAdminSmsStats,
+  useAdminSmsLogs,
+  useSyncSmsFromGhl,
+  useTestGhlConnection,
+  useSendAdminSms,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
 import './AdminUsers.css'
@@ -171,6 +176,9 @@ const AdminSmsReport = () => {
     audience: 'Cash Buyers',
     type: 'Alert',
     message: 'New off-market deal in your buy box. Reply YES to view.',
+    phone: '',
+    email: '',
+    sendNow: false,
   })
   const [ghlSettings, setGhlSettings] = useState(() => {
     try {
@@ -184,17 +192,36 @@ const AdminSmsReport = () => {
     { id: 's2', phone: '+1 (440) 555-0198', reason: 'Carrier blocked', at: '2026-09-18' },
     { id: 's3', phone: '+1 (330) 555-0111', reason: 'Manual suppress', at: '2026-09-22' },
   ])
+  const [syncing, setSyncing] = useState(false)
 
-  const { data: ccData } = useAdminControlCenter()
+  const seriesDays = range === '7D' ? 7 : range === '90D' ? 90 : 14
+  const { data: ccData, refetch: refetchCc } = useAdminControlCenter()
   const { data: usersData } = useAdminUsers(1, 40)
   const { data: propsData } = useAdminProperties(1, 40)
+  const { data: smsStatsRes, refetch: refetchSmsStats } = useAdminSmsStats(seriesDays)
+  const { data: smsLogsRes, refetch: refetchSmsLogs } = useAdminSmsLogs(1, 200)
+  const syncSmsMutation = useSyncSmsFromGhl()
+  const testGhlMutation = useTestGhlConnection()
+  const sendSmsMutation = useSendAdminSms()
 
-  const smsLive = ccData?.data?.sms || ccData?.sms || {}
+  const smsStats = smsStatsRes?.data || {}
+  const smsLive = {
+    ...(ccData?.data?.sms || ccData?.sms || {}),
+    ...smsStats,
+  }
   const systemStatus = ccData?.data?.systemStatus || ccData?.systemStatus || []
   const ghlLive = systemStatus.find((s) => s.key === 'ghl' || s.key === 'sms')
-  const ghlConnected = Boolean(ghlLive?.ok || ghlSettings.connected)
+  const ghlConnected = Boolean(
+    ghlLive?.ok
+    || smsStats.connected
+    || smsStats.configured
+    || smsStats.connection?.ok
+    || ghlSettings.connected
+  )
+  const hasLiveLogs = Boolean(smsLive.hasLogs || (smsLogsRes?.data || []).length)
   const users = usersData?.data || []
   const properties = propsData?.data || []
+  const liveLogRows = smsLogsRes?.data || []
 
   const showToast = (msg) => {
     setToast(msg)
@@ -202,11 +229,39 @@ const AdminSmsReport = () => {
     showToast._t = window.setTimeout(() => setToast(''), 2800)
   }
 
+  useEffect(() => {
+    if (!ghlSettings.autoSync || !ghlConnected) return undefined
+    const t = window.setTimeout(() => {
+      syncSmsMutation.mutateAsync({ maxPages: 3 }).catch(() => {})
+    }, 800)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ghlSettings.autoSync, ghlConnected])
+
   const creditsRemaining = (smsLive.remainingCredits ?? 18420) + creditBoost
-  const creditsUsedMonth = Math.max(2030, 20450 - Number((smsLive.remainingCredits ?? 18420) || 0))
+  const creditsUsedMonth = smsLive.usedThisMonth != null
+    ? Number(smsLive.usedThisMonth)
+    : Math.max(0, (smsLive.creditBudget || 20000) - Number(smsLive.remainingCredits ?? 18420))
   const lowCredits = Number(creditsRemaining) < 2500
 
   const builtCampaigns = useMemo(() => {
+    const live = Array.isArray(smsStats.campaigns) ? smsStats.campaigns : []
+    if (hasLiveLogs && live.length) {
+      return live.map((c) => ({
+        ...c,
+        date: c.date ? new Date(c.date) : new Date(),
+        type: c.type || 'Alert',
+        status: c.status || 'Sent',
+        audience: c.audience || 'GHL Contacts',
+        viewed: c.viewed || 0,
+        saved: c.saved || 0,
+        offers: c.offers || 0,
+        closed: c.closed || 0,
+        optOuts: c.optOuts || 0,
+        clicks: c.clicks || 0,
+        replies: c.replies || 0,
+      }))
+    }
     return CAMPAIGN_NAMES.map((name, i) => {
       const h = seed(name)
       const sent = 800 + (h % 2200) + i * 180
@@ -242,7 +297,7 @@ const AdminSmsReport = () => {
         message: MSG_SNIPPETS[i % MSG_SNIPPETS.length],
       }
     })
-  }, [])
+  }, [hasLiveLogs, smsStats.campaigns])
 
   const campaigns = useMemo(() => {
     const overrides = new Map(extraCampaigns.map((c) => [c.id, c]))
@@ -263,6 +318,55 @@ const AdminSmsReport = () => {
   }, [campaigns, campaignFilter, typeFilter])
 
   const logs = useMemo(() => {
+    if (hasLiveLogs && liveLogRows.length) {
+      return liveLogRows.map((row) => {
+        const sentAt = row.sentAt ? new Date(row.sentAt) : new Date()
+        const statusRaw = String(row.status || 'unknown')
+        const failed = ['failed', 'undelivered', 'rejected', 'error'].includes(statusRaw.toLowerCase())
+        const delivered = Boolean(row.deliveredAt)
+          || ['delivered', 'read', 'completed', 'connected'].includes(statusRaw.toLowerCase())
+        const clicked = Boolean(row.clickedAt)
+        const replied = Boolean(row.repliedAt) || row.direction === 'inbound'
+        const phone = row.direction === 'inbound'
+          ? (row.from || row.to || '—')
+          : (row.to || row.from || '—')
+        const displayName = row.user?.name
+          || (row.direction === 'inbound' ? 'Inbound contact' : 'GHL contact')
+        let status = 'Pending'
+        if (failed) status = 'Failed'
+        else if (replied && row.direction === 'inbound') status = 'Replied'
+        else if (delivered) status = 'Delivered'
+        else if (statusRaw) status = statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1)
+        const h = seed(row.ghlMessageId || row._id)
+        return {
+          id: row._id || row.ghlMessageId,
+          ghlMessageId: row.ghlMessageId,
+          ghlContactId: row.ghlContactId,
+          user: row.user || { _id: row.ghlContactId, name: displayName, phone },
+          phone,
+          campaign: row.campaignName || row.campaignKey || 'GHL SMS',
+          campaignId: row.campaignKey || 'ghl',
+          message: row.body || '',
+          property: '—',
+          type: 'Alert',
+          sentAt,
+          deliveredAt: row.deliveredAt ? new Date(row.deliveredAt) : (delivered ? sentAt : null),
+          clicked,
+          replied,
+          viewed: false,
+          saved: false,
+          offer: false,
+          failed,
+          status,
+          date: sentAt,
+          leadScore: leadScoreFrom(h, clicked, replied, false, false, false),
+          buyerType: row.direction === 'inbound' ? 'Inbound' : 'GHL Contact',
+          direction: row.direction,
+          raw: row,
+        }
+      }).sort((a, b) => b.sentAt - a.sentAt)
+    }
+
     const pool = users.length ? users : Array.from({ length: 16 }, (_, i) => ({
       _id: `u${i}`,
       name: ['John Doe', 'Jason Williams', 'Sarah Chen', 'Mike Torres', 'Ava Brooks', 'Chris Patel'][i % 6],
@@ -313,7 +417,7 @@ const AdminSmsReport = () => {
         buyerType: ['Cash Buyer', 'Investor', 'VIP Buyer', 'First-Time Buyer'][h % 4],
       }
     }).sort((a, b) => b.sentAt - a.sentAt)
-  }, [users, properties, campaigns, builtCampaigns])
+  }, [hasLiveLogs, liveLogRows, users, properties, campaigns, builtCampaigns])
 
   const filteredLogs = useMemo(() => {
     return logs.filter((l) => {
@@ -364,32 +468,40 @@ const AdminSmsReport = () => {
   }, [filteredLogs])
 
   const kpis = useMemo(() => {
-    const sent = filteredCampaigns.reduce((a, c) => a + c.sent, 0) || 12450
-    const delivered = filteredCampaigns.reduce((a, c) => a + c.delivered, 0) || 12180
-    const failed = smsLive.hasLogs && smsLive.failed != null
+    const live = hasLiveLogs
+    const sent = live && smsLive.sent != null
+      ? smsLive.sent
+      : (filteredCampaigns.reduce((a, c) => a + c.sent, 0) || 12450)
+    const delivered = live && smsLive.delivered != null
+      ? smsLive.delivered
+      : (filteredCampaigns.reduce((a, c) => a + c.delivered, 0) || 12180)
+    const failed = live && smsLive.failed != null
       ? smsLive.failed
       : filteredCampaigns.reduce((a, c) => a + c.failed, 0) || 270
-    const replies = filteredCampaigns.reduce((a, c) => a + c.replies, 0) || 248
-    const clicks = filteredCampaigns.reduce((a, c) => a + c.clicks, 0) || 312
-    const optOuts = smsLive.hasLogs && smsLive.optOuts != null
+    const replies = live && smsLive.inbound != null
+      ? smsLive.inbound
+      : filteredCampaigns.reduce((a, c) => a + c.replies, 0) || 248
+    const clicks = filteredCampaigns.reduce((a, c) => a + c.clicks, 0) || (live ? 0 : 312)
+    const optOuts = smsLive.optOuts != null
       ? smsLive.optOuts
-      : filteredCampaigns.reduce((a, c) => a + c.optOuts, 0) || 36
-    const deliveryRate = smsLive.hasLogs && smsLive.deliveryRate != null
+      : filteredCampaigns.reduce((a, c) => a + c.optOuts, 0) || (live ? 0 : 36)
+    const deliveryRate = live && smsLive.deliveryRate != null
       ? smsLive.deliveryRate
       : pct(delivered, sent)
     return [
-      { label: 'Total Sent', value: sent.toLocaleString(), delta: '+14.5%', up: true, tone: 'blue' },
-      { label: 'Delivered', value: delivered.toLocaleString(), delta: '+13.8%', up: true, tone: 'green' },
-      { label: 'Delivery Rate', value: `${deliveryRate}%`, delta: '+0.2%', up: true, tone: 'teal' },
-      { label: 'Failed', value: Number(failed).toLocaleString(), delta: '+5.2%', up: false, tone: 'red' },
-      { label: 'Replies', value: replies.toLocaleString(), delta: '+12.4%', up: true, tone: 'purple' },
-      { label: 'Link Clicks', value: clicks.toLocaleString(), delta: '+16.8%', up: true, tone: 'indigo' },
-      { label: 'Opt-Outs', value: Number(optOuts).toLocaleString(), delta: '+8.4%', up: false, tone: 'orange' },
-      { label: 'SMS Credits Used', value: Number(creditsUsedMonth).toLocaleString(), delta: '+11.2%', up: true, tone: 'gold' },
+      { label: 'Total Sent', value: Number(sent).toLocaleString(), delta: live ? 'Live' : '+14.5%', up: true, tone: 'blue' },
+      { label: 'Delivered', value: Number(delivered).toLocaleString(), delta: live ? 'Live' : '+13.8%', up: true, tone: 'green' },
+      { label: 'Delivery Rate', value: `${deliveryRate}%`, delta: live ? 'Live' : '+0.2%', up: true, tone: 'teal' },
+      { label: 'Failed', value: Number(failed).toLocaleString(), delta: live ? 'Live' : '+5.2%', up: false, tone: 'red' },
+      { label: 'Replies', value: Number(replies).toLocaleString(), delta: live ? 'Live' : '+12.4%', up: true, tone: 'purple' },
+      { label: 'Link Clicks', value: Number(clicks).toLocaleString(), delta: live ? 'Live' : '+16.8%', up: true, tone: 'indigo' },
+      { label: 'Opt-Outs', value: Number(optOuts).toLocaleString(), delta: live ? 'Live' : '+8.4%', up: false, tone: 'orange' },
+      { label: 'SMS Credits Used', value: Number(creditsUsedMonth).toLocaleString(), delta: live ? 'This month' : '+11.2%', up: true, tone: 'gold' },
     ]
-  }, [filteredCampaigns, smsLive, creditsUsedMonth])
+  }, [filteredCampaigns, smsLive, creditsUsedMonth, hasLiveLogs])
 
   const chartLabels = useMemo(() => {
+    if (smsStats.series?.labels?.length) return smsStats.series.labels
     const n = range === '7D' ? 7 : range === '90D' ? 12 : 14
     const days = []
     for (let i = n - 1; i >= 0; i -= 1) {
@@ -398,9 +510,18 @@ const AdminSmsReport = () => {
       days.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
     }
     return days
-  }, [range])
+  }, [range, smsStats.series])
 
   const perfSeries = useMemo(() => {
+    if (smsStats.series?.sent) {
+      return {
+        sent: smsStats.series.sent,
+        delivered: smsStats.series.delivered || [],
+        failed: smsStats.series.failed || [],
+        replies: smsStats.series.replies || [],
+        clicks: smsStats.series.clicks || smsStats.series.sent.map(() => 0),
+      }
+    }
     const base = chartLabels.map((_, i) => 700 + ((i * 37) % 180))
     return {
       sent: base,
@@ -409,7 +530,7 @@ const AdminSmsReport = () => {
       replies: base.map((v) => Math.round(v * 0.02)),
       clicks: base.map((v) => Math.round(v * 0.025)),
     }
-  }, [chartLabels])
+  }, [chartLabels, smsStats.series])
 
   const funnel = useMemo(() => {
     const sent = filteredCampaigns.reduce((a, c) => a + c.sent, 0) || 12450
@@ -633,7 +754,24 @@ const AdminSmsReport = () => {
         openBuyerDrawer(log, 'activity')
         break
       case 'resend':
-        showToast(`Resend queued to ${log.phone}`)
+        if (!ghlConnected) {
+          showToast('Connect GoHighLevel before resending')
+          break
+        }
+        sendSmsMutation.mutateAsync({
+          contactId: log.ghlContactId || undefined,
+          phone: log.phone,
+          email: log.user?.email,
+          name: log.user?.name,
+          message: log.message || 'Follow-up from Deals Off Market.',
+          fromNumber: ghlSettings.fromNumber || undefined,
+          campaignKey: log.campaignId,
+          campaignName: `${log.campaign} (Resend)`,
+        }).then(() => {
+          showToast(`SMS resent to ${log.phone}`)
+          refetchSmsLogs()
+          refetchSmsStats()
+        }).catch((err) => showToast(err.message || 'Resend failed'))
         break
       case 'copy':
         navigator.clipboard?.writeText(log.phone)
@@ -740,6 +878,9 @@ const AdminSmsReport = () => {
                 audience: 'Cash Buyers',
                 type: 'Alert',
                 message: 'New off-market deal in your buy box. Reply YES to view.',
+                phone: '',
+                email: '',
+                sendNow: false,
               })
               setCreateOpen(true)
             }}
@@ -765,7 +906,7 @@ const AdminSmsReport = () => {
       </div>
 
       <div className="smsa-filters">
-        <span className="smsa-daterange">Sep 1 – Sep 29, 2026</span>
+        <span className="smsa-daterange">{hasLiveLogs ? 'Live GHL data' : 'Demo data'} · {range}</span>
         <select className="um-select sm" value={campaignFilter} onChange={(e) => { setCampaignFilter(e.target.value); setLogPage(1) }}>
           <option value="all">All Campaigns</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -775,6 +916,29 @@ const AdminSmsReport = () => {
           {MSG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
         <button type="button" className="um-btn sm" onClick={() => setSuppressionOpen(true)}>View Suppression List</button>
+        <button
+          type="button"
+          className="um-btn sm"
+          disabled={syncing || syncSmsMutation.isPending}
+          onClick={async () => {
+            setSyncing(true)
+            try {
+              const res = await syncSmsMutation.mutateAsync({ maxPages: 5 })
+              const n = res?.data?.upserted ?? 0
+              showToast(`Synced ${n} SMS messages from GoHighLevel`)
+              await Promise.all([refetchSmsLogs(), refetchSmsStats(), refetchCc()])
+            } catch (err) {
+              showToast(err.message || 'GHL sync failed')
+            } finally {
+              setSyncing(false)
+            }
+          }}
+        >
+          {syncing || syncSmsMutation.isPending ? 'Syncing…' : 'Sync from GHL'}
+        </button>
+        {smsLive.lastSyncedAt && (
+          <em className="smsa-daterange">Last sync {timeAgo(smsLive.lastSyncedAt)}</em>
+        )}
       </div>
 
       {showOverview && (
@@ -1591,6 +1755,29 @@ const AdminSmsReport = () => {
                   onChange={(e) => setCreateDraft((d) => ({ ...d, message: e.target.value }))}
                 />
               </label>
+              <label>Recipient phone (live send)
+                <input
+                  value={createDraft.phone}
+                  onChange={(e) => setCreateDraft((d) => ({ ...d, phone: e.target.value }))}
+                  placeholder="+12165550100"
+                />
+              </label>
+              <label>Recipient email (optional)
+                <input
+                  value={createDraft.email}
+                  onChange={(e) => setCreateDraft((d) => ({ ...d, email: e.target.value }))}
+                  placeholder="buyer@example.com"
+                />
+              </label>
+              <label className="smsa-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={Boolean(createDraft.sendNow)}
+                  onChange={(e) => setCreateDraft((d) => ({ ...d, sendNow: e.target.checked }))}
+                  disabled={!ghlConnected}
+                />
+                Send now via GoHighLevel
+              </label>
               {!ghlConnected && (
                 <p className="smsa-modal-hint">
                   GoHighLevel is not connected. Connect it under Manage SMS before sending live campaigns.
@@ -1602,13 +1789,15 @@ const AdminSmsReport = () => {
               <button
                 type="button"
                 className="um-btn primary sm"
-                onClick={() => {
+                disabled={sendSmsMutation.isPending}
+                onClick={async () => {
                   const name = createDraft.name.trim()
                   if (!name) return showToast('Enter a campaign name')
+                  const campaignKey = `admin-${Date.now()}`
                   const campaign = {
-                    id: `camp-new-${Date.now()}`,
+                    id: campaignKey,
                     name,
-                    sent: 0,
+                    sent: createDraft.sendNow ? 1 : 0,
                     delivered: 0,
                     deliveryRate: 0,
                     replies: 0,
@@ -1618,19 +1807,48 @@ const AdminSmsReport = () => {
                     saved: 0,
                     offers: 0,
                     closed: 0,
+                    failed: 0,
                     type: createDraft.type,
                     audience: createDraft.audience,
-                    status: 'Draft',
+                    status: createDraft.sendNow ? 'Sent' : 'Draft',
                     message: createDraft.message,
                     date: new Date(),
                   }
+
+                  if (createDraft.sendNow) {
+                    if (!createDraft.phone && !createDraft.email) {
+                      return showToast('Add a recipient phone or email to send')
+                    }
+                    try {
+                      await sendSmsMutation.mutateAsync({
+                        phone: createDraft.phone || undefined,
+                        email: createDraft.email || undefined,
+                        message: createDraft.message,
+                        fromNumber: ghlSettings.fromNumber || undefined,
+                        campaignKey,
+                        campaignName: name,
+                      })
+                      showToast('SMS sent via GoHighLevel')
+                      await Promise.all([refetchSmsLogs(), refetchSmsStats(), refetchCc()])
+                    } catch (err) {
+                      showToast(err.message || 'Send failed')
+                      return
+                    }
+                  }
+
                   setExtraCampaigns((prev) => [campaign, ...prev])
                   setCreateOpen(false)
                   openCampaignDrawer(campaign, 'overview')
-                  showToast(ghlConnected ? 'Draft campaign created — ready to send via GHL' : 'Draft campaign created')
+                  if (!createDraft.sendNow) {
+                    showToast(ghlConnected ? 'Draft campaign created — ready to send via GHL' : 'Draft campaign created')
+                  }
                 }}
               >
-                Create Draft
+                {sendSmsMutation.isPending
+                  ? 'Sending…'
+                  : createDraft.sendNow
+                    ? 'Create & Send'
+                    : 'Create Draft'}
               </button>
             </div>
           </div>
@@ -1686,13 +1904,13 @@ const AdminSmsReport = () => {
                 <strong>{ghlConnected ? 'Connected' : 'Not connected'}</strong>
                 <em>
                   {ghlConnected
-                    ? 'SMS Gateway / GoHighLevel token detected. Campaigns can sync when sending.'
-                    : 'Set GHL_TOKEN on the server, or save a location ID below for this admin session.'}
+                    ? `Location ${smsLive.locationId || ghlSettings.locationId || 'configured'}. Sync pulls SMS from Conversations export; webhooks persist at /webhooks/ghl.`
+                    : 'Set GHL_TOKEN + GHL_LOCATION_ID on the server, then Sync from GHL.'}
                 </em>
               </div>
               <label>GHL Location ID
                 <input
-                  value={ghlSettings.locationId || ''}
+                  value={ghlSettings.locationId || smsLive.locationId || ''}
                   onChange={(e) => setGhlSettings((s) => ({ ...s, locationId: e.target.value }))}
                   placeholder="Location ID"
                 />
@@ -1704,7 +1922,7 @@ const AdminSmsReport = () => {
                   placeholder="+1 (216) 555-0100"
                 />
               </label>
-              <label className="smsa-check">
+              <label className="smsa-checkbox-label">
                 <input
                   type="checkbox"
                   checked={Boolean(ghlSettings.autoSync)}
@@ -1715,7 +1933,7 @@ const AdminSmsReport = () => {
               <div className="smsa-health-stats smsa-manage-stats">
                 <div><em>Credits remaining</em><strong>{Number(creditsRemaining).toLocaleString()}</strong></div>
                 <div><em>Used this month</em><strong>{Number(creditsUsedMonth).toLocaleString()}</strong></div>
-                <div><em>Suppressed numbers</em><strong>{suppressed.length}</strong></div>
+                <div><em>Budget</em><strong>{Number(smsLive.creditBudget || 20000).toLocaleString()}</strong></div>
                 <div><em>Failed rate</em><strong>{deliverability.failedRate}%</strong></div>
               </div>
             </div>
@@ -1723,11 +1941,41 @@ const AdminSmsReport = () => {
               <button
                 type="button"
                 className="um-btn sm"
-                onClick={() => {
-                  showToast(ghlConnected ? 'GHL connection OK' : 'GHL token missing on server — check System Status')
+                disabled={testGhlMutation.isPending}
+                onClick={async () => {
+                  try {
+                    const res = await testGhlMutation.mutateAsync()
+                    const ok = res?.data?.ok
+                    showToast(ok
+                      ? `GHL OK${res.data?.name ? ` — ${res.data.name}` : ''}`
+                      : `GHL failed: ${res?.data?.detail || 'check token'}`)
+                    refetchCc()
+                    refetchSmsStats()
+                  } catch (err) {
+                    showToast(err.message || 'GHL test failed')
+                  }
                 }}
               >
-                Test Connection
+                {testGhlMutation.isPending ? 'Testing…' : 'Test Connection'}
+              </button>
+              <button
+                type="button"
+                className="um-btn sm"
+                disabled={syncing || syncSmsMutation.isPending}
+                onClick={async () => {
+                  setSyncing(true)
+                  try {
+                    const res = await syncSmsMutation.mutateAsync({ maxPages: 5 })
+                    showToast(`Synced ${res?.data?.upserted ?? 0} messages`)
+                    await Promise.all([refetchSmsLogs(), refetchSmsStats(), refetchCc()])
+                  } catch (err) {
+                    showToast(err.message || 'Sync failed')
+                  } finally {
+                    setSyncing(false)
+                  }
+                }}
+              >
+                Sync Now
               </button>
               <button
                 type="button"
@@ -1740,7 +1988,11 @@ const AdminSmsReport = () => {
                 type="button"
                 className="um-btn primary sm"
                 onClick={() => {
-                  const next = { ...ghlSettings, connected: Boolean(ghlSettings.locationId) || ghlConnected, savedAt: new Date().toISOString() }
+                  const next = {
+                    ...ghlSettings,
+                    connected: Boolean(ghlSettings.locationId) || ghlConnected,
+                    savedAt: new Date().toISOString(),
+                  }
                   setGhlSettings(next)
                   try { localStorage.setItem('smsa-ghl', JSON.stringify(next)) } catch { /* ignore */ }
                   setManageSmsOpen(false)

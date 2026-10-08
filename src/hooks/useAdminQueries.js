@@ -15,6 +15,8 @@ export const adminQueryKeys = {
   viewsOverview: (page, limit) => ['admin', 'views', page, limit],
   controlCenter: () => ['admin', 'controlCenter'],
   emailLogs: (metric, page, limit) => ['admin', 'emailLogs', metric, page, limit],
+  smsStats: (days) => ['admin', 'smsStats', days],
+  smsLogs: (page, limit, filters) => ['admin', 'smsLogs', page, limit, filters],
   pendingQueue: (type) => ['admin', 'pending', type],
   allChats: (page, limit) => ['admin', 'allChats', page, limit],
   userChats: (userId, page, limit) => ['admin', 'userChats', userId, page, limit],
@@ -137,6 +139,63 @@ export const useAdminEmailLogs = (metric = 'sent', page = 1, limit = 40) => {
     queryFn: createQueryFetcher(`/admin/email-logs?metric=${metric}&page=${page}&limit=${limit}`),
     staleTime: 60 * 1000,
     retry: 1,
+  });
+};
+
+export const useAdminSmsStats = (days = 14) => {
+  return useQuery({
+    queryKey: adminQueryKeys.smsStats(days),
+    queryFn: createQueryFetcher(`/admin/sms/stats?days=${days}`),
+    staleTime: 30 * 1000,
+    retry: 1,
+  });
+};
+
+export const useAdminSmsLogs = (page = 1, limit = 50, filters = {}) => {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (filters.direction) params.set('direction', filters.direction);
+  if (filters.campaignKey) params.set('campaignKey', filters.campaignKey);
+  if (filters.status) params.set('status', filters.status);
+  return useQuery({
+    queryKey: adminQueryKeys.smsLogs(page, limit, filters),
+    queryFn: createQueryFetcher(`/admin/sms/logs?${params.toString()}`),
+    staleTime: 30 * 1000,
+    retry: 1,
+  });
+};
+
+export const useSyncSmsFromGhl = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload = {}) =>
+      createMutationFn('/admin/sms/sync', 'POST')(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'smsStats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'smsLogs'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'controlCenter'] });
+    },
+  });
+};
+
+export const useTestGhlConnection = () => {
+  return useMutation({
+    mutationFn: () => createMutationFn('/admin/sms/ghl/test', 'GET')({}),
+  });
+};
+
+export const useSendAdminSms = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) =>
+      createMutationFn('/admin/sms/send', 'POST')(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'smsStats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'smsLogs'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'controlCenter'] });
+    },
   });
 };
 

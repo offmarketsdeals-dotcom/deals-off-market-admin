@@ -1182,12 +1182,27 @@
   line-height: 1.45;
 }
 
-.smsa-check {
+/* Checkbox row in modals — must not reuse .smsa-check (20×20 table badge) */
+.smsa-checkbox-label {
+  display: flex !important;
   flex-direction: row !important;
   align-items: center;
-  gap: 8px !important;
+  gap: 10px !important;
+  width: 100%;
+  font-size: 13px !important;
   font-weight: 650 !important;
   color: var(--ink) !important;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.smsa-checkbox-label input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand, #8B5E34);
 }
 
 .smsa-ghl-status {
