@@ -118,6 +118,30 @@
   border-radius: 10px;
   padding: 10px 12px;
   min-width: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.smsa-kpi.clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.smsa-kpi.clickable:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  border-color: var(--tone, var(--edge));
+}
+
+.smsa-kpi.clickable:focus-visible {
+  outline: 2px solid var(--tone, #2563EB);
+  outline-offset: 2px;
+}
+
+.smsa-kpi.clickable.active {
+  box-shadow: 0 0 0 2px var(--tone, #2563EB);
+  border-color: var(--tone, #2563EB);
 }
 
 .smsa-kpi em {

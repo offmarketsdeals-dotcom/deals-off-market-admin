@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
 import {
@@ -147,10 +147,22 @@ const leadScoreFrom = (h, clicked, replied, viewed, saved, offer) => {
 
 const AdminSmsReport = () => {
   const navigate = useNavigate()
-  const [pageTab, setPageTab] = useState('overview')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const LOG_METRICS = new Set(['sent', 'delivered', 'failed', 'replies', 'clicks', 'optouts', 'rate'])
+  const initialMetric = (() => {
+    const m = searchParams.get('metric')
+    if (m === 'credits') return 'credits'
+    return LOG_METRICS.has(m) ? m : 'all'
+  })()
+  const [pageTab, setPageTab] = useState(
+    initialMetric !== 'all' && initialMetric !== 'credits' ? 'logs' : 'overview'
+  )
   const [range, setRange] = useState('30D')
   const [campaignFilter, setCampaignFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState(
+    initialMetric === 'credits' ? 'all' : initialMetric
+  )
   const [toast, setToast] = useState('')
   const [menuOpen, setMenuOpen] = useState(null)
   const [logDrawer, setLogDrawer] = useState(null)
@@ -423,9 +435,81 @@ const AdminSmsReport = () => {
     return logs.filter((l) => {
       if (campaignFilter !== 'all' && l.campaignId !== campaignFilter) return false
       if (typeFilter !== 'all' && l.type !== typeFilter) return false
+      if (statusFilter === 'sent') {
+        return l.direction !== 'inbound'
+      }
+      if (statusFilter === 'delivered' || statusFilter === 'rate') {
+        return !l.failed && Boolean(l.deliveredAt || /delivered|read|completed|connected/i.test(String(l.status || '')))
+      }
+      if (statusFilter === 'failed') {
+        return Boolean(l.failed || /failed|undelivered|rejected|error/i.test(String(l.status || '')))
+      }
+      if (statusFilter === 'replies') {
+        return Boolean(l.replied || l.direction === 'inbound' || /replied/i.test(String(l.status || '')))
+      }
+      if (statusFilter === 'clicks') {
+        return Boolean(l.clicked)
+      }
+      if (statusFilter === 'optouts') {
+        return /opt.?out|stop|unsub/i.test(String(l.message || ''))
+          || /opt.?out|stop/i.test(String(l.status || ''))
+      }
       return true
     })
-  }, [logs, campaignFilter, typeFilter])
+  }, [logs, campaignFilter, typeFilter, statusFilter])
+
+  const openKpi = (kpi) => {
+    if (kpi.action === 'credits') {
+      setManageSmsOpen(true)
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('metric', 'credits')
+        return next
+      }, { replace: true })
+      showToast('SMS credit balance & settings')
+      return
+    }
+    if (kpi.action === 'optouts') {
+      setStatusFilter('optouts')
+      setPageTab('logs')
+      setLogPage(1)
+      setSuppressionOpen(true)
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.set('metric', 'optouts')
+        return next
+      }, { replace: true })
+      showToast('Opt-outs & suppression list')
+      return
+    }
+    if (!kpi.filter) return
+    setStatusFilter(kpi.filter)
+    setPageTab(kpi.filter === 'rate' ? 'overview' : 'logs')
+    setLogPage(1)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('metric', kpi.filter)
+      return next
+    }, { replace: true })
+    const labels = {
+      sent: 'sent',
+      delivered: 'delivered',
+      failed: 'failed',
+      replies: 'reply',
+      clicks: 'link-click',
+      rate: 'delivered (delivery rate)',
+    }
+    showToast(`Showing ${labels[kpi.filter] || kpi.filter} SMS logs`)
+  }
+
+  const clearStatusFilter = () => {
+    setStatusFilter('all')
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('metric')
+      return next
+    }, { replace: true })
+  }
 
   const logPages = Math.max(1, Math.ceil(filteredLogs.length / logPageSize) || 1)
   const logItems = filteredLogs.slice((logPage - 1) * logPageSize, logPage * logPageSize)
@@ -489,14 +573,14 @@ const AdminSmsReport = () => {
       ? smsLive.deliveryRate
       : pct(delivered, sent)
     return [
-      { label: 'Total Sent', value: Number(sent).toLocaleString(), delta: live ? 'Live' : '+14.5%', up: true, tone: 'blue' },
-      { label: 'Delivered', value: Number(delivered).toLocaleString(), delta: live ? 'Live' : '+13.8%', up: true, tone: 'green' },
-      { label: 'Delivery Rate', value: `${deliveryRate}%`, delta: live ? 'Live' : '+0.2%', up: true, tone: 'teal' },
-      { label: 'Failed', value: Number(failed).toLocaleString(), delta: live ? 'Live' : '+5.2%', up: false, tone: 'red' },
-      { label: 'Replies', value: Number(replies).toLocaleString(), delta: live ? 'Live' : '+12.4%', up: true, tone: 'purple' },
-      { label: 'Link Clicks', value: Number(clicks).toLocaleString(), delta: live ? 'Live' : '+16.8%', up: true, tone: 'indigo' },
-      { label: 'Opt-Outs', value: Number(optOuts).toLocaleString(), delta: live ? 'Live' : '+8.4%', up: false, tone: 'orange' },
-      { label: 'SMS Credits Used', value: Number(creditsUsedMonth).toLocaleString(), delta: live ? 'This month' : '+11.2%', up: true, tone: 'gold' },
+      { label: 'Total Sent', value: Number(sent).toLocaleString(), delta: live ? 'Live' : '+14.5%', up: true, tone: 'blue', filter: 'sent' },
+      { label: 'Delivered', value: Number(delivered).toLocaleString(), delta: live ? 'Live' : '+13.8%', up: true, tone: 'green', filter: 'delivered' },
+      { label: 'Delivery Rate', value: `${deliveryRate}%`, delta: live ? 'Live' : '+0.2%', up: true, tone: 'teal', filter: 'rate' },
+      { label: 'Failed', value: Number(failed).toLocaleString(), delta: live ? 'Live' : '+5.2%', up: false, tone: 'red', filter: 'failed' },
+      { label: 'Replies', value: Number(replies).toLocaleString(), delta: live ? 'Live' : '+12.4%', up: true, tone: 'purple', filter: 'replies' },
+      { label: 'Link Clicks', value: Number(clicks).toLocaleString(), delta: live ? 'Live' : '+16.8%', up: true, tone: 'indigo', filter: 'clicks' },
+      { label: 'Opt-Outs', value: Number(optOuts).toLocaleString(), delta: live ? 'Live' : '+8.4%', up: false, tone: 'orange', action: 'optouts' },
+      { label: 'SMS Credits Used', value: Number(creditsUsedMonth).toLocaleString(), delta: live ? 'This month' : '+11.2%', up: true, tone: 'gold', action: 'credits' },
     ]
   }, [filteredCampaigns, smsLive, creditsUsedMonth, hasLiveLogs])
 
@@ -915,6 +999,39 @@ const AdminSmsReport = () => {
           <option value="all">All Message Types</option>
           {MSG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
+        <select
+          className="um-select sm"
+          value={statusFilter}
+          onChange={(e) => {
+            const v = e.target.value
+            setLogPage(1)
+            if (v === 'all') {
+              clearStatusFilter()
+              return
+            }
+            setStatusFilter(v)
+            setPageTab('logs')
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev)
+              next.set('metric', v)
+              return next
+            }, { replace: true })
+          }}
+        >
+          <option value="all">All Statuses</option>
+          <option value="sent">Sent</option>
+          <option value="delivered">Delivered</option>
+          <option value="failed">Failed</option>
+          <option value="replies">Replies</option>
+          <option value="clicks">Link Clicks</option>
+          <option value="optouts">Opt-Outs</option>
+          <option value="rate">Delivery Rate</option>
+        </select>
+        {statusFilter !== 'all' && (
+          <button type="button" className="um-btn sm" onClick={clearStatusFilter}>
+            Clear status
+          </button>
+        )}
         <button type="button" className="um-btn sm" onClick={() => setSuppressionOpen(true)}>View Suppression List</button>
         <button
           type="button"
@@ -943,13 +1060,25 @@ const AdminSmsReport = () => {
 
       {showOverview && (
         <div className="smsa-kpis">
-          {kpis.map((k) => (
-            <div key={k.label} className={`smsa-kpi t-${k.tone}`}>
-              <em>{k.label}</em>
-              <strong>{k.value}</strong>
-              <span className={k.up ? 'up' : 'down'}>{k.delta}</span>
-            </div>
-          ))}
+          {kpis.map((k) => {
+            const clickable = Boolean(k.filter || k.action)
+            const active = (k.filter && statusFilter === k.filter)
+              || (k.action === 'optouts' && statusFilter === 'optouts')
+              || (k.action === 'credits' && searchParams.get('metric') === 'credits')
+            return (
+              <button
+                key={k.label}
+                type="button"
+                className={`smsa-kpi t-${k.tone} clickable${active ? ' active' : ''}`}
+                onClick={() => openKpi(k)}
+                title={`View ${k.label.toLowerCase()}`}
+              >
+                <em>{k.label}</em>
+                <strong>{k.value}</strong>
+                <span className={k.up ? 'up' : 'down'}>{k.delta}</span>
+              </button>
+            )
+          })}
         </div>
       )}
 
