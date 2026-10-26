@@ -974,7 +974,10 @@ const AdminUsers = () => {
 
       {addUserOpen && (
         <div className="um-modal-backdrop" onClick={() => !createUserMutation.isPending && setAddUserOpen(false)}>
-          <div className="um-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className={`um-modal${createdCreds ? ' um-modal-success' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3>Add User</h3>
             <p>
               Create an account from the admin panel. Email verification is skipped —
@@ -982,10 +985,18 @@ const AdminUsers = () => {
             </p>
             {createdCreds ? (
               <div className="um-add-success">
-                <p><strong>{createdCreds.name}</strong> was created and marked verified.</p>
-                <dl className="adrawer-kv">
-                  <dt>Email</dt><dd>{createdCreds.email}</dd>
-                  <dt>Password</dt><dd><code>{createdCreds.password}</code></dd>
+                <p className="um-add-success-msg">
+                  <strong>{createdCreds.name}</strong> was created and marked verified.
+                </p>
+                <dl className="um-add-creds">
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{createdCreds.email}</dd>
+                  </div>
+                  <div>
+                    <dt>Password</dt>
+                    <dd><code>{createdCreds.password}</code></dd>
+                  </div>
                 </dl>
                 <p className="um-add-hint">Share these credentials with the user. They can change the password after login.</p>
                 <div className="um-modal-actions">

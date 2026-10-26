@@ -278,13 +278,25 @@
 }
 
 .pv-viewer-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) auto;
-  gap: 10px;
-  padding: 12px;
+  display: block;
+  padding: 14px;
   border: 1px solid #ECEEF2;
   border-radius: 12px;
   background: #fff;
+}
+
+.pv-viewer-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pv-viewer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
 }
 
 .pv-viewer-meta {
@@ -328,6 +340,56 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+
+.pv-viewer-note {
+  margin-top: 2px;
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+}
+
+.pv-viewer-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.pv-viewer-note-head em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748B;
+}
+
+.pv-viewer-note-delete {
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+  color: #DC2626;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pv-viewer-note-delete:hover {
+  background: #FEE2E2;
+}
+
+.pv-viewer-note p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 650;
+  color: #111827;
+  word-break: break-word;
 }
 
 .pv-chip.loc {

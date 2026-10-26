@@ -1148,6 +1148,84 @@ button.um-user-cell.seller-cell {
   border-radius: 4px;
 }
 
+/* Larger confirmation after creating a user */
+.um-modal.um-modal-success {
+  width: min(560px, 100%);
+  padding: 32px 36px;
+}
+
+.um-modal.um-modal-success h3 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+
+.um-modal.um-modal-success > p {
+  font-size: 15px;
+  margin-bottom: 20px;
+  line-height: 1.55;
+}
+
+.um-add-success-msg {
+  margin: 0 0 18px !important;
+  font-size: 16px !important;
+  color: #111827 !important;
+  line-height: 1.5 !important;
+}
+
+.um-add-creds {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+}
+
+.um-add-creds > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.um-add-creds dt {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: #6B7280;
+}
+
+.um-add-creds dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  word-break: break-all;
+}
+
+.um-modal.um-modal-success .um-add-success code {
+  font-size: 16px;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.um-modal.um-modal-success .um-add-hint {
+  font-size: 14.5px !important;
+  margin-bottom: 20px !important;
+  line-height: 1.5 !important;
+}
+
+.um-modal.um-modal-success .um-modal-actions {
+  gap: 12px;
+}
+
+.um-modal.um-modal-success .um-btn {
+  font-size: 14px;
+  padding: 11px 18px;
+}
+
 /* ---------- Profile page ---------- */
 .up {
   width: 100%;

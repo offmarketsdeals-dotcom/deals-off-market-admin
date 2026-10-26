@@ -30,9 +30,19 @@ const TABS = [
   { id: 'conversation', label: 'Conversation' },
   { id: 'user', label: 'User Profile' },
   { id: 'property', label: 'Property' },
-  { id: 'history', label: 'Activity Timeline' },
   { id: 'notes', label: 'Internal Notes' },
 ]
+
+const dayKey = (d) => {
+  if (!d) return ''
+  const x = new Date(d)
+  return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`
+}
+
+const formatDayLabel = (d) => {
+  if (!d) return ''
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
 
 const QUICK_EMOJIS = ['👍', '🙏', '😊', '🏠', '💰', '✅', '👋', '🔥', '⭐', '📎']
 
@@ -488,18 +498,6 @@ export default function AdminPendingQueue() {
     }))
   }, [tickets])
 
-  const aiSummary = useMemo(() => {
-    if (!drawer) return []
-    const lines = []
-    if (drawer.isVip) lines.push('VIP buyer — prioritize response within SLA window.')
-    if (drawer.priority === 'Urgent') lines.push('Marked urgent based on wait time and engagement.')
-    if (drawer.property) lines.push(`Related to ${propLabel(drawer.property)}.`)
-    if (drawer.messages > 2) lines.push(`${drawer.messages} messages exchanged — buyer shows strong intent.`)
-    if (drawer.kind === 'approval') lines.push('New listing pending admin review before going live.')
-    if (!lines.length) lines.push('Standard inquiry — review conversation and respond promptly.')
-    return lines.slice(0, 4)
-  }, [drawer])
-
   const toggle = (id) => setSelected((prev) => {
     const next = new Set(prev)
     next.has(id) ? next.delete(id) : next.add(id)
@@ -796,7 +794,14 @@ export default function AdminPendingQueue() {
         open={!!drawer}
         onClose={() => setDrawer(null)}
         title={drawer?.convId || 'Conversation'}
-        subtitle={buyer?.name || buyer?.fullName}
+        subtitle={
+          drawer ? (
+            <span className="paq-drawer-sub">
+              <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
+              <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
+            </span>
+          ) : null
+        }
         badge={drawer ? (
           <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority}</span>
         ) : null}
@@ -806,7 +811,7 @@ export default function AdminPendingQueue() {
         onTabChange={setDrawerTab}
         onPrev={onPrev}
         onNext={onNext}
-        prevLabel="Prev"
+        prevLabel="Previous"
         nextLabel="Next"
         actions={
           <>
@@ -823,79 +828,94 @@ export default function AdminPendingQueue() {
             <button type="button" className="adrawer-btn primary" onClick={() => { setDrawerTab('conversation'); showToast('Compose a reply below') }}>Reply</button>
           </>
         }
-        width={760}
+        width={820}
       >
         {drawer && (
           <div className="paq-drawer-hero">
-            <div className="paq-drawer-convid-bar">
-              <strong>{drawer.convId}</strong>
-              <span className={`paq-status ${drawer.status.replace(/\s+/g, '-').toLowerCase()}`}>{drawer.status}</span>
-              <span className={drawer.slaOverdue ? 'paq-overdue' : 'paq-muted'}>SLA: {drawer.sla}</span>
-            </div>
-
-            <div className="paq-drawer-user">
-              <Avatar user={buyer} size={52} />
-              <div className="paq-drawer-user-info">
-                <div className="paq-drawer-name-row">
-                  <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
-                  <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
-                  <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority} Priority</span>
-                </div>
-                <div className="paq-drawer-contacts">
-                  <span>{buyer?.email || '—'}</span>
-                  <span>{buyer?.phone || '—'}</span>
-                  <span>{drawer.location}</span>
-                </div>
-                <div className="paq-drawer-active">
-                  <i className={drawer.online ? 'on' : ''} />
-                  Last Active: {timeAgo(drawer.waitingSince)}
-                  {drawer.online ? <em>Online</em> : null}
+            <div className="paq-user-card">
+              <div className="paq-user-card-main">
+                <Avatar user={buyer} size={48} />
+                <div className="paq-drawer-user-info">
+                  <div className="paq-drawer-name-row">
+                    <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
+                    <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
+                    <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority} Priority</span>
+                  </div>
+                  <div className="paq-drawer-contacts">
+                    <span>{buyer?.email || '—'}</span>
+                    {buyer?.phone ? <span>{buyer.phone}</span> : null}
+                  </div>
+                  <div className="paq-drawer-active">
+                    <i className={drawer.online ? 'on' : ''} />
+                    {drawer.online ? <em>Online</em> : <span>Offline</span>}
+                    <span className="paq-dot">·</span>
+                    Last Active: {timeAgo(drawer.waitingSince)}
+                  </div>
                 </div>
               </div>
               <div className="paq-drawer-heat">
-                <HelpScore score={drawer.helpScore} size={64} />
+                <HelpScore score={drawer.helpScore} size={72} />
                 <span>Heat Score</span>
               </div>
             </div>
 
-            <div className="paq-drawer-prop-row">
-              {drawer.property ? (
-                <div className="paq-drawer-prop">
-                  {propImage(drawer.property) ? (
-                    <img src={propImage(drawer.property)} alt="" />
+            <div className="paq-link-row">
+              <div className="paq-link-card">
+                <div className="paq-link-icon" aria-hidden>🏠</div>
+                <div className="paq-link-copy">
+                  <em>Property</em>
+                  {drawer.property ? (
+                    <>
+                      <strong>{propLabel(drawer.property)}</strong>
+                      <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
+                    </>
                   ) : (
-                    <span className="ph">🏠</span>
+                    <strong className="muted">Not linked yet</strong>
                   )}
-                  <div>
-                    <strong>{propLabel(drawer.property)}</strong>
-                    <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
-                  </div>
                 </div>
-              ) : (
-                <div className="paq-drawer-prop">
-                  <span className="ph">—</span>
-                  <div><strong>No property linked</strong></div>
-                </div>
-              )}
-              <div className="paq-drawer-match">
-                <div>
-                  <em>Buy Box</em>
-                  <strong>{drawer.buyBox || '—'}</strong>
-                </div>
-                <div>
-                  <em>Match Score</em>
-                  <strong className="match">{drawer.matchScore ?? '—'}%</strong>
-                </div>
+                {drawer.property?._id ? (
+                  <button
+                    type="button"
+                    className="paq-link-btn"
+                    onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}
+                  >
+                    View Property
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="paq-link-btn"
+                    onClick={() => showToast('Link property coming soon')}
+                  >
+                    + Link Property
+                  </button>
+                )}
               </div>
-            </div>
 
-            <div className="paq-drawer-stats">
-              <div><em>Conversation</em><strong>#{drawer.convNum}</strong></div>
-              <div><em>Heat Score</em><strong>{drawer.helpScore}</strong></div>
-              <div><em>Assigned</em><strong>{drawer.assignedTo?.name || '—'}</strong></div>
-              <div><em>Wait</em><strong>{waitingLabel(drawer.waitingSince)}</strong></div>
-              <div><em>Msgs</em><strong>{drawer.messages}</strong></div>
-              <div><em>SLA</em><strong className={drawer.slaOverdue ? 'paq-overdue' : ''}>{drawer.sla}</strong></div>
+              <div className="paq-link-card">
+                <div className="paq-link-icon" aria-hidden>📦</div>
+                <div className="paq-link-copy">
+                  <em>Buy Box</em>
+                  <strong className={drawer.buyBox && drawer.buyBox !== '—' ? '' : 'muted'}>
+                    {drawer.buyBox && drawer.buyBox !== '—' ? drawer.buyBox : 'Not filled yet'}
+                  </strong>
+                </div>
+                <div className="paq-match-wrap">
+                  <HelpScore score={drawer.matchScore ?? 50} size={52} />
+                  <span>Match Score</span>
+                </div>
+                {(!drawer.buyBox || drawer.buyBox === '—') && (
+                  <button
+                    type="button"
+                    className="paq-link-btn"
+                    onClick={() => buyer?._id
+                      ? navigate(`/admin/users/${buyer._id}`)
+                      : showToast('Add buy box coming soon')}
+                  >
+                    + Add Buy Box
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -906,23 +926,33 @@ export default function AdminPendingQueue() {
               messagesLoading ? <div className="paq-empty">Loading messages…</div>
                 : messages.length === 0 ? <div className="paq-empty">No messages yet</div>
                   : (
-                    <div className="adrawer-messages">
-                      {[...messages].reverse().map((m) => (
-                        <ConversationMessage
-                          key={m._id}
-                          message={m}
-                          isReceived={String(m.user) === String(buyer?._id)}
-                          property={drawer?.property}
-                          onOpenProperty={(p) => p?._id && navigate(`/admin/properties/${p._id}/insights`)}
-                        />
-                      ))}
+                    <div className="adrawer-messages paq-thread">
+                      {[...messages].reverse().map((m, i, arr) => {
+                        const prev = arr[i - 1]
+                        const showDay = !prev || dayKey(prev.createdAt) !== dayKey(m.createdAt)
+                        return (
+                          <div key={m._id} className="paq-thread-item">
+                            {showDay && (
+                              <div className="paq-day-sep">
+                                <span>{formatDayLabel(m.createdAt)}</span>
+                              </div>
+                            )}
+                            <ConversationMessage
+                              message={m}
+                              isReceived={String(m.user) === String(buyer?._id)}
+                              property={drawer?.property}
+                              onOpenProperty={(p) => p?._id && navigate(`/admin/properties/${p._id}/insights`)}
+                            />
+                          </div>
+                        )
+                      })}
                     </div>
                   )
             ) : (
               <div className="paq-empty">{drawer?.subject}</div>
             )}
 
-            <div className="paq-reply">
+            <div className="paq-reply paq-reply-card">
               <div className="paq-reply-toolbar">
                 <button
                   type="button"
@@ -993,69 +1023,90 @@ export default function AdminPendingQueue() {
                 placeholder="Type your reply…"
                 value={replyDraft}
                 onChange={(e) => setReplyDraft(e.target.value)}
+                rows={4}
               />
-              <button
-                type="button"
-                className="um-btn primary sm"
-                onClick={() => {
-                  setReplyDraft('')
-                  setReplyAttachments([])
-                  setEmojiOpen(false)
-                  showToast('Reply sent')
-                }}
-              >
-                Send Reply
-              </button>
-            </div>
 
-            <div className="paq-ai-summary">
-              <h4>AI Summary</h4>
-              <ul>
-                {aiSummary.map((line, i) => <li key={i}>{line}</li>)}
-              </ul>
-              <button type="button" className="paq-ai-link" onClick={() => showToast('Full AI summary')}>
-                View Full AI Summary
-              </button>
-            </div>
-
-            <div className="paq-quick-actions">
-              <button type="button" onClick={() => showToast('Assigned to agent')}>Assign to Agent</button>
-              <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Send Email</button>
-              <button type="button" onClick={() => showToast('SMS queued')}>Send SMS</button>
-              <button
-                type="button"
-                onClick={() => showToast(drawer?.property ? 'Seller notified' : 'No seller linked')}
-              >
-                Notify Seller
-              </button>
-              <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>Add Note</button>
-              <button type="button" onClick={() => showToast('Marked resolved')}>Mark Resolved</button>
-              <button type="button" onClick={() => showToast('Escalated')}>Escalate</button>
-            </div>
-
-            <div className="paq-internal-note">
-              <label>Internal Note</label>
-              <div className="paq-note-inline">
-                <input
-                  placeholder="Add a note…"
-                  value={noteDraft}
-                  onChange={(e) => setNoteDraft(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && saveNote()}
-                />
-                <button type="button" className="um-btn sm primary" onClick={saveNote}>Add Note</button>
+              <div className="paq-reply-foot">
+                <div className="paq-reply-icons">
+                  <button type="button" title="Attach" onClick={() => fileInputRef.current?.click()}>📎</button>
+                  <button type="button" title="Emoji" onClick={() => setEmojiOpen((v) => !v)}>😊</button>
+                  <button type="button" title="Image" onClick={() => fileInputRef.current?.click()}>🖼️</button>
+                </div>
+                <button
+                  type="button"
+                  className="paq-send-btn"
+                  onClick={() => {
+                    if (!replyDraft.trim() && !replyAttachments.length) {
+                      showToast('Type a reply first')
+                      return
+                    }
+                    setReplyDraft('')
+                    setReplyAttachments([])
+                    setEmojiOpen(false)
+                    showToast('Reply sent')
+                  }}
+                >
+                  Send Reply <span aria-hidden>➤</span>
+                </button>
               </div>
+            </div>
+
+            <div className="paq-section">
+              <h4>Quick Actions</h4>
+              <div className="paq-quick-actions">
+                <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>
+                  ✉️ Send Email
+                </button>
+                <button type="button" onClick={() => showToast('SMS queued')}>
+                  💬 Send SMS
+                </button>
+                <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>
+                  📝 Add Note
+                </button>
+                <button type="button" onClick={() => showToast('Marked resolved')}>
+                  ✅ Mark Resolved
+                </button>
+              </div>
+            </div>
+
+            <div className="paq-section paq-internal-note">
+              <h4>Internal Notes</h4>
+              {(notes[drawer?.id] || []).slice(-3).map((n, i) => (
+                <div key={i} className="adrawer-note">
+                  {n.text}
+                  <div className="adrawer-note-time">{timeAgo(n.at)}</div>
+                </div>
+              ))}
+              <textarea
+                placeholder="Add a private note for your team…"
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                rows={3}
+              />
+              <button type="button" className="paq-send-btn ghost" onClick={saveNote}>
+                Add Note
+              </button>
             </div>
           </div>
         )}
 
         {drawerTab === 'user' && buyer && (
-          <div>
+          <div className="paq-tab-panel">
+            <div className="paq-user-card compact">
+              <Avatar user={buyer} size={56} />
+              <div>
+                <strong>{buyer.name || buyer.fullName}</strong>
+                <span>{buyer.email || '—'}</span>
+                <span>{buyer.phone || '—'}</span>
+                <span className={`paq-tag ${drawer?.isVip ? 'vip' : ''}`}>{drawer?.userTag}</span>
+              </div>
+            </div>
             <dl className="adrawer-kv">
-              <dt>Name</dt><dd>{buyer.name || buyer.fullName}</dd>
-              <dt>Email</dt><dd>{buyer.email || '—'}</dd>
-              <dt>Phone</dt><dd>{buyer.phone || '—'}</dd>
-              <dt>Tag</dt><dd>{drawer?.userTag}</dd>
               <dt>Help Score</dt><dd>{drawer?.helpScore}</dd>
+              <dt>Status</dt><dd>{drawer?.status}</dd>
+              <dt>Priority</dt><dd>{drawer?.priority}</dd>
+              <dt>Assigned</dt><dd>{drawer?.assignedTo?.name || '—'}</dd>
+              <dt>Wait time</dt><dd>{waitingLabel(drawer?.waitingSince)}</dd>
             </dl>
             {buyer._id && (
               <button type="button" className="adrawer-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${buyer._id}`)}>
@@ -1067,7 +1118,7 @@ export default function AdminPendingQueue() {
 
         {drawerTab === 'property' && (
           drawer?.property ? (
-            <div>
+            <div className="paq-tab-panel">
               {propImage(drawer.property) && (
                 <img src={propImage(drawer.property)} alt="" className="paq-drawer-img" />
               )}
@@ -1087,31 +1138,18 @@ export default function AdminPendingQueue() {
                 </button>
               )}
             </div>
-          ) : <div className="paq-empty">No property linked</div>
-        )}
-
-        {drawerTab === 'history' && (
-          <div className="adrawer-timeline">
-            {drawer?.kind === 'chat' && messages.length > 0 ? (
-              [...messages].reverse().slice(0, 12).map((m, i) => (
-                <div key={m._id || i} className="adrawer-tl-item">
-                  <div className="adrawer-tl-label">
-                    {String(m.user) === String(buyer?._id) ? `${buyer?.name || 'User'} sent a message` : 'Team reply'}
-                  </div>
-                  <div className="adrawer-tl-time">{formatShort(m.createdAt)}</div>
-                </div>
-              ))
-            ) : (
-              <div className="adrawer-tl-item">
-                <div className="adrawer-tl-label">{drawer?.subject}</div>
-                <div className="adrawer-tl-time">{formatShort(drawer?.waitingSince)}</div>
-              </div>
-            )}
-          </div>
+          ) : (
+            <div className="paq-empty-link">
+              <p>No property linked to this conversation.</p>
+              <button type="button" className="paq-link-btn" onClick={() => showToast('Link property coming soon')}>
+                + Link Property
+              </button>
+            </div>
+          )
         )}
 
         {drawerTab === 'notes' && (
-          <div>
+          <div className="paq-tab-panel">
             {(notes[drawer?.id] || []).map((n, i) => (
               <div key={i} className="adrawer-note">
                 {n.text}
@@ -1124,7 +1162,7 @@ export default function AdminPendingQueue() {
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
               />
-              <button type="button" className="adrawer-btn primary" onClick={saveNote}>Add Internal Note</button>
+              <button type="button" className="paq-send-btn" onClick={saveNote}>Add Internal Note</button>
             </div>
           </div>
         )}

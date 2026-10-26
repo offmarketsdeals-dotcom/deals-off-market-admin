@@ -901,72 +901,100 @@ const AdminViews = () => {
                   ) : (
                     viewers.map((v, i) => (
                       <div className="pv-viewer-row" key={v._id || i}>
-                        <div>
-                          <div className="um-user-cell">
-                            {v.user?.imgUrl
-                              ? <img className="um-avatar" src={v.user.imgUrl} alt="" />
-                              : <span className="um-avatar">{(v.name || '?').charAt(0).toUpperCase()}</span>}
-                            <div className="um-user-copy">
-                              <strong>{v.name}</strong>
-                              <span>{v.email}</span>
+                        <div className="pv-viewer-main">
+                          <div className="pv-viewer-top">
+                            <div>
+                              <div className="um-user-cell">
+                                {v.user?.imgUrl
+                                  ? <img className="um-avatar" src={v.user.imgUrl} alt="" />
+                                  : <span className="um-avatar">{(v.name || '?').charAt(0).toUpperCase()}</span>}
+                                <div className="um-user-copy">
+                                  <strong>{v.name}</strong>
+                                  <span>{v.email}</span>
+                                </div>
+                              </div>
+                              <div className="pv-viewer-meta">
+                                {v.phone && <span className="pv-chip">{v.phone}</span>}
+                                <span className="pv-chip loc">📍 Location: {v.location || '—'}</span>
+                                <span className="pv-chip">🕒 {timeAgo(v.lastViewedAt)}</span>
+                                <span className="pv-chip">👀 {v.viewCount} visits</span>
+                                <span className={`pv-chip ${v.saved ? 'yes' : 'no'}`}>❤️ Saved {v.saved ? 'Yes' : 'No'}</span>
+                                <span className={`pv-chip ${v.buyBox ? 'yes' : 'no'}`}>🤝 Buy Box {v.buyBox ? 'Yes' : 'No'}</span>
+                                <span className={`pv-chip ${v.contacted ? 'yes' : 'no'}`}>💬 Contacted {v.contacted ? 'Yes' : 'No'}</span>
+                                <span className={`pv-chip ${v.offered ? 'yes' : 'no'}`}>💰 Offer {v.offered ? 'Yes' : 'No'}</span>
+                              </div>
+                              <div className="pv-viewer-actions">
+                                {v.userId && (
+                                  <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>View Profile</button>
+                                )}
+                                {v.userId && (
+                                  <button
+                                    type="button"
+                                    className="um-btn sm"
+                                    onClick={() => navigate(`/admin/chats?user=${v.userId}`)}
+                                  >
+                                    Send Message
+                                  </button>
+                                )}
+                                {v.email && v.email !== '—' && (
+                                  <button type="button" className="um-btn sm" onClick={() => window.open(`mailto:${v.email}`)}>Send Email</button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="um-btn sm"
+                                  onClick={() => {
+                                    const text = [v.name, v.email, v.phone, v.location].filter((x) => x && x !== '—').join(' · ')
+                                    navigator.clipboard?.writeText(text)
+                                    showToast('Contact copied')
+                                  }}
+                                >
+                                  Copy Contact
+                                </button>
+                                <button
+                                  type="button"
+                                  className="um-btn sm"
+                                  onClick={() => {
+                                    const note = window.prompt('Internal note for this buyer', viewerNote[v._id] || '')
+                                    if (note == null) return
+                                    const trimmed = note.trim()
+                                    setViewerNote((prev) => {
+                                      const next = { ...prev }
+                                      if (!trimmed) delete next[v._id]
+                                      else next[v._id] = trimmed
+                                      return next
+                                    })
+                                    showToast(trimmed ? 'Note saved' : 'Note removed')
+                                  }}
+                                >
+                                  {viewerNote[v._id] ? 'Edit Note' : 'Add Note'}
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                          <div className="pv-viewer-meta">
-                            {v.phone && <span className="pv-chip">{v.phone}</span>}
-                            <span className="pv-chip loc">📍 Location: {v.location || '—'}</span>
-                            <span className="pv-chip">🕒 {timeAgo(v.lastViewedAt)}</span>
-                            <span className="pv-chip">👀 {v.viewCount} visits</span>
-                            <span className={`pv-chip ${v.saved ? 'yes' : 'no'}`}>❤️ Saved {v.saved ? 'Yes' : 'No'}</span>
-                            <span className={`pv-chip ${v.buyBox ? 'yes' : 'no'}`}>🤝 Buy Box {v.buyBox ? 'Yes' : 'No'}</span>
-                            <span className={`pv-chip ${v.contacted ? 'yes' : 'no'}`}>💬 Contacted {v.contacted ? 'Yes' : 'No'}</span>
-                            <span className={`pv-chip ${v.offered ? 'yes' : 'no'}`}>💰 Offer {v.offered ? 'Yes' : 'No'}</span>
-                          </div>
-                          <div className="pv-viewer-actions">
-                            {v.userId && (
-                              <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>View Profile</button>
-                            )}
-                            {v.userId && (
-                              <button
-                                type="button"
-                                className="um-btn sm"
-                                onClick={() => navigate(`/admin/chats?user=${v.userId}`)}
-                              >
-                                Send Message
-                              </button>
-                            )}
-                            {v.email && v.email !== '—' && (
-                              <button type="button" className="um-btn sm" onClick={() => window.open(`mailto:${v.email}`)}>Send Email</button>
-                            )}
-                            <button
-                              type="button"
-                              className="um-btn sm"
-                              onClick={() => {
-                                const text = [v.name, v.email, v.phone, v.location].filter((x) => x && x !== '—').join(' · ')
-                                navigator.clipboard?.writeText(text)
-                                showToast('Contact copied')
-                              }}
-                            >
-                              Copy Contact
-                            </button>
-                            <button
-                              type="button"
-                              className="um-btn sm"
-                              onClick={() => {
-                                const note = window.prompt('Internal note for this buyer', viewerNote[v._id] || '')
-                                if (note != null) {
-                                  setViewerNote((prev) => ({ ...prev, [v._id]: note }))
-                                  showToast('Note saved locally')
-                                }
-                              }}
-                            >
-                              Add Note
-                            </button>
+                            <div className="pv-score" title="Interest score">{v.score}</div>
                           </div>
                           {viewerNote[v._id] && (
-                            <p className="um-muted" style={{ margin: '8px 0 0', fontSize: 12 }}>Note: {viewerNote[v._id]}</p>
+                            <div className="pv-viewer-note">
+                              <div className="pv-viewer-note-head">
+                                <em>Note</em>
+                                <button
+                                  type="button"
+                                  className="pv-viewer-note-delete"
+                                  onClick={() => {
+                                    setViewerNote((prev) => {
+                                      const next = { ...prev }
+                                      delete next[v._id]
+                                      return next
+                                    })
+                                    showToast('Note deleted')
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                              <p>{viewerNote[v._id]}</p>
+                            </div>
                           )}
                         </div>
-                        <div className="pv-score" title="Interest score">{v.score}</div>
                       </div>
                     ))
                   )}

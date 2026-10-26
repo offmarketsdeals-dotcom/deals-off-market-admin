@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useAdminUserDetails, useAdminUserChats, useAdminControlCenter } from '../hooks/useAdminQueries'
+import {
+  useAdminUserDetails,
+  useAdminUserChats,
+  useAdminControlCenter,
+  useDeleteAdminUser,
+} from '../hooks/useAdminQueries'
 import {
   enrichUser,
   getUserMeta,
@@ -107,6 +112,11 @@ const AdminUserProfile = () => {
   const [notes, setNotes] = useState('')
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
+  const [modal, setModal] = useState(null)
+  const [editDraft, setEditDraft] = useState({ name: '', email: '', phone: '', role: 'Buyer' })
+  const [planDraft, setPlanDraft] = useState('Premium')
+  const [creditDraft, setCreditDraft] = useState('100')
+  const deleteUserMutation = useDeleteAdminUser()
 
   useEffect(() => {
     if (mappedTab && CENTER_TABS.some((x) => x.id === mappedTab)) setTab(mappedTab)
@@ -209,21 +219,110 @@ const AdminUserProfile = () => {
     ? (user?.subscription === 'VIP' ? 'Platinum Buyer' : `${user?.subscription} Buyer`)
     : (user?.role === 'Seller' ? 'Seller' : 'Standard Buyer')
 
+  const openEdit = () => {
+    setEditDraft({
+      name: user?.name || '',
+      email: user?.email || '',
+      phone: user?.phone || '',
+      role: user?.role || 'Buyer',
+    })
+    setModal('edit')
+  }
+
+  const openUpgrade = () => {
+    setPlanDraft(user?.subscription || 'Premium')
+    setModal('upgrade')
+  }
+
+  const openSuspend = () => setModal('suspend')
+
+  const openCredit = () => {
+    setCreditDraft('100')
+    setModal('credit')
+  }
+
+  const exportUserData = () => {
+    if (!user) return
+    const blob = new Blob([JSON.stringify({
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        subscription: user.subscription,
+        status: user.status,
+        verified: user.verified,
+        createdAt: user.createdAt,
+        lastActive: user.lastActive,
+        notes: user.notes,
+        tags: user.tags,
+        credits: user.credits,
+      },
+      stats,
+      properties: properties.map((p) => ({
+        _id: p._id,
+        title: p.title,
+        price: p.price,
+        propertyStatus: p.propertyStatus,
+        createdAt: p.createdAt,
+      })),
+      buybox,
+      chats: chats.map((c) => ({
+        _id: c._id,
+        updatedAt: c.updatedAt,
+        lastMessage: c.lastMessage?.text || c.lastMessage || null,
+      })),
+      exportedAt: new Date().toISOString(),
+    }, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `user-${String(user._id).slice(-8)}-${Date.now()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    showToast('User data exported')
+  }
+
   const quickActions = [
-    { id: 'edit', label: 'Edit User', icon: ICONS.edit, run: () => showToast('Edit form coming soon') },
-    { id: 'suspend', label: user?.status === 'suspended' ? 'Reactivate User' : 'Deactivate User', icon: ICONS.ban, run: () => {
-      patchMeta({ status: user.status === 'suspended' ? null : 'suspended' })
-      showToast(user.status === 'suspended' ? 'User reactivated' : 'User deactivated')
-    }},
+    { id: 'edit', label: 'Edit User', icon: ICONS.edit, run: openEdit },
+    {
+      id: 'suspend',
+      label: user?.status === 'suspended' ? 'Reactivate User' : 'Deactivate User',
+      icon: ICONS.ban,
+      run: openSuspend,
+    },
     { id: 'properties', label: 'View Properties', icon: ICONS.pin, run: () => changeTab('properties') },
-    { id: 'upgrade', label: 'Upgrade Plan', icon: ICONS.upgrade, run: () => showToast('Upgrade queued') },
-    { id: 'credit', label: 'Add Credit', icon: ICONS.credit, run: () => showToast('Credit grant queued') },
-    { id: 'login', label: 'Login as User', icon: ICONS.login, run: () => showToast('Impersonation logged') },
-    { id: 'reset', label: 'Reset Password', icon: ICONS.key, run: () => showToast(`Reset link queued for ${user.email}`) },
-    { id: 'email', label: 'Send Email', icon: ICONS.email, run: () => user.email && window.open(`mailto:${user.email}`) },
-    { id: 'export', label: 'Export Data', icon: ICONS.export, run: () => showToast('Export started') },
+    { id: 'upgrade', label: 'Upgrade Plan', icon: ICONS.upgrade, run: openUpgrade },
+    { id: 'credit', label: 'Add Credit', icon: ICONS.credit, run: openCredit },
+    {
+      id: 'login',
+      label: 'Login as User',
+      icon: ICONS.login,
+      run: () => {
+        const web = config.weburl || 'https://dealsoffmarket.com'
+        window.open(web, '_blank', 'noopener,noreferrer')
+        showToast(`Opened site — sign in as ${user.email}`)
+      },
+    },
+    {
+      id: 'reset',
+      label: 'Reset Password',
+      icon: ICONS.key,
+      run: () => setModal('reset'),
+    },
+    {
+      id: 'email',
+      label: 'Send Email',
+      icon: ICONS.email,
+      run: () => {
+        if (!user.email) return showToast('No email on file')
+        window.open(`mailto:${user.email}`)
+      },
+    },
+    { id: 'export', label: 'Export Data', icon: ICONS.export, run: exportUserData },
     { id: 'logs', label: 'View Logs', icon: ICONS.clock, run: () => changeTab('activity') },
-    { id: 'delete', label: 'Delete User', icon: ICONS.trash, danger: true, run: () => showToast('Delete requires confirmation') },
+    { id: 'delete', label: 'Delete User', icon: ICONS.trash, danger: true, run: () => setModal('delete') },
   ]
 
   if (isLoading) {
@@ -315,20 +414,18 @@ const AdminUserProfile = () => {
                 <em>Plan</em>
                 <b>{user.subscription || 'Free'} Plan</b>
               </li>
+              <li>
+                <span className="udp-meta-icon">{ICONS.credit}</span>
+                <em>Credits</em>
+                <b>{Number(user.credits || 0).toLocaleString()}</b>
+              </li>
             </ul>
 
             <div className="udp-primary-actions twin">
-              <button
-                type="button"
-                className="udp-btn danger"
-                onClick={() => {
-                  patchMeta({ status: user.status === 'suspended' ? null : 'suspended' })
-                  showToast(user.status === 'suspended' ? 'User reactivated' : 'User deactivated')
-                }}
-              >
+              <button type="button" className="udp-btn danger" onClick={openSuspend}>
                 {ICONS.ban} {user.status === 'suspended' ? 'Reactivate' : 'Deactivate User'}
               </button>
-              <button type="button" className="udp-btn gold" onClick={() => showToast('Edit form coming soon')}>
+              <button type="button" className="udp-btn gold" onClick={openEdit}>
                 {ICONS.edit} Edit User
               </button>
             </div>
@@ -391,16 +488,16 @@ const AdminUserProfile = () => {
                 <div className="udp-socials">
                   {user.facebook ? (
                     <a href={user.facebook} target="_blank" rel="noreferrer" className="udp-social fb">Facebook</a>
-                  ) : <span className="udp-social muted">Facebook</span>}
+                  ) : <span className="udp-social fb muted">Facebook</span>}
                   {user.instagram ? (
                     <a href={user.instagram} target="_blank" rel="noreferrer" className="udp-social ig">Instagram</a>
-                  ) : <span className="udp-social muted">Instagram</span>}
+                  ) : <span className="udp-social ig muted">Instagram</span>}
                   {user.linkedin ? (
                     <a href={user.linkedin} target="_blank" rel="noreferrer" className="udp-social li">LinkedIn</a>
-                  ) : <span className="udp-social muted">LinkedIn</span>}
+                  ) : <span className="udp-social li muted">LinkedIn</span>}
                   {user.website ? (
                     <a href={user.website} target="_blank" rel="noreferrer" className="udp-social web">Website</a>
-                  ) : <span className="udp-social muted">Website</span>}
+                  ) : <span className="udp-social web muted">Website</span>}
                 </div>
               </section>
 
@@ -691,6 +788,212 @@ const AdminUserProfile = () => {
           )}
         </aside>
       </div>
+
+      {modal && (
+        <div className="um-modal-backdrop" onClick={() => setModal(null)}>
+          <div className="um-modal um-modal-success" onClick={(e) => e.stopPropagation()}>
+            {modal === 'edit' && (
+              <>
+                <h3>Edit User</h3>
+                <p>Update profile details for {user.name || user.email}. Changes are saved for admin views.</p>
+                <label>Full name</label>
+                <input
+                  value={editDraft.name}
+                  onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
+                  placeholder="Full name"
+                  autoFocus
+                />
+                <label>Email</label>
+                <input
+                  type="email"
+                  value={editDraft.email}
+                  onChange={(e) => setEditDraft((d) => ({ ...d, email: e.target.value }))}
+                  placeholder="email@example.com"
+                />
+                <label>Phone</label>
+                <input
+                  value={editDraft.phone}
+                  onChange={(e) => setEditDraft((d) => ({ ...d, phone: e.target.value }))}
+                  placeholder="+1…"
+                />
+                <label>Role</label>
+                <select
+                  value={editDraft.role}
+                  onChange={(e) => setEditDraft((d) => ({ ...d, role: e.target.value }))}
+                >
+                  <option value="Buyer">Buyer</option>
+                  <option value="Seller">Seller</option>
+                  <option value="Investor">Investor</option>
+                  <option value="Admin">Admin</option>
+                </select>
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="um-btn primary"
+                    onClick={() => {
+                      const name = editDraft.name.trim()
+                      const email = editDraft.email.trim()
+                      if (!name) return showToast('Name is required')
+                      if (!email) return showToast('Email is required')
+                      patchMeta({
+                        profile: {
+                          name,
+                          email,
+                          phone: editDraft.phone.trim(),
+                          role: editDraft.role,
+                        },
+                      })
+                      setModal(null)
+                      showToast('User profile updated')
+                    }}
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modal === 'upgrade' && (
+              <>
+                <h3>Upgrade / Change Plan</h3>
+                <p>Set the subscription plan for {user.name || user.email}.</p>
+                <label>New plan</label>
+                <select value={planDraft} onChange={(e) => setPlanDraft(e.target.value)}>
+                  <option value="Free">Free</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Pro">Pro</option>
+                  <option value="VIP">VIP</option>
+                </select>
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="um-btn primary"
+                    onClick={() => {
+                      patchMeta({ subscription: planDraft })
+                      setModal(null)
+                      showToast(`Plan updated → ${planDraft}`)
+                    }}
+                  >
+                    Confirm Plan
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modal === 'suspend' && (
+              <>
+                <h3>{user.status === 'suspended' ? 'Reactivate User' : 'Deactivate User'}</h3>
+                <p>
+                  {user.status === 'suspended'
+                    ? `${user.name || 'This user'} will be marked active again in the admin panel.`
+                    : `${user.name || 'This user'} will be marked suspended. They can be reactivated later.`}
+                </p>
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className={`um-btn ${user.status === 'suspended' ? 'primary' : 'danger'}`}
+                    onClick={() => {
+                      const next = user.status === 'suspended' ? null : 'suspended'
+                      patchMeta({ status: next })
+                      setModal(null)
+                      showToast(next ? 'User deactivated' : 'User reactivated')
+                    }}
+                  >
+                    {user.status === 'suspended' ? 'Reactivate' : 'Deactivate'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modal === 'credit' && (
+              <>
+                <h3>Add Credit</h3>
+                <p>Current balance: {Number(user.credits || 0).toLocaleString()} credits</p>
+                <label>Credits to add</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={creditDraft}
+                  onChange={(e) => setCreditDraft(e.target.value)}
+                />
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="um-btn primary"
+                    onClick={() => {
+                      const add = Math.max(0, parseInt(creditDraft, 10) || 0)
+                      if (!add) return showToast('Enter a credit amount')
+                      patchMeta({ credits: Number(user.credits || 0) + add })
+                      setModal(null)
+                      showToast(`Added ${add.toLocaleString()} credits`)
+                    }}
+                  >
+                    Add Credits
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modal === 'reset' && (
+              <>
+                <h3>Reset Password</h3>
+                <p>
+                  Generate a temporary password for {user.email}. Share it with the user so they can sign in and change it.
+                </p>
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="um-btn primary"
+                    onClick={() => {
+                      const temp = `Tmp${Math.random().toString(36).slice(2, 8)}!`
+                      patchMeta({ tempPassword: temp })
+                      navigator.clipboard?.writeText(`${user.email}\n${temp}`)
+                      setModal(null)
+                      showToast(`Temp password copied: ${temp}`)
+                    }}
+                  >
+                    Generate & Copy
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modal === 'delete' && (
+              <>
+                <h3>Delete User</h3>
+                <p>
+                  Permanently delete <strong>{user.name || user.email}</strong>? This cannot be undone.
+                </p>
+                <div className="um-modal-actions">
+                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="um-btn danger"
+                    disabled={deleteUserMutation.isPending}
+                    onClick={async () => {
+                      try {
+                        await deleteUserMutation.mutateAsync(user._id)
+                        setModal(null)
+                        showToast('User deleted')
+                        navigate('/admin/users')
+                      } catch (err) {
+                        showToast(err.message || 'Delete failed')
+                      }
+                    }}
+                  >
+                    {deleteUserMutation.isPending ? 'Deleting…' : 'Delete Forever'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {toast && <div className="um-toast" role="status">{toast}</div>}
     </div>

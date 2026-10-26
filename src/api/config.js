@@ -1,4 +1,6 @@
-const LIVE_API = 'https://deals-off-market-backend.vercel.app'
+// Production user site + admin must share this API (same Mongo DB).
+// Note: deals-off-market-backend.vercel.app is a separate/stale deploy.
+const LIVE_API = 'https://api.offmarketsdeals.com'
 const LOCAL_API = 'http://localhost:3000'
 
 const stripTrailingSlash = (url) => (url || '').replace(/\/+$/, '')

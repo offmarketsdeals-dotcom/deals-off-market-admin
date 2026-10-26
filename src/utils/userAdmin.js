@@ -117,18 +117,24 @@ export const displayCountry = (user) => {
 
 export const enrichUser = (user, { listingCount = 0, tier = null, revenue = 0, meta = null } = {}) => {
   const m = meta || getUserMeta(user._id)
-  const role = deriveRole(user, listingCount)
+  const profile = m.profile || {}
+  const role = profile.role || deriveRole(user, listingCount)
   const status = deriveStatus(user, m)
   // Admin override (Change Plan) wins over control-center tier
   const subscription = m.subscription || tierLabel(tier)
   return {
     ...user,
+    name: profile.name || user.name,
+    phone: profile.phone != null ? profile.phone : user.phone,
+    email: profile.email || user.email,
     role,
     status,
     subscription,
     subscriptionTier: m.subscription
       ? String(m.subscription).toLowerCase()
       : (tier || 'basic'),
+    credits: m.credits ?? 0,
+    tempPassword: m.tempPassword || null,
     verified: isVerified(user, m),
     country: displayCountry(user),
     lastIp: user.lastLoginIp || displayIp(user._id),
