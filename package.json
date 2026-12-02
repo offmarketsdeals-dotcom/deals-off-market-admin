@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node init && vite",
-    "dev:local": "node init && vite --mode development",
-    "dev:live": "node init && vite --mode live",
-    "build": "node init && vite build",
+    "dev": "vite",
+    "dev:local": "vite --mode development",
+    "dev:live": "vite --mode live",
+    "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
