@@ -1,0 +1,6 @@
+# Sensitive paths: workflows, build/config, dependency manifests
+/.github/               @offmarketsdeals-dotcom
+/package.json           @offmarketsdeals-dotcom
+/package-lock.json      @offmarketsdeals-dotcom
+/*.config.*             @offmarketsdeals-dotcom
+/vercel.json            @offmarketsdeals-dotcom
