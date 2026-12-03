@@ -162,7 +162,10 @@ const AdminUsers = () => {
         const hay = [u.name, u.email, u.phone, u.role, u.subscription].join(' ').toLowerCase()
         if (!hay.includes(q)) return false
       }
-      if (filters.role !== 'all' && u.role !== filters.role) return false
+      // "Seller" matches the Sellers stat card: anyone with listings or the Seller role
+      if (filters.role === 'Seller') {
+        if (!(u.listingsCount > 0 || u.role === 'Seller')) return false
+      } else if (filters.role !== 'all' && u.role !== filters.role) return false
       if (filters.subscription === 'paid') {
         if (!u.subscription || u.subscription === 'Free') return false
       } else if (filters.subscription !== 'all' && u.subscription !== filters.subscription) {
