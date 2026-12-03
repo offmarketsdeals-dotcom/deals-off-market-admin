@@ -66,9 +66,11 @@ function App() {
             element={<AdminPlaceholder />}
           />
         ))}
+        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
       <Route path="/login" element={<Navigate to="/admin" replace />} />
       <Route path="/" element={<Navigate to="/admin" replace />} />
+      <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
   )
 }

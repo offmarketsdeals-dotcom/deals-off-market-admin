@@ -154,7 +154,7 @@ const ICONS = {
 }
 
 const AdminLayout = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth > 900))
   const [openSection, setOpenSection] = useState(null)
   const { user, logout } = useAuth()
   const navigate = useNavigate()

@@ -942,22 +942,17 @@ const AdminUserProfile = () => {
               <>
                 <h3>Reset Password</h3>
                 <p>
-                  Generate a temporary password for {user.email}. Share it with the user so they can sign in and change it.
+                  Password reset from the admin panel is not connected to the server yet, so no password can be generated here.
+                  Ask {user.email} to use "Forgot password" on the login page instead.
                 </p>
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
                     className="um-btn primary"
-                    onClick={() => {
-                      const temp = `Tmp${Math.random().toString(36).slice(2, 8)}!`
-                      patchMeta({ tempPassword: temp })
-                      navigator.clipboard?.writeText(`${user.email}\n${temp}`)
-                      setModal(null)
-                      showToast(`Temp password copied: ${temp}`)
-                    }}
+                    onClick={() => setModal(null)}
                   >
-                    Generate & Copy
+                    OK
                   </button>
                 </div>
               </>

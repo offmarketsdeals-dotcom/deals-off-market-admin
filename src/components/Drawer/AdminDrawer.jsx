@@ -46,6 +46,10 @@ const AdminDrawer = ({
     if (!open) return
     const onKey = (e) => {
       if (e.key === 'Escape') onClose()
+      // Don't switch records while the admin is typing in a field.
+      const t = e.target
+      const typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
+      if (typing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
       if (e.key === 'ArrowLeft' && onPrev) onPrev()
       if (e.key === 'ArrowRight' && onNext) onNext()
     }

@@ -441,7 +441,8 @@
 .admin-content .chm-table-wrap,
 .admin-content .ppi-table-wrap,
 .admin-content .table-wrapper {
-  overflow-x: hidden !important;
+  /* `clip` (not `hidden`): hidden forces overflow-y to auto, which clipped the row ⋮ menus */
+  overflow-x: clip !important;
   width: 100%;
   max-width: 100%;
   min-width: 0;
