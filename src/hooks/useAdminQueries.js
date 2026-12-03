@@ -259,6 +259,7 @@ export const useCreateAdminUser = () => {
       createMutationFn('/admin/users', 'POST')(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'controlCenter'] });
     },
   });
 };
@@ -271,7 +272,50 @@ export const useDeleteAdminUser = () => {
       createMutationFn(`/admin/users/${userId}`, 'DELETE')({}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'controlCenter'] });
     },
+  });
+};
+
+const invalidateUserQueries = (queryClient, userId) => {
+  queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+  queryClient.invalidateQueries({ queryKey: ['admin', 'controlCenter'] });
+  if (userId) {
+    queryClient.invalidateQueries({ queryKey: adminQueryKeys.userDetails(userId) });
+  }
+};
+
+export const useUpdateAdminUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, ...payload }) =>
+      createMutationFn(`/admin/users/${userId}`, 'PATCH')(payload),
+    onSuccess: (_data, vars) => invalidateUserQueries(queryClient, vars?.userId),
+  });
+};
+
+export const useUpdateAdminUserSubscription = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, plan }) =>
+      createMutationFn(`/admin/users/${userId}/subscription`, 'PATCH')({ plan }),
+    onSuccess: (_data, vars) => invalidateUserQueries(queryClient, vars?.userId),
+  });
+};
+
+export const useResetAdminUserPassword = () => {
+  return useMutation({
+    mutationFn: ({ userId, password }) =>
+      createMutationFn(`/admin/users/${userId}/reset-password`, 'POST')(
+        password ? { password } : {}
+      ),
+  });
+};
+
+export const useImpersonateAdminUser = () => {
+  return useMutation({
+    mutationFn: (userId) =>
+      createMutationFn(`/admin/users/${userId}/impersonate`, 'POST')({}),
   });
 };
 

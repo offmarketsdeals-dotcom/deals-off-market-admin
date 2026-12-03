@@ -18,9 +18,21 @@ export const getUserMeta = (userId) => {
 export const setUserMeta = (userId, patch) => {
   const all = getAllUserMeta()
   const id = String(userId)
-  all[id] = { ...getUserMeta(id), ...patch, updatedAt: new Date().toISOString() }
+  const next = { ...getUserMeta(id), ...patch, updatedAt: new Date().toISOString() }
+  // Explicit undefined removes a key (used to clear subscription overrides).
+  Object.keys(patch || {}).forEach((k) => {
+    if (patch[k] === undefined) delete next[k]
+  })
+  all[id] = next
   localStorage.setItem(META_KEY, JSON.stringify(all))
   return all[id]
+}
+
+export const planLabelFromTier = (tier) => {
+  if (!tier || tier === 'basic' || tier === 'inactive') return 'Free'
+  if (tier === 'vip') return 'VIP'
+  if (tier === 'premium' || tier === 'pro') return 'Premium'
+  return tierLabel(tier)
 }
 
 export const daysAgo = (n) => {
@@ -87,6 +99,8 @@ export const deriveRole = (user, listingCount = 0) => {
 }
 
 export const deriveStatus = (user, meta) => {
+  const dbStatus = user?.accountStatus
+  if (dbStatus === 'suspended' || dbStatus === 'paused') return dbStatus
   if (meta?.status === 'suspended') return 'suspended'
   if (meta?.status === 'paused') return 'paused'
   if (user?.dealAlertsEnabled) return 'active'
@@ -100,6 +114,7 @@ export const isVerified = (user, meta) => Boolean(
   || user?.googleId
   || user?.emailVerified
   || meta?.emailVerified
+  || meta?.phoneVerified
 )
 
 /** Pseudo IP for display until login history is wired on the backend */

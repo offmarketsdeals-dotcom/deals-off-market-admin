@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminUserDetails,
   useAdminUserChats,
   useAdminControlCenter,
   useDeleteAdminUser,
+  useUpdateAdminUser,
+  useUpdateAdminUserSubscription,
+  adminQueryKeys,
 } from '../hooks/useAdminQueries'
 import {
   enrichUser,
@@ -116,7 +120,10 @@ const AdminUserProfile = () => {
   const [editDraft, setEditDraft] = useState({ name: '', email: '', phone: '', role: 'Buyer' })
   const [planDraft, setPlanDraft] = useState('Premium')
   const [creditDraft, setCreditDraft] = useState('100')
+  const queryClient = useQueryClient()
   const deleteUserMutation = useDeleteAdminUser()
+  const updateUserMutation = useUpdateAdminUser()
+  const updateSubMutation = useUpdateAdminUserSubscription()
 
   useEffect(() => {
     if (mappedTab && CENTER_TABS.some((x) => x.id === mappedTab)) setTab(mappedTab)
@@ -870,13 +877,34 @@ const AdminUserProfile = () => {
                   <button
                     type="button"
                     className="um-btn primary"
-                    onClick={() => {
-                      patchMeta({ subscription: planDraft })
-                      setModal(null)
-                      showToast(`Plan updated → ${planDraft}`)
+                    disabled={updateSubMutation.isPending}
+                    onClick={async () => {
+                      try {
+                        const tier =
+                          planDraft === 'VIP' ? 'vip' : planDraft === 'Free' ? 'basic' : 'premium'
+                        await updateSubMutation.mutateAsync({ userId: user._id, plan: planDraft })
+                        queryClient.setQueryData(adminQueryKeys.controlCenter(), (old) => {
+                          if (!old?.data) return old
+                          return {
+                            ...old,
+                            data: {
+                              ...old.data,
+                              tierByUser: {
+                                ...(old.data.tierByUser || {}),
+                                [String(user._id)]: tier,
+                              },
+                            },
+                          }
+                        })
+                        patchMeta({ subscription: undefined })
+                        setModal(null)
+                        showToast(`Plan updated → ${planDraft}`)
+                      } catch (e) {
+                        showToast(e?.message || 'Could not update plan')
+                      }
                     }}
                   >
-                    Confirm Plan
+                    {updateSubMutation.isPending ? 'Saving…' : 'Confirm Plan'}
                   </button>
                 </div>
               </>
@@ -895,11 +923,20 @@ const AdminUserProfile = () => {
                   <button
                     type="button"
                     className={`um-btn ${user.status === 'suspended' ? 'primary' : 'danger'}`}
-                    onClick={() => {
-                      const next = user.status === 'suspended' ? null : 'suspended'
-                      patchMeta({ status: next })
-                      setModal(null)
-                      showToast(next ? 'User deactivated' : 'User reactivated')
+                    disabled={updateUserMutation.isPending}
+                    onClick={async () => {
+                      const next = user.status === 'suspended' ? 'active' : 'suspended'
+                      try {
+                        await updateUserMutation.mutateAsync({
+                          userId: user._id,
+                          accountStatus: next,
+                        })
+                        patchMeta({ status: next === 'active' ? null : next })
+                        setModal(null)
+                        showToast(next === 'suspended' ? 'User deactivated' : 'User reactivated')
+                      } catch (e) {
+                        showToast(e?.message || 'Could not update status')
+                      }
                     }}
                   >
                     {user.status === 'suspended' ? 'Reactivate' : 'Deactivate'}

@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminUsers,
   useAdminProperties,
   useAdminControlCenter,
   useCreateAdminUser,
+  useUpdateAdminUser,
+  useUpdateAdminUserSubscription,
+  useResetAdminUserPassword,
+  useImpersonateAdminUser,
+  adminQueryKeys,
 } from '../hooks/useAdminQueries'
 import AdminUsersTable from '../components/Tables/AdminUsersTable'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
+import config from '../api/config'
 import {
   enrichUser,
   getUserMeta,
@@ -89,16 +96,55 @@ const AdminUsers = () => {
   const [addUserError, setAddUserError] = useState('')
   const [createdCreds, setCreatedCreds] = useState(null)
 
+  const queryClient = useQueryClient()
   const { error, refetch, isFetching } = useAdminUsers(1, 10)
   const { data: allData, isLoading, refetch: refetchAll } = useAdminUsers(1, 1000)
   const { data: propsData } = useAdminProperties(1, 1000)
   const { data: ccData } = useAdminControlCenter()
   const createUserMutation = useCreateAdminUser()
+  const updateUserMutation = useUpdateAdminUser()
+  const updateSubMutation = useUpdateAdminUserSubscription()
+  const resetPasswordMutation = useResetAdminUserPassword()
+  const impersonateMutation = useImpersonateAdminUser()
 
   const showToast = (msg) => {
     setToast(msg)
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(''), 2800)
+  }
+
+  const bumpMeta = (userId, patch) => {
+    setUserMeta(userId, patch)
+    setMetaTick((t) => t + 1)
+  }
+
+  const patchUsersCache = (userId, patch) => {
+    const id = String(userId)
+    queryClient.setQueriesData({ queryKey: ['admin', 'users'] }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old
+      return {
+        ...old,
+        data: old.data.map((u) => (String(u._id) === id ? { ...u, ...patch } : u)),
+      }
+    })
+    queryClient.setQueryData(adminQueryKeys.userDetails(userId), (old) => {
+      if (!old?.data?.user) return old
+      return { ...old, data: { ...old.data, user: { ...old.data.user, ...patch } } }
+    })
+  }
+
+  const patchTierCache = (userId, tier) => {
+    const id = String(userId)
+    queryClient.setQueryData(adminQueryKeys.controlCenter(), (old) => {
+      if (!old?.data) return old
+      return {
+        ...old,
+        data: {
+          ...old.data,
+          tierByUser: { ...(old.data.tierByUser || {}), [id]: tier },
+        },
+      }
+    })
   }
 
   const listingCountByUser = useMemo(() => {
@@ -226,11 +272,6 @@ const AdminUsers = () => {
     if (fresh) setDrawerUser(fresh)
   }, [enriched]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const patchMeta = (userId, patch) => {
-    setUserMeta(userId, patch)
-    setMetaTick((t) => t + 1)
-  }
-
   const setFilter = (key, value) => {
     setActiveKpi(null)
     setFilters((f) => ({ ...f, [key]: value }))
@@ -291,10 +332,30 @@ const AdminUsers = () => {
     showToast(`Exported ${list.length} user${list.length === 1 ? '' : 's'}`)
   }
 
+  const applyAccountStatus = async (users, accountStatus, label) => {
+    const list = Array.isArray(users) ? users : [users]
+    try {
+      await Promise.all(
+        list.map(async (u) => {
+          await updateUserMutation.mutateAsync({ userId: u._id, accountStatus })
+          patchUsersCache(u._id, { accountStatus })
+          bumpMeta(u._id, { status: accountStatus === 'active' ? null : accountStatus })
+        })
+      )
+      showToast(
+        list.length === 1
+          ? `${list[0].name || list[0].email || 'User'} ${label}`
+          : `${list.length} users ${label}`
+      )
+      setSelected(new Set())
+    } catch (e) {
+      showToast(e?.message || `Could not ${label}`)
+    }
+  }
+
   const bulkSetStatus = (status) => {
-    selectedUsers.forEach((u) => patchMeta(u._id, { status }))
-    showToast(`${selectedUsers.length} user${selectedUsers.length === 1 ? '' : 's'} marked ${status}`)
-    setSelected(new Set())
+    const accountStatus = status === 'paused' || status === 'suspended' ? status : 'active'
+    applyAccountStatus(selectedUsers, accountStatus, `marked ${status}`)
   }
 
   const handleAction = (actionId, user) => {
@@ -308,16 +369,13 @@ const AdminUsers = () => {
         showToast('Edit mode — update fields in the profile drawer')
         break
       case 'pause':
-        patchMeta(user._id, { status: 'paused' })
-        showToast(`${user.name || 'User'} paused`)
+        applyAccountStatus(user, 'paused', 'paused')
         break
       case 'suspend':
-        patchMeta(user._id, { status: 'suspended' })
-        showToast(`${user.name || 'User'} suspended`)
+        applyAccountStatus(user, 'suspended', 'suspended')
         break
       case 'reactivate':
-        patchMeta(user._id, { status: null })
-        showToast(`${user.name || 'User'} reactivated`)
+        applyAccountStatus(user, 'active', 'reactivated')
         break
       case 'impersonate':
         setModal({ type: 'impersonate', user })
@@ -352,14 +410,24 @@ const AdminUsers = () => {
         navigate(`/admin/users/${user._id}?tab=activity`)
         break
       case 'resetPassword':
-        setModal({ type: 'resetPassword', user })
+        setModal({ type: 'resetPassword', user, result: null })
         break
       case 'verifyEmail':
-        patchMeta(user._id, { emailVerified: true })
-        showToast(`Email marked verified for ${user.email || 'user'}`)
+        updateUserMutation
+          .mutateAsync({ userId: user._id, emailVerified: true })
+          .then(() => {
+            patchUsersCache(user._id, { emailVerified: true })
+            bumpMeta(user._id, { emailVerified: true })
+            showToast(`Email verified for ${user.email || 'user'}`)
+          })
+          .catch((e) => showToast(e?.message || 'Could not verify email'))
         break
       case 'verifyPhone':
-        patchMeta(user._id, { phoneVerified: true })
+        if (!user.phone) {
+          showToast('No phone on file to verify')
+          break
+        }
+        bumpMeta(user._id, { phoneVerified: true })
         showToast(`Phone marked verified for ${user.name || 'user'}`)
         break
       case 'notes':
@@ -418,11 +486,16 @@ const AdminUsers = () => {
       })
       const created = res?.data || res
       if (created?._id) {
-        const metaPatch = { emailVerified: true }
+        bumpMeta(created._id, { emailVerified: true })
         if (addUserDraft.plan && addUserDraft.plan !== 'Free') {
-          metaPatch.subscription = addUserDraft.plan
+          const tier =
+            addUserDraft.plan === 'VIP' ? 'vip' : 'premium'
+          await updateSubMutation.mutateAsync({
+            userId: created._id,
+            plan: addUserDraft.plan,
+          })
+          patchTierCache(created._id, tier)
         }
-        patchMeta(created._id, metaPatch)
       }
       await refetchAll()
       const tempPw = addUserDraft.password.trim() || created?.temporaryPassword || email
@@ -442,7 +515,7 @@ const AdminUsers = () => {
 
   const saveNotes = () => {
     if (!drawerUser) return
-    patchMeta(drawerUser._id, { notes: notesDraft })
+    bumpMeta(drawerUser._id, { notes: notesDraft })
     setDrawerTab('notes')
     showToast('Admin notes saved')
   }
@@ -452,7 +525,7 @@ const AdminUsers = () => {
     const tags = new Set(drawerUser.tags || [])
     if (tags.has(tag)) tags.delete(tag)
     else tags.add(tag)
-    patchMeta(drawerUser._id, { tags: [...tags] })
+    bumpMeta(drawerUser._id, { tags: [...tags] })
   }
 
   const kpis = [
@@ -853,7 +926,8 @@ const AdminUsers = () => {
                   <button
                     type="button"
                     className="um-btn primary"
-                    onClick={() => {
+                    disabled={updateSubMutation.isPending}
+                    onClick={async () => {
                       const plan = document.getElementById('um-plan')?.value || 'Free'
                       const targets = modal.users?.length
                         ? modal.users
@@ -862,19 +936,31 @@ const AdminUsers = () => {
                         showToast('No user selected')
                         return
                       }
-                      targets.forEach((u) => patchMeta(u._id, { subscription: plan }))
-                      const label = targets.length === 1
-                        ? (targets[0].name || targets[0].email || 'User')
-                        : `${targets.length} users`
-                      showToast(`${label} → ${plan}`)
-                      setModal(null)
-                      setSelected(new Set())
-                      if (drawerUser && targets.some((u) => u._id === drawerUser._id)) {
-                        setDrawerTab('subscription')
+                      const tier =
+                        plan === 'VIP' ? 'vip' : plan === 'Free' ? 'basic' : 'premium'
+                      try {
+                        await Promise.all(
+                          targets.map(async (u) => {
+                            await updateSubMutation.mutateAsync({ userId: u._id, plan })
+                            patchTierCache(u._id, tier)
+                            bumpMeta(u._id, { subscription: undefined })
+                          })
+                        )
+                        const label = targets.length === 1
+                          ? (targets[0].name || targets[0].email || 'User')
+                          : `${targets.length} users`
+                        showToast(`${label} → ${plan}`)
+                        setModal(null)
+                        setSelected(new Set())
+                        if (drawerUser && targets.some((u) => u._id === drawerUser._id)) {
+                          setDrawerTab('subscription')
+                        }
+                      } catch (e) {
+                        showToast(e?.message || 'Could not update subscription')
                       }
                     }}
                   >
-                    Confirm
+                    {updateSubMutation.isPending ? 'Saving…' : 'Confirm'}
                   </button>
                 </div>
               </>
@@ -889,14 +975,27 @@ const AdminUsers = () => {
                     : `Apply a coupon to ${modal.user?.name || 'this user'}.`}
                 </p>
                 <label>Coupon code</label>
-                <input placeholder="e.g. VIP20" defaultValue="" />
+                <input id="um-coupon" placeholder="e.g. VIP20" defaultValue="" />
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
                     className="um-btn primary"
                     onClick={() => {
-                      showToast('Coupon granted')
+                      const code = (document.getElementById('um-coupon')?.value || '').trim().toUpperCase()
+                      if (!code) {
+                        showToast('Enter a coupon code')
+                        return
+                      }
+                      const targets = modal.users?.length
+                        ? modal.users
+                        : (modal.user ? [modal.user] : [])
+                      targets.forEach((u) => {
+                        const prev = getUserMeta(u._id)
+                        const coupons = [...(prev.coupons || []), { code, at: new Date().toISOString() }]
+                        bumpMeta(u._id, { coupons, lastCoupon: code })
+                      })
+                      showToast(`Coupon ${code} granted`)
                       setModal(null)
                       setSelected(new Set())
                     }}
@@ -912,14 +1011,22 @@ const AdminUsers = () => {
                 <h3>Grant Credit</h3>
                 <p>Add wallet credit for {modal.user?.name || modal.user?.email}.</p>
                 <label>Amount (USD)</label>
-                <input type="number" min="1" defaultValue="25" />
+                <input id="um-credit" type="number" min="1" defaultValue="25" />
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
                     className="um-btn primary"
                     onClick={() => {
-                      showToast('Credit granted')
+                      const amount = Number(document.getElementById('um-credit')?.value || 0)
+                      if (!amount || amount < 1) {
+                        showToast('Enter a valid credit amount')
+                        return
+                      }
+                      const prev = getUserMeta(modal.user._id)
+                      const nextCredits = Number(prev.credits || 0) + amount
+                      bumpMeta(modal.user._id, { credits: nextCredits })
+                      showToast(`+$${amount} credit → balance $${nextCredits}`)
                       setModal(null)
                     }}
                   >
@@ -932,20 +1039,50 @@ const AdminUsers = () => {
             {modal.type === 'resetPassword' && (
               <>
                 <h3>Reset Password</h3>
-                <p>Send a password reset link to {modal.user?.email || 'this user'}?</p>
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
-                  <button
-                    type="button"
-                    className="um-btn primary"
-                    onClick={() => {
-                      showToast(`Reset link queued for ${modal.user?.email || 'user'}`)
-                      setModal(null)
-                    }}
-                  >
-                    Send Reset Link
-                  </button>
-                </div>
+                {modal.result ? (
+                  <>
+                    <p>Temporary password for <strong>{modal.user?.email}</strong>:</p>
+                    <p><code>{modal.result.temporaryPassword}</code></p>
+                    <div className="um-modal-actions">
+                      <button
+                        type="button"
+                        className="um-btn"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(modal.result.temporaryPassword)
+                          showToast('Password copied')
+                        }}
+                      >
+                        Copy
+                      </button>
+                      <button type="button" className="um-btn primary" onClick={() => setModal(null)}>Done</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>Generate a temporary password for {modal.user?.email || 'this user'}?</p>
+                    <div className="um-modal-actions">
+                      <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                      <button
+                        type="button"
+                        className="um-btn primary"
+                        disabled={resetPasswordMutation.isPending}
+                        onClick={async () => {
+                          try {
+                            const res = await resetPasswordMutation.mutateAsync({ userId: modal.user._id })
+                            const temporaryPassword = res?.data?.temporaryPassword
+                            bumpMeta(modal.user._id, { tempPassword: temporaryPassword })
+                            setModal({ type: 'resetPassword', user: modal.user, result: { temporaryPassword } })
+                            showToast('Password reset')
+                          } catch (e) {
+                            showToast(e?.message || 'Could not reset password')
+                          }
+                        }}
+                      >
+                        {resetPasswordMutation.isPending ? 'Resetting…' : 'Reset Password'}
+                      </button>
+                    </div>
+                  </>
+                )}
               </>
             )}
 
@@ -953,20 +1090,30 @@ const AdminUsers = () => {
               <>
                 <h3>Login as User</h3>
                 <p>
-                  Impersonate <strong>{modal.user?.name || modal.user?.email}</strong>? This is logged for audit.
-                  Backend impersonation token is not wired yet — this records the intent.
+                  Open the live site as <strong>{modal.user?.name || modal.user?.email}</strong>?
+                  A short-lived support session token will be created.
                 </p>
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
                     className="um-btn primary"
-                    onClick={() => {
-                      showToast('Impersonation request logged')
-                      setModal(null)
+                    disabled={impersonateMutation.isPending}
+                    onClick={async () => {
+                      try {
+                        const res = await impersonateMutation.mutateAsync(modal.user._id)
+                        const token = res?.data?.token
+                        if (!token) throw new Error('No impersonation token returned')
+                        const base = (config.weburl || 'https://deals-off-market-inky.vercel.app').replace(/\/+$/, '')
+                        window.open(`${base}/?impersonate=${encodeURIComponent(token)}`, '_blank', 'noopener,noreferrer')
+                        showToast(`Opened session for ${modal.user?.name || modal.user?.email}`)
+                        setModal(null)
+                      } catch (e) {
+                        showToast(e?.message || 'Could not impersonate user')
+                      }
                     }}
                   >
-                    Continue
+                    {impersonateMutation.isPending ? 'Starting…' : 'Continue'}
                   </button>
                 </div>
               </>
