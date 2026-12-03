@@ -92,7 +92,12 @@ const AdminUsersTable = ({
     const close = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuId(null)
     }
-    const dismiss = () => setMenuId(null)
+    // Scrolling the menu itself (it has its own scrollbar) must not close it;
+    // only scrolling the page behind it should.
+    const dismiss = (e) => {
+      if (e?.type === 'scroll' && menuRef.current && menuRef.current.contains(e.target)) return
+      setMenuId(null)
+    }
     document.addEventListener('mousedown', close)
     window.addEventListener('scroll', dismiss, true)
     window.addEventListener('resize', dismiss)
