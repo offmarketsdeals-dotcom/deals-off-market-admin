@@ -480,8 +480,10 @@
 .admin-content td.smsa-actions,
 .admin-content td.emc-actions,
 .admin-content td.um-actions,
+.admin-content td.c-act,
 .admin-content .smsa-actions,
-.admin-content .emc-actions {
+.admin-content .emc-actions,
+.admin-content .c-act {
   overflow: visible !important;
 }
 

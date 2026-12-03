@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -44,6 +44,12 @@ const deriveStatus = (chat) => {
 const deriveSource = (chat) => SOURCES[seed(chat._id) % SOURCES.length]
 const deriveCategory = (chat) => CATEGORIES[seed(String(chat._id) + 'c') % CATEGORIES.length]
 
+const CHAT_ROW_MENU = [
+  { id: 'open', label: 'Open Chat' },
+  { id: 'view', label: 'View Conversation' },
+  { id: 'delete', label: 'Delete Chat', danger: true },
+]
+
 const Avatar = ({ user, size = 32 }) => {
   const name = user?.name || '?'
   if (user?.imgUrl) {
@@ -85,6 +91,8 @@ const AdminChats = () => {
   const [inboxSearch, setInboxSearch] = useState('')
   const [replyDraft, setReplyDraft] = useState('')
   const [tags, setTags] = useState({})
+  const [menuId, setMenuId] = useState(null)
+  const menuRef = useRef(null)
 
   const { data: chatsData, isLoading } = useAdminAllChats(1, 200)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
@@ -107,6 +115,14 @@ const AdminChats = () => {
       showToast(e?.message || 'Could not send message')
     }
   }
+
+  useEffect(() => {
+    const close = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuId(null)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
 
   // Deep-link from Property Views "Send Message"
   useEffect(() => {
@@ -319,6 +335,21 @@ const AdminChats = () => {
     setDrawer(chat)
     setViewMode('inbox')
     setReplyDraft('')
+  }
+
+  const handleChatRowAction = (actionId, chat) => {
+    setMenuId(null)
+    switch (actionId) {
+      case 'open':
+      case 'view':
+        openChat(chat)
+        break
+      case 'delete':
+        showToast('Delete queued')
+        break
+      default:
+        break
+    }
   }
 
   const openAllChats = () => {
@@ -933,9 +964,30 @@ const AdminChats = () => {
                         <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
                         <td className="c-date"><span className="chm-muted">{timeAgo(chat.updatedAt)}</span></td>
                         <td className="c-act" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" className="chm-icon-btn" title="Open chat" onClick={() => openChat(chat)}>💬</button>
-                          <button type="button" className="chm-icon-btn" title="View" onClick={() => openChat(chat)}>👁</button>
-                          <button type="button" className="chm-icon-btn" title="Delete" onClick={() => showToast('Delete queued')}>🗑</button>
+                          <div className="um-actions-wrap" ref={menuId === chat._id ? menuRef : null}>
+                            <button
+                              type="button"
+                              className={`um-more${menuId === chat._id ? ' open' : ''}`}
+                              aria-label="Actions"
+                              onClick={() => setMenuId(menuId === chat._id ? null : chat._id)}
+                            >
+                              ⋮
+                            </button>
+                            {menuId === chat._id && (
+                              <div className="um-menu">
+                                {CHAT_ROW_MENU.map((item) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    className={item.danger ? 'danger' : ''}
+                                    onClick={() => handleChatRowAction(item.id, chat)}
+                                  >
+                                    {item.label}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     )

@@ -304,7 +304,8 @@
 }
 
 .chm-table-wrap {
-  overflow-x: hidden;
+  /* clip (not hidden): hidden forces overflow-y auto and clips the ⋮ menu */
+  overflow-x: clip;
   width: 100%;
 }
 
@@ -354,7 +355,25 @@
 .chm-table .c-cat { width: 100px; }
 .chm-table .c-num { width: 48px; text-align: right; }
 .chm-table .c-date { width: 72px; }
-.chm-table .c-act { width: 64px; }
+.chm-table .c-act {
+  width: 40px;
+  overflow: visible;
+  position: relative;
+}
+
+.chm-table tbody tr:has(.um-menu) {
+  position: relative;
+  z-index: 30;
+}
+
+.chm-table .c-act .um-actions-wrap {
+  position: relative;
+  z-index: 31;
+}
+
+.chm-table .c-act .um-menu {
+  z-index: 50;
+}
 
 .chm-av {
   width: 32px !important;
@@ -575,17 +594,6 @@
   padding: 3px 7px;
   border-radius: 6px;
 }
-
-.chm-icon-btn {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  padding: 2px 4px;
-  font-size: 13px;
-  opacity: 0.7;
-}
-
-.chm-icon-btn:hover { opacity: 1; }
 
 .chm-pager {
   display: flex;
