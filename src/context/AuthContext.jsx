@@ -62,7 +62,15 @@ export const AuthProvider = ({ children }) => {
   const value = {
     isAuthenticated,
     user,
-    loading: loading || (hasToken && authLoading),
+    // Stay in "loading" until the /auth result has also been copied into
+    // isAuthenticated (done in an effect). Without this there is one render where
+    // the query has finished but isAuthenticated is still false, which makes the
+    // router redirect a refreshed deep link (e.g. /admin/users) to /login and
+    // then back to the dashboard.
+    loading:
+      loading ||
+      (hasToken && authLoading) ||
+      (hasToken && authData?.data?.isAdmin === true && !isAuthenticated),
     logout,
     refetchAuth: () => {
       // Trigger auth refetch if needed
