@@ -1502,3 +1502,10 @@ button.um-user-cell.seller-cell {
   background: #FBF7EC;
   box-shadow: inset 3px 0 0 #B68A37;
 }
+
+/* Row menu escapes clipped table wrappers */
+.um-menu.um-menu-fixed {
+  position: fixed;
+  left: auto;
+  z-index: 1000;
+}

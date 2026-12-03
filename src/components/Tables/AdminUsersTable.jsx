@@ -69,14 +69,38 @@ const AdminUsersTable = ({
   onAction,
 }) => {
   const [menuId, setMenuId] = useState(null)
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 })
   const menuRef = useRef(null)
+
+  // The table wrapper forces overflow hidden, which clips an absolutely
+  // positioned menu. Position it with `fixed` from the button's rect instead,
+  // and flip it upward when there is not enough room below.
+  const toggleMenu = (e, id) => {
+    if (menuId === id) return setMenuId(null)
+    const r = e.currentTarget.getBoundingClientRect()
+    const menuH = 360
+    const openUp = window.innerHeight - r.bottom < menuH && r.top > window.innerHeight - r.bottom
+    setMenuPos({
+      top: openUp ? Math.max(8, r.top - menuH - 4) : r.bottom + 4,
+      right: Math.max(8, window.innerWidth - r.right),
+      maxHeight: Math.min(menuH, (openUp ? r.top : window.innerHeight - r.bottom) - 12),
+    })
+    setMenuId(id)
+  }
 
   useEffect(() => {
     const close = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuId(null)
     }
+    const dismiss = () => setMenuId(null)
     document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
+    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('resize', dismiss)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', dismiss)
+    }
   }, [])
 
   const allOnPageSelected = users.length > 0 && users.every((u) => selected.has(u._id))
@@ -205,12 +229,12 @@ const AdminUsersTable = ({
                           type="button"
                           className={`um-more${menuId === u._id ? ' open' : ''}`}
                           aria-label="Actions"
-                          onClick={() => setMenuId(menuId === u._id ? null : u._id)}
+                          onClick={(e) => toggleMenu(e, u._id)}
                         >
                           ⋮
                         </button>
                         {menuId === u._id && (
-                          <div className="um-menu">
+                          <div className="um-menu um-menu-fixed" style={{ top: menuPos.top, right: menuPos.right, maxHeight: menuPos.maxHeight }}>
                             {MENU.map((group, gi) => (
                               <div key={group.label}>
                                 {gi > 0 && <div className="um-menu-sep" />}
