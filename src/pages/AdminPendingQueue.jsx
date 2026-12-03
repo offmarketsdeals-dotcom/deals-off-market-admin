@@ -7,6 +7,8 @@ import {
   useAdminChatMessages,
   useAdminControlCenter,
   useAdminPendingQueue,
+  useSendAdminChatMessage,
+  useUpdateAdminProperty,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
 import config from '../api/config'
@@ -356,9 +358,11 @@ export default function AdminPendingQueue() {
   const fileInputRef = useRef(null)
 
   const { data: chatsData, isLoading: chatsLoading } = useAdminAllChats(1, 200)
-  const { data: approvalData, isLoading: approvalLoading } = useAdminPendingQueue('approval')
+  const { data: approvalData, isLoading: approvalLoading, refetch: refetchApprovals } = useAdminPendingQueue('approval')
   const { data: supportData, isLoading: supportLoading } = useAdminPendingQueue('support')
   const { data: ccData } = useAdminControlCenter()
+  const sendChatMutation = useSendAdminChatMessage()
+  const updatePropertyMutation = useUpdateAdminProperty()
 
   const chatId = drawer?.kind === 'chat' ? drawer.raw._id : null
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(chatId, 1, 100)
@@ -367,6 +371,58 @@ export default function AdminPendingQueue() {
     setToast(msg)
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(''), 2200)
+  }
+
+  const resolveApproval = async (ticket, adminStatus, successMsg) => {
+    const propId = ticket?.raw?._id || ticket?.property?._id
+    if (!propId) {
+      showToast('No property linked')
+      return
+    }
+    try {
+      await updatePropertyMutation.mutateAsync({
+        propertyId: propId,
+        adminStatus,
+        ...(adminStatus === 'ok' ? { propertyStatus: 'active' } : {}),
+      })
+      await refetchApprovals()
+      if (drawer?.id === ticket.id) setDrawer(null)
+      showToast(successMsg)
+    } catch (e) {
+      showToast(e?.message || 'Could not update listing')
+    }
+  }
+
+  const sendReply = async () => {
+    if (!drawer) return
+    const text = replyDraft.trim()
+    if (!text && !replyAttachments.length) {
+      showToast('Type a reply first')
+      return
+    }
+    if (drawer.kind === 'chat' && chatId && text) {
+      try {
+        await sendChatMutation.mutateAsync({ chatId, message: text })
+        setReplyDraft('')
+        setReplyAttachments([])
+        setEmojiOpen(false)
+        showToast('Reply sent')
+      } catch (e) {
+        showToast(e?.message || 'Could not send reply')
+      }
+      return
+    }
+    if (drawer.kind === 'approval') {
+      await resolveApproval(drawer, 'ok', 'Listing approved')
+      setReplyDraft('')
+      setReplyAttachments([])
+      setEmojiOpen(false)
+      return
+    }
+    setReplyDraft('')
+    setReplyAttachments([])
+    setEmojiOpen(false)
+    showToast('Reply noted locally — support channel send is email-based')
   }
 
   const tickets = useMemo(() => {
@@ -597,7 +653,33 @@ export default function AdminPendingQueue() {
             <div className="um-bulk-actions">
               <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
               <button type="button" className="um-btn sm" onClick={() => showToast('Assigned')}>Assign</button>
-              <button type="button" className="um-btn sm" onClick={() => showToast('Resolved')}>Resolve</button>
+              <button
+                type="button"
+                className="um-btn sm"
+                onClick={async () => {
+                  const approvals = pageItems.filter((t) => selected.has(t.id) && t.kind === 'approval')
+                  if (!approvals.length) {
+                    showToast('Select property approval tickets to resolve')
+                    return
+                  }
+                  try {
+                    await Promise.all(
+                      approvals.map((t) => updatePropertyMutation.mutateAsync({
+                        propertyId: t.raw._id,
+                        adminStatus: 'ok',
+                        propertyStatus: 'active',
+                      }))
+                    )
+                    await refetchApprovals()
+                    setSelected(new Set())
+                    showToast(`Approved ${approvals.length} listing${approvals.length === 1 ? '' : 's'}`)
+                  } catch (e) {
+                    showToast(e?.message || 'Could not resolve')
+                  }
+                }}
+              >
+                Approve
+              </button>
             </div>
           </div>
         )}
@@ -1035,18 +1117,12 @@ export default function AdminPendingQueue() {
                 <button
                   type="button"
                   className="paq-send-btn"
-                  onClick={() => {
-                    if (!replyDraft.trim() && !replyAttachments.length) {
-                      showToast('Type a reply first')
-                      return
-                    }
-                    setReplyDraft('')
-                    setReplyAttachments([])
-                    setEmojiOpen(false)
-                    showToast('Reply sent')
-                  }}
+                  disabled={sendChatMutation.isPending || updatePropertyMutation.isPending}
+                  onClick={sendReply}
                 >
-                  Send Reply <span aria-hidden>➤</span>
+                  {sendChatMutation.isPending || updatePropertyMutation.isPending
+                    ? 'Sending…'
+                    : <>Send Reply <span aria-hidden>➤</span></>}
                 </button>
               </div>
             </div>
@@ -1063,9 +1139,34 @@ export default function AdminPendingQueue() {
                 <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>
                   📝 Add Note
                 </button>
-                <button type="button" onClick={() => showToast('Marked resolved')}>
-                  ✅ Mark Resolved
-                </button>
+                {drawer?.kind === 'approval' ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={updatePropertyMutation.isPending}
+                      onClick={() => resolveApproval(drawer, 'ok', 'Listing approved')}
+                    >
+                      ✅ Approve Listing
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatePropertyMutation.isPending}
+                      onClick={() => resolveApproval(drawer, 'rejected', 'Listing rejected')}
+                    >
+                      ✕ Reject Listing
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawer((d) => (d ? { ...d, status: 'Resolved' } : d))
+                      showToast('Marked resolved')
+                    }}
+                  >
+                    ✅ Mark Resolved
+                  </button>
+                )}
               </div>
             </div>
 

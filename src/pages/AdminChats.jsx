@@ -5,6 +5,7 @@ import '../components/Charts/chartSetup'
 import {
   useAdminAllChats,
   useAdminChatMessages,
+  useSendAdminChatMessage,
 } from '../hooks/useAdminQueries'
 import config from '../api/config'
 import './AdminUsers.css'
@@ -87,11 +88,24 @@ const AdminChats = () => {
 
   const { data: chatsData, isLoading } = useAdminAllChats(1, 200)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
+  const sendChatMutation = useSendAdminChatMessage()
 
   const showToast = (msg) => {
     setToast(msg)
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(''), 2200)
+  }
+
+  const sendReply = async () => {
+    const text = replyDraft.trim()
+    if (!text || !drawer?._id) return
+    try {
+      await sendChatMutation.mutateAsync({ chatId: drawer._id, message: text })
+      setReplyDraft('')
+      showToast('Message sent')
+    } catch (e) {
+      showToast(e?.message || 'Could not send message')
+    }
   }
 
   // Deep-link from Property Views "Send Message"
@@ -558,23 +572,17 @@ const AdminChats = () => {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault()
-                        if (replyDraft.trim()) {
-                          setReplyDraft('')
-                          showToast('Message sent')
-                        }
+                        sendReply()
                       }
                     }}
                   />
                   <button
                     type="button"
                     className="um-btn primary sm"
-                    onClick={() => {
-                      if (!replyDraft.trim()) return
-                      setReplyDraft('')
-                      showToast('Message sent')
-                    }}
+                    disabled={sendChatMutation.isPending || !replyDraft.trim()}
+                    onClick={sendReply}
                   >
-                    Send
+                    {sendChatMutation.isPending ? 'Sending…' : 'Send'}
                   </button>
                 </div>
               </>

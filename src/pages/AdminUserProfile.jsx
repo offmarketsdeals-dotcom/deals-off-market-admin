@@ -8,6 +8,8 @@ import {
   useDeleteAdminUser,
   useUpdateAdminUser,
   useUpdateAdminUserSubscription,
+  useResetAdminUserPassword,
+  useImpersonateAdminUser,
   adminQueryKeys,
 } from '../hooks/useAdminQueries'
 import {
@@ -124,6 +126,9 @@ const AdminUserProfile = () => {
   const deleteUserMutation = useDeleteAdminUser()
   const updateUserMutation = useUpdateAdminUser()
   const updateSubMutation = useUpdateAdminUserSubscription()
+  const resetPasswordMutation = useResetAdminUserPassword()
+  const impersonateMutation = useImpersonateAdminUser()
+  const [resetResult, setResetResult] = useState(null)
 
   useEffect(() => {
     if (mappedTab && CENTER_TABS.some((x) => x.id === mappedTab)) setTab(mappedTab)
@@ -307,16 +312,18 @@ const AdminUserProfile = () => {
       label: 'Login as User',
       icon: ICONS.login,
       run: () => {
-        const web = config.weburl || 'https://dealsoffmarket.com'
-        window.open(web, '_blank', 'noopener,noreferrer')
-        showToast(`Opened site — sign in as ${user.email}`)
+        setResetResult(null)
+        setModal('impersonate')
       },
     },
     {
       id: 'reset',
       label: 'Reset Password',
       icon: ICONS.key,
-      run: () => setModal('reset'),
+      run: () => {
+        setResetResult(null)
+        setModal('reset')
+      },
     },
     {
       id: 'email',
@@ -838,24 +845,45 @@ const AdminUserProfile = () => {
                   <button
                     type="button"
                     className="um-btn primary"
-                    onClick={() => {
+                    disabled={updateUserMutation.isPending}
+                    onClick={async () => {
                       const name = editDraft.name.trim()
                       const email = editDraft.email.trim()
                       if (!name) return showToast('Name is required')
                       if (!email) return showToast('Email is required')
-                      patchMeta({
-                        profile: {
+                      try {
+                        const res = await updateUserMutation.mutateAsync({
+                          userId: user._id,
                           name,
                           email,
                           phone: editDraft.phone.trim(),
-                          role: editDraft.role,
-                        },
-                      })
-                      setModal(null)
-                      showToast('User profile updated')
+                        })
+                        queryClient.setQueryData(adminQueryKeys.userDetails(user._id), (old) => {
+                          if (!old?.data?.user) return old
+                          return {
+                            ...old,
+                            data: {
+                              ...old.data,
+                              user: { ...old.data.user, ...(res?.data || {}), name, email, phone: editDraft.phone.trim() },
+                            },
+                          }
+                        })
+                        patchMeta({
+                          profile: {
+                            name,
+                            email,
+                            phone: editDraft.phone.trim(),
+                            role: editDraft.role,
+                          },
+                        })
+                        setModal(null)
+                        showToast('User profile updated')
+                      } catch (e) {
+                        showToast(e?.message || 'Could not update profile')
+                      }
                     }}
                   >
-                    Save Changes
+                    {updateUserMutation.isPending ? 'Saving…' : 'Save Changes'}
                   </button>
                 </div>
               </>
@@ -978,18 +1006,82 @@ const AdminUserProfile = () => {
             {modal === 'reset' && (
               <>
                 <h3>Reset Password</h3>
+                {resetResult ? (
+                  <>
+                    <p>Temporary password for <strong>{user.email}</strong>:</p>
+                    <p><code>{resetResult}</code></p>
+                    <div className="um-modal-actions">
+                      <button
+                        type="button"
+                        className="um-btn"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(resetResult)
+                          showToast('Password copied')
+                        }}
+                      >
+                        Copy
+                      </button>
+                      <button type="button" className="um-btn primary" onClick={() => { setModal(null); setResetResult(null) }}>Done</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>Generate a temporary password for {user.email || 'this user'}?</p>
+                    <div className="um-modal-actions">
+                      <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                      <button
+                        type="button"
+                        className="um-btn primary"
+                        disabled={resetPasswordMutation.isPending}
+                        onClick={async () => {
+                          try {
+                            const res = await resetPasswordMutation.mutateAsync({ userId: user._id })
+                            const temporaryPassword = res?.data?.temporaryPassword
+                            if (!temporaryPassword) throw new Error('No password returned')
+                            patchMeta({ tempPassword: temporaryPassword })
+                            setResetResult(temporaryPassword)
+                            showToast('Password reset')
+                          } catch (e) {
+                            showToast(e?.message || 'Could not reset password')
+                          }
+                        }}
+                      >
+                        {resetPasswordMutation.isPending ? 'Resetting…' : 'Reset Password'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+
+            {modal === 'impersonate' && (
+              <>
+                <h3>Login as User</h3>
                 <p>
-                  Password reset from the admin panel is not connected to the server yet, so no password can be generated here.
-                  Ask {user.email} to use "Forgot password" on the login page instead.
+                  Open the live site as <strong>{user.name || user.email}</strong>?
+                  A short-lived support session token will be created.
                 </p>
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
                     className="um-btn primary"
-                    onClick={() => setModal(null)}
+                    disabled={impersonateMutation.isPending}
+                    onClick={async () => {
+                      try {
+                        const res = await impersonateMutation.mutateAsync(user._id)
+                        const token = res?.data?.token
+                        if (!token) throw new Error('No impersonation token returned')
+                        const base = (config.weburl || 'https://deals-off-market-inky.vercel.app').replace(/\/+$/, '')
+                        window.open(`${base}/?impersonate=${encodeURIComponent(token)}`, '_blank', 'noopener,noreferrer')
+                        showToast(`Opened session for ${user.name || user.email}`)
+                        setModal(null)
+                      } catch (e) {
+                        showToast(e?.message || 'Could not impersonate user')
+                      }
+                    }}
                   >
-                    OK
+                    {impersonateMutation.isPending ? 'Starting…' : 'Continue'}
                   </button>
                 </div>
               </>

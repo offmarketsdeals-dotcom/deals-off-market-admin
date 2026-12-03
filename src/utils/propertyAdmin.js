@@ -113,6 +113,8 @@ export const listingTypeLabel = (type) => {
 }
 
 export const resolveStatus = (property, meta) => {
+  const dbAdmin = property?.adminStatus
+  if (dbAdmin === 'paused' || dbAdmin === 'pending' || dbAdmin === 'rejected') return dbAdmin
   if (meta?.adminStatus === 'paused') return 'paused'
   if (meta?.adminStatus === 'pending') return 'pending'
   if (meta?.adminStatus === 'rejected') return 'rejected'
@@ -177,7 +179,8 @@ export const enrichProperty = (property, { owner = null, meta = null } = {}) => 
   const m = meta || getPropertyMeta(property._id)
   const eng = estimateEngagement(property)
   const status = resolveStatus(property, m)
-  const listingType = m.listingType || (m.featured ? 'featured' : 'standard')
+  const featured = Boolean(property?.featured ?? m.featured)
+  const listingType = featured ? 'featured' : (m.listingType || 'standard')
   const typeName = property?.propertyType?.name
     || (typeof property?.propertyType === 'string' ? property.propertyType : null)
     || '—'
@@ -188,7 +191,7 @@ export const enrichProperty = (property, { owner = null, meta = null } = {}) => 
     meta: m,
     listingType,
     propertyTypeName: typeName,
-    featured: Boolean(m.featured || listingType === 'featured'),
+    featured,
     displayStatus: status,
     engagement: eng,
     heat: heatScore(eng),

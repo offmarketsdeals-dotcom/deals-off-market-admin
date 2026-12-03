@@ -319,6 +319,60 @@ export const useImpersonateAdminUser = () => {
   });
 };
 
+const invalidatePropertyQueries = (queryClient, propertyId) => {
+  queryClient.invalidateQueries({ queryKey: ['admin', 'properties'] });
+  queryClient.invalidateQueries({ queryKey: ['admin', 'views'] });
+  queryClient.invalidateQueries({ queryKey: ['admin', 'pending'] });
+  queryClient.invalidateQueries({ queryKey: ['admin', 'controlCenter'] });
+  if (propertyId) {
+    queryClient.invalidateQueries({ queryKey: adminQueryKeys.propertyInsights(propertyId) });
+    queryClient.invalidateQueries({ queryKey: adminQueryKeys.property(propertyId) });
+  }
+};
+
+export const useUpdateAdminProperty = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ propertyId, ...payload }) =>
+      createMutationFn(`/admin/properties/${propertyId}`, 'PATCH')(payload),
+    onSuccess: (_data, vars) => invalidatePropertyQueries(queryClient, vars?.propertyId),
+  });
+};
+
+export const useDeleteAdminProperty = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (propertyId) =>
+      createMutationFn(`/admin/properties/${propertyId}`, 'DELETE')({}),
+    onSuccess: (_data, propertyId) => invalidatePropertyQueries(queryClient, propertyId),
+  });
+};
+
+export const useDuplicateAdminProperty = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (propertyId) =>
+      createMutationFn(`/admin/properties/${propertyId}/duplicate`, 'POST')({}),
+    onSuccess: () => invalidatePropertyQueries(queryClient),
+  });
+};
+
+export const useSendAdminChatMessage = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ chatId, message, tmpId }) =>
+      createMutationFn(`/admin/chats/${chatId}/messages`, 'POST')({ message, tmpId }),
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'allChats'] });
+      if (vars?.chatId) {
+        queryClient.invalidateQueries({
+          queryKey: ['admin', 'chatMessages', vars.chatId],
+        });
+      }
+    },
+  });
+};
+
 export const useMarkPropertyAsSold = () => {
   const queryClient = useQueryClient();
   

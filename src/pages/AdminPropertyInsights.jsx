@@ -8,6 +8,8 @@ import {
   useAdminPropertySaves,
   useAdminPropertyViewers,
   useAdminPropertyOffers,
+  useUpdateAdminProperty,
+  useDeleteAdminProperty,
 } from '../hooks/useAdminQueries'
 import {
   enrichBuyer,
@@ -80,11 +82,13 @@ const STATUS_DOT = {
 export default function AdminPropertyInsights() {
   const { propertyId } = useParams()
   const navigate = useNavigate()
-  const { data, isLoading, isError, error } = useAdminPropertyInsights(propertyId)
+  const { data, isLoading, isError, error, refetch } = useAdminPropertyInsights(propertyId)
   const { data: viewersData } = useAdminPropertyViewers(propertyId)
   const { data: savesData } = useAdminPropertySaves(propertyId)
   const { data: questionsData } = useAdminPropertyQuestions(propertyId)
   const { data: offersData } = useAdminPropertyOffers(propertyId)
+  const updatePropertyMutation = useUpdateAdminProperty()
+  const deletePropertyMutation = useDeleteAdminProperty()
 
   const [drawerBuyer, setDrawerBuyer] = useState(null)
   const [crmTick, setCrmTick] = useState(0)
@@ -100,6 +104,16 @@ export default function AdminPropertyInsights() {
     setToast(msg)
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(''), 2800)
+  }
+
+  const patchListing = async (payload, successMsg) => {
+    try {
+      await updatePropertyMutation.mutateAsync({ propertyId, ...payload })
+      await refetch()
+      showToast(successMsg)
+    } catch (e) {
+      showToast(e?.message || 'Could not update listing')
+    }
   }
 
   useEffect(() => {
@@ -453,7 +467,17 @@ export default function AdminPropertyInsights() {
           <a className="um-btn sm" href={publicUrl} target="_blank" rel="noreferrer">View Public Listing</a>
           <Link className="um-btn sm primary" to={`/admin/properties?highlight=${propertyId}`}>Edit Property</Link>
           <button type="button" className="um-btn sm" onClick={copyLink}>Copy Public Link</button>
-          <button type="button" className="um-btn sm ghost" onClick={() => showToast('Pause listing — coming soon')}>Pause Listing</button>
+          <button
+            type="button"
+            className="um-btn sm ghost"
+            disabled={updatePropertyMutation.isPending}
+            onClick={() => patchListing(
+              { adminStatus: property?.adminStatus === 'paused' ? 'ok' : 'paused' },
+              property?.adminStatus === 'paused' ? 'Listing unpaused' : 'Listing paused'
+            )}
+          >
+            {property?.adminStatus === 'paused' ? 'Unpause Listing' : 'Pause Listing'}
+          </button>
         </div>
       </div>
 
@@ -523,8 +547,16 @@ export default function AdminPropertyInsights() {
               </li>
             ))}
           </ul>
-          <button type="button" className="um-btn sm primary" onClick={() => showToast('Promote to Featured — coming soon')}>
-            Promote to Featured
+          <button
+            type="button"
+            className="um-btn sm primary"
+            disabled={updatePropertyMutation.isPending}
+            onClick={() => patchListing(
+              { featured: !property?.featured },
+              property?.featured ? 'Removed featured highlight' : 'Promoted to Featured'
+            )}
+          >
+            {property?.featured ? 'Remove Featured' : 'Promote to Featured'}
           </button>
         </div>
 
@@ -741,13 +773,56 @@ export default function AdminPropertyInsights() {
           <div className="ppi-card">
             <div className="ppi-card-h"><h3>Quick Actions</h3></div>
             <div className="ppi-qa">
-              <button type="button" onClick={() => showToast('Feature property — coming soon')}>★ Feature This Property</button>
+              <button
+                type="button"
+                disabled={updatePropertyMutation.isPending}
+                onClick={() => patchListing(
+                  { featured: !property?.featured },
+                  property?.featured ? 'Removed featured highlight' : 'Property featured'
+                )}
+              >
+                ★ {property?.featured ? 'Unfeature Property' : 'Feature This Property'}
+              </button>
               <Link to={`/admin/properties?highlight=${propertyId}`}>✎ Edit Property</Link>
-              <button type="button" onClick={() => showToast('Pause listing — coming soon')}>⏸ Pause Listing</button>
+              <button
+                type="button"
+                disabled={updatePropertyMutation.isPending}
+                onClick={() => patchListing(
+                  { adminStatus: property?.adminStatus === 'paused' ? 'ok' : 'paused' },
+                  property?.adminStatus === 'paused' ? 'Listing unpaused' : 'Listing paused'
+                )}
+              >
+                ⏸ {property?.adminStatus === 'paused' ? 'Unpause Listing' : 'Pause Listing'}
+              </button>
               <button type="button" onClick={copyLink}>🔗 Copy Public Link</button>
-              <button type="button" onClick={() => showToast('Seller notified')}>✉ Notify Seller</button>
+              <button
+                type="button"
+                onClick={() => {
+                  const email = seller?.email
+                  if (email) window.open(`mailto:${email}?subject=${encodeURIComponent(`Update on ${title || 'your listing'}`)}`)
+                  else showToast('No seller email on file')
+                }}
+              >
+                ✉ Notify Seller
+              </button>
               <button type="button" onClick={() => showToast('Export started')}>⬇ Export Analytics Report</button>
-              <button type="button" className="danger" onClick={() => showToast('Delete requires confirmation')}>🗑 Delete Property</button>
+              <button
+                type="button"
+                className="danger"
+                disabled={deletePropertyMutation.isPending}
+                onClick={async () => {
+                  if (!window.confirm(`Delete “${title || 'this listing'}”? This cannot be undone.`)) return
+                  try {
+                    await deletePropertyMutation.mutateAsync(propertyId)
+                    showToast('Listing deleted')
+                    navigate('/admin/properties')
+                  } catch (e) {
+                    showToast(e?.message || 'Could not delete')
+                  }
+                }}
+              >
+                🗑 Delete Property
+              </button>
             </div>
           </div>
 

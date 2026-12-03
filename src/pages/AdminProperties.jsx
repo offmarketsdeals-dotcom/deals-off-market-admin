@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminProperties,
   useAdminUsers,
@@ -8,6 +9,9 @@ import {
   useAdminPropertyQuestions,
   useAdminPropertyOffers,
   useAdminControlCenter,
+  useUpdateAdminProperty,
+  useDeleteAdminProperty,
+  useDuplicateAdminProperty,
 } from '../hooks/useAdminQueries'
 import AdminPropertiesTable from '../components/Tables/AdminPropertiesTable'
 import config from '../api/config'
@@ -84,6 +88,7 @@ const AdminProperties = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
 
+  const queryClient = useQueryClient()
   const { error, refetch, isFetching } = useAdminProperties(1, 10)
   const { data: allData, isLoading, refetch: refetchAll } = useAdminProperties(1, 1000)
   const { data: usersData } = useAdminUsers(1, 1000)
@@ -92,11 +97,34 @@ const AdminProperties = () => {
   const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(drawer?._id, !!drawer)
   const { data: questionsData } = useAdminPropertyQuestions(drawer?._id, !!drawer)
   const { data: offersData } = useAdminPropertyOffers(drawer?._id, !!drawer)
+  const updatePropertyMutation = useUpdateAdminProperty()
+  const deletePropertyMutation = useDeleteAdminProperty()
+  const duplicatePropertyMutation = useDuplicateAdminProperty()
 
   const showToast = (msg) => {
     setToast(msg)
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(''), 2800)
+  }
+
+  const patchPropertyCache = (propertyId, patch) => {
+    const id = String(propertyId)
+    queryClient.setQueriesData({ queryKey: ['admin', 'properties'] }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old
+      return {
+        ...old,
+        data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)),
+      }
+    })
+    queryClient.setQueriesData({ queryKey: ['admin', 'views'] }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old
+      return {
+        ...old,
+        data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)),
+      }
+    })
+    setMetaTick((t) => t + 1)
+    setDrawer((d) => (d && String(d._id) === id ? { ...d, ...patch } : d))
   }
 
   const usersById = useMemo(() => {
@@ -222,11 +250,6 @@ const AdminProperties = () => {
     if (fresh) setDrawer(fresh)
   }, [enriched]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const patchMeta = (id, patch) => {
-    setPropertyMeta(id, patch)
-    setMetaTick((t) => t + 1)
-  }
-
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
   const toggle = (id) => {
@@ -268,10 +291,34 @@ const AdminProperties = () => {
     showToast(`Exported ${list.length} properties`)
   }
 
+  const applyPropertyPatch = async (list, payload, successMsg) => {
+    const items = Array.isArray(list) ? list : [list]
+    try {
+      await Promise.all(
+        items.map(async (p) => {
+          const res = await updatePropertyMutation.mutateAsync({ propertyId: p._id, ...payload })
+          patchPropertyCache(p._id, res?.data || payload)
+          setPropertyMeta(p._id, {
+            featured: (res?.data?.featured ?? payload.featured) ?? undefined,
+            adminStatus: (res?.data?.adminStatus ?? payload.adminStatus) === 'ok'
+              ? null
+              : (res?.data?.adminStatus ?? payload.adminStatus),
+          })
+        })
+      )
+      showToast(successMsg)
+      setSelected(new Set())
+    } catch (e) {
+      showToast(e?.message || 'Could not update listing')
+    }
+  }
+
   const bulkStatus = (adminStatus) => {
-    selectedList.forEach((p) => patchMeta(p._id, { adminStatus }))
-    showToast(`${selectedList.length} listings updated`)
-    setSelected(new Set())
+    applyPropertyPatch(
+      selectedList,
+      { adminStatus: adminStatus || 'ok' },
+      `${selectedList.length} listings updated`
+    )
   }
 
   const handleAction = (actionId, property) => {
@@ -281,26 +328,27 @@ const AdminProperties = () => {
         break
       case 'edit':
         setDrawer(property)
-        showToast('Open seller tools or marketplace to edit full listing fields')
+        showToast('Drawer open — use marketplace seller tools for full field edits')
         break
       case 'feature':
-        patchMeta(property._id, {
-          featured: !property.featured,
-          listingType: property.featured ? 'standard' : 'featured',
-        })
-        showToast(property.featured ? 'Removed featured highlight' : 'Listing featured')
+        applyPropertyPatch(
+          property,
+          { featured: !property.featured },
+          property.featured ? 'Removed featured highlight' : 'Listing featured'
+        )
         break
       case 'pause':
-        patchMeta(property._id, { adminStatus: property.displayStatus === 'paused' ? null : 'paused' })
-        showToast(property.displayStatus === 'paused' ? 'Listing unpublished paused state cleared' : 'Listing paused')
+        applyPropertyPatch(
+          property,
+          { adminStatus: property.displayStatus === 'paused' ? 'ok' : 'paused' },
+          property.displayStatus === 'paused' ? 'Listing unpaused' : 'Listing paused'
+        )
         break
       case 'approve':
-        patchMeta(property._id, { adminStatus: null })
-        showToast('Listing approved')
+        applyPropertyPatch(property, { adminStatus: 'ok', propertyStatus: 'active' }, 'Listing approved')
         break
       case 'reject':
-        patchMeta(property._id, { adminStatus: 'rejected' })
-        showToast('Listing rejected')
+        applyPropertyPatch(property, { adminStatus: 'rejected' }, 'Listing rejected')
         break
       case 'link':
         navigator.clipboard?.writeText(publicPropertyUrl(config.weburl, property._id))
@@ -311,10 +359,30 @@ const AdminProperties = () => {
         else showToast('No seller linked')
         break
       case 'duplicate':
-        showToast('Duplicate queued — backend clone endpoint not wired yet')
+        duplicatePropertyMutation
+          .mutateAsync(property._id)
+          .then(() => {
+            refetchAll()
+            showToast('Listing duplicated')
+          })
+          .catch((e) => showToast(e?.message || 'Could not duplicate'))
         break
       case 'delete':
-        showToast('Delete requires confirmation from property tools — not permanently removed here')
+        if (!window.confirm(`Delete “${property.title || 'this listing'}”? This cannot be undone.`)) break
+        deletePropertyMutation
+          .mutateAsync(property._id)
+          .then(() => {
+            queryClient.setQueriesData({ queryKey: ['admin', 'properties'] }, (old) => {
+              if (!old?.data) return old
+              return {
+                ...old,
+                data: old.data.filter((p) => String(p._id) !== String(property._id)),
+              }
+            })
+            if (drawer && String(drawer._id) === String(property._id)) setDrawer(null)
+            showToast('Listing deleted')
+          })
+          .catch((e) => showToast(e?.message || 'Could not delete'))
         break
       case 'insights':
         navigate(`/admin/properties/${property._id}/insights`)
@@ -473,15 +541,31 @@ const AdminProperties = () => {
           <strong>{selected.size} selected</strong>
           <div className="um-bulk-actions">
             <button type="button" className="um-btn sm" onClick={() => bulkStatus(null)}>Approve</button>
-            <button type="button" className="um-btn sm" onClick={() => {
-              selectedList.forEach((p) => patchMeta(p._id, { featured: true, listingType: 'featured' }))
-              showToast('Featured selected listings')
-              setSelected(new Set())
-            }}>Feature</button>
+            <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { featured: true }, 'Featured selected listings')}>Feature</button>
             <button type="button" className="um-btn sm" onClick={() => bulkStatus('paused')}>Pause</button>
             <button type="button" className="um-btn sm" onClick={() => bulkStatus('rejected')}>Reject</button>
             <button type="button" className="um-btn sm" onClick={() => exportCsv(selectedList)}>Export</button>
-            <button type="button" className="um-btn sm danger" onClick={() => showToast('Bulk delete not permanently wired — rejected/paused instead')}>Delete</button>
+            <button
+              type="button"
+              className="um-btn sm danger"
+              onClick={async () => {
+                if (!window.confirm(`Delete ${selectedList.length} listing(s)? This cannot be undone.`)) return
+                try {
+                  await Promise.all(selectedList.map((p) => deletePropertyMutation.mutateAsync(p._id)))
+                  queryClient.setQueriesData({ queryKey: ['admin', 'properties'] }, (old) => {
+                    if (!old?.data) return old
+                    const ids = new Set(selectedList.map((p) => String(p._id)))
+                    return { ...old, data: old.data.filter((p) => !ids.has(String(p._id))) }
+                  })
+                  setSelected(new Set())
+                  showToast('Listings deleted')
+                } catch (e) {
+                  showToast(e?.message || 'Could not delete')
+                }
+              }}
+            >
+              Delete
+            </button>
             <button type="button" className="um-btn sm ghost" onClick={() => setSelected(new Set())}>Clear</button>
           </div>
         </div>

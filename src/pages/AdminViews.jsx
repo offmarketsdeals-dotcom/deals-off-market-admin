@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminViewsOverview,
   useAdminPropertyInsights,
@@ -7,6 +8,8 @@ import {
   useAdminPropertySaves,
   useAdminPropertyOffers,
   useAdminControlCenter,
+  useUpdateAdminProperty,
+  useDeleteAdminProperty,
 } from '../hooks/useAdminQueries'
 import { ViewsPerfLine } from '../components/Charts/Charts'
 import config from '../api/config'
@@ -95,12 +98,15 @@ const AdminViews = () => {
   const [activeKpi, setActiveKpi] = useState(null) // views | unique | time | matches | saves | leads
   const menuRef = useRef(null)
 
+  const queryClient = useQueryClient()
   const { data, isLoading, error, refetch } = useAdminViewsOverview(1, 500)
   const { data: ccData } = useAdminControlCenter()
   const { data: insightsData, isLoading: insightsLoading } = useAdminPropertyInsights(drawer?._id)
   const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(drawer?._id, !!drawer)
   const { data: savesData } = useAdminPropertySaves(drawer?._id, !!drawer)
   const { data: offersData } = useAdminPropertyOffers(drawer?._id, !!drawer)
+  const updatePropertyMutation = useUpdateAdminProperty()
+  const deletePropertyMutation = useDeleteAdminProperty()
 
   useEffect(() => {
     const close = (e) => {
@@ -273,9 +279,44 @@ const AdminViews = () => {
     if (fresh) setDrawer(fresh)
   }, [enriched]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const patchMeta = (id, patch) => {
-    setPropertyMeta(id, patch)
+  const patchPropertyCache = (propertyId, patch) => {
+    const id = String(propertyId)
+    queryClient.setQueriesData({ queryKey: ['admin', 'views'] }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old
+      return {
+        ...old,
+        data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)),
+      }
+    })
+    queryClient.setQueriesData({ queryKey: ['admin', 'properties'] }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old
+      return {
+        ...old,
+        data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)),
+      }
+    })
+    setPropertyMeta(propertyId, {
+      featured: patch.featured,
+      adminStatus: patch.adminStatus === 'ok' ? null : patch.adminStatus,
+    })
     setMetaTick((t) => t + 1)
+    setDrawer((d) => (d && String(d._id) === id ? { ...d, ...patch } : d))
+  }
+
+  const applyPropertyPatch = async (list, payload, successMsg) => {
+    const items = Array.isArray(list) ? list : [list]
+    try {
+      await Promise.all(
+        items.map(async (p) => {
+          const res = await updatePropertyMutation.mutateAsync({ propertyId: p._id, ...payload })
+          patchPropertyCache(p._id, res?.data || payload)
+        })
+      )
+      showToast(successMsg)
+      setSelected(new Set())
+    } catch (e) {
+      showToast(e?.message || 'Could not update listing')
+    }
   }
 
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
@@ -297,19 +338,36 @@ const AdminViews = () => {
         navigate(`/admin/properties/${property._id}/insights`)
         break
       case 'feature':
-        patchMeta(property._id, { featured: !property.featured, listingType: property.featured ? 'standard' : 'featured' })
-        showToast(property.featured ? 'Unfeatured' : 'Featured')
+        applyPropertyPatch(
+          property,
+          { featured: !property.featured },
+          property.featured ? 'Unfeatured' : 'Featured'
+        )
         break
       case 'link':
         navigator.clipboard?.writeText(publicPropertyUrl(config.weburl, property._id))
         showToast('Link copied')
         break
       case 'pause':
-        patchMeta(property._id, { adminStatus: property.displayStatus === 'paused' ? null : 'paused' })
-        showToast('Listing status updated')
+        applyPropertyPatch(
+          property,
+          { adminStatus: property.displayStatus === 'paused' ? 'ok' : 'paused' },
+          'Listing status updated'
+        )
         break
       case 'delete':
-        showToast('Delete not permanently wired from analytics')
+        if (!window.confirm(`Delete “${property.title || 'this listing'}”? This cannot be undone.`)) break
+        deletePropertyMutation
+          .mutateAsync(property._id)
+          .then(() => {
+            queryClient.setQueriesData({ queryKey: ['admin', 'views'] }, (old) => {
+              if (!old?.data) return old
+              return { ...old, data: old.data.filter((p) => String(p._id) !== String(property._id)) }
+            })
+            if (drawer && String(drawer._id) === String(property._id)) setDrawer(null)
+            showToast('Listing deleted')
+          })
+          .catch((e) => showToast(e?.message || 'Could not delete'))
         break
       default:
         break
@@ -618,21 +676,9 @@ const AdminViews = () => {
         <div className="um-bulk pv-bulk" role="toolbar" aria-label="Bulk actions">
           <strong>{selected.size} selected</strong>
           <div className="um-bulk-actions">
-            <button type="button" className="um-btn sm" onClick={() => {
-              selectedList.forEach((p) => patchMeta(p._id, { featured: true, listingType: 'featured' }))
-              showToast(`Featured ${selected.size} listing${selected.size === 1 ? '' : 's'}`)
-              setSelected(new Set())
-            }}>Feature</button>
-            <button type="button" className="um-btn sm" onClick={() => {
-              selectedList.forEach((p) => patchMeta(p._id, { adminStatus: 'paused' }))
-              showToast(`Paused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)
-              setSelected(new Set())
-            }}>Pause</button>
-            <button type="button" className="um-btn sm" onClick={() => {
-              selectedList.forEach((p) => patchMeta(p._id, { adminStatus: null }))
-              showToast(`Unpaused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)
-              setSelected(new Set())
-            }}>Unpause</button>
+            <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { featured: true }, `Featured ${selected.size} listing${selected.size === 1 ? '' : 's'}`)}>Feature</button>
+            <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { adminStatus: 'paused' }, `Paused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)}>Pause</button>
+            <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { adminStatus: 'ok' }, `Unpaused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)}>Unpause</button>
             <button type="button" className="um-btn sm" onClick={() => {
               const links = selectedList.map((p) => publicPropertyUrl(config.weburl, p._id)).join('\n')
               navigator.clipboard?.writeText(links)
