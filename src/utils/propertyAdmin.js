@@ -147,6 +147,22 @@ export const estimateEngagement = (property) => {
   const views = Number(property?.totalViews || 0)
   const seed = String(property?._id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
   const cached = getCachedMetrics()[String(property?._id)]
+  const live = property?.liveStats
+  if (live && !cached) {
+    // Real numbers computed by the API (no synthetic estimates).
+    return {
+      views: live.views ?? views,
+      unique: live.views ?? views,
+      saves: live.saves ?? 0,
+      matches: 0,
+      offers: live.offers ?? 0,
+      leads: live.conversations ?? 0,
+      conversations: live.conversations ?? 0,
+      shares: Number(property?.shares || 0),
+      avgTime: '—',
+      live: true,
+    }
+  }
   if (cached) {
     return {
       views: cached.totalViews ?? views,
