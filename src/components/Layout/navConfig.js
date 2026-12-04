@@ -25,7 +25,7 @@ export const NAV_SECTIONS = [
       { path: '/admin/users', label: 'All Users', icon: 'users', defaultOf: ['role', 'filter', 'buyBox'] },
       { path: '/admin/users', search: '?role=Seller', label: 'Sellers', icon: 'sellers' },
       { path: '/admin/users', search: '?filter=subscribers', label: 'Subscribers', icon: 'star' },
-      { path: '/admin/users', search: '?buyBox=yes', label: 'Buy Boxes', icon: 'target' },
+      { path: '/admin/buyboxes', label: 'Buy Boxes', icon: 'target' },
     ],
   },
   {

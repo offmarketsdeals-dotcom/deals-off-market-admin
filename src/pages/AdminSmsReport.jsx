@@ -250,11 +250,9 @@ const AdminSmsReport = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghlSettings.autoSync, ghlConnected])
 
-  const creditsRemaining = (smsLive.remainingCredits ?? 18420) + creditBoost
-  const creditsUsedMonth = smsLive.usedThisMonth != null
-    ? Number(smsLive.usedThisMonth)
-    : Math.max(0, (smsLive.creditBudget || 20000) - Number(smsLive.remainingCredits ?? 18420))
-  const lowCredits = Number(creditsRemaining) < 2500
+  const creditsRemaining = (smsLive.remainingCredits ?? 0) + creditBoost
+  const creditsUsedMonth = smsLive.usedThisMonth != null ? Number(smsLive.usedThisMonth) : 0
+  const lowCredits = smsLive.remainingCredits != null && Number(creditsRemaining) < 2500
 
   const builtCampaigns = useMemo(() => {
     const live = Array.isArray(smsStats.campaigns) ? smsStats.campaigns : []
@@ -274,41 +272,7 @@ const AdminSmsReport = () => {
         replies: c.replies || 0,
       }))
     }
-    return CAMPAIGN_NAMES.map((name, i) => {
-      const h = seed(name)
-      const sent = 800 + (h % 2200) + i * 180
-      const delivered = Math.round(sent * (0.955 + (h % 30) / 1000))
-      const failed = sent - delivered
-      const replies = Math.round(delivered * (0.015 + (h % 20) / 1000))
-      const clicks = Math.round(delivered * (0.02 + (h % 25) / 1000))
-      const optOuts = Math.round(delivered * (0.002 + (h % 8) / 10000))
-      const viewed = Math.round(clicks * (0.58 + (h % 10) / 100))
-      const saved = Math.round(viewed * (0.48 + (h % 8) / 100))
-      const offers = Math.round(saved * (0.28 + (h % 6) / 100))
-      const closed = Math.max(0, Math.round(offers * (0.22 + (h % 5) / 100)))
-      const d = new Date()
-      d.setDate(d.getDate() - (i * 2 + (h % 5)))
-      return {
-        id: `camp-${i}`,
-        name,
-        sent,
-        delivered,
-        deliveryRate: pct(delivered, sent),
-        replies,
-        clicks,
-        optOuts,
-        failed,
-        viewed,
-        saved,
-        offers,
-        closed,
-        date: d,
-        type: MSG_TYPES[i % MSG_TYPES.length],
-        status: 'Sent',
-        audience: ['VIP Buyers', 'Cash Buyers', 'All Buyers', 'Investors'][i % 4],
-        message: MSG_SNIPPETS[i % MSG_SNIPPETS.length],
-      }
-    })
+    return []
   }, [hasLiveLogs, smsStats.campaigns])
 
   const campaigns = useMemo(() => {
@@ -379,57 +343,9 @@ const AdminSmsReport = () => {
       }).sort((a, b) => b.sentAt - a.sentAt)
     }
 
-    const pool = users.length ? users : Array.from({ length: 16 }, (_, i) => ({
-      _id: `u${i}`,
-      name: ['John Doe', 'Jason Williams', 'Sarah Chen', 'Mike Torres', 'Ava Brooks', 'Chris Patel'][i % 6],
-      phone: null,
-      email: `buyer${i}@mail.com`,
-    }))
-    const propPool = properties.length ? properties : [{ title: '9601 Silk Ave, Cleveland, OH' }]
-
-    return pool.slice(0, 24).map((u, i) => {
-      const h = seed(String(u._id) + i)
-      const camp = campaigns[h % Math.max(1, campaigns.length)] || builtCampaigns[0]
-      const prop = propPool[h % propPool.length]
-      const sentAt = new Date()
-      sentAt.setHours(sentAt.getHours() - (i * 3 + (h % 8)))
-      const delivered = h % 11 !== 0
-      const clicked = delivered && h % 4 === 0
-      const replied = delivered && h % 5 === 0
-      const viewed = clicked && h % 3 !== 0
-      const saved = viewed && h % 2 === 0
-      const offer = saved && h % 7 === 0
-      const failed = !delivered
-      let status = 'Delivered'
-      if (failed) status = 'Failed'
-      else if (replied) status = 'Replied'
-      else if (clicked) status = 'Clicked'
-      const deliveredAt = delivered ? new Date(sentAt.getTime() + 40000) : null
-      const leadScore = leadScoreFrom(h, clicked, replied, viewed, saved, offer)
-      return {
-        id: `log-${u._id}-${i}`,
-        user: u,
-        phone: u.phone || fakePhone(h),
-        campaign: camp.name,
-        campaignId: camp.id,
-        message: MSG_SNIPPETS[h % MSG_SNIPPETS.length],
-        property: prop?.title || [prop?.address, prop?.city].filter(Boolean).join(', ') || '—',
-        type: camp.type,
-        sentAt,
-        deliveredAt,
-        clicked,
-        replied,
-        viewed,
-        saved,
-        offer,
-        failed,
-        status,
-        date: sentAt,
-        leadScore,
-        buyerType: ['Cash Buyer', 'Investor', 'VIP Buyer', 'First-Time Buyer'][h % 4],
-      }
-    }).sort((a, b) => b.sentAt - a.sentAt)
-  }, [hasLiveLogs, liveLogRows, users, properties, campaigns, builtCampaigns])
+    // No GoHighLevel messages recorded: show an empty log, never invented rows.
+    return []
+  }, [hasLiveLogs, liveLogRows])
 
   const filteredLogs = useMemo(() => {
     return logs.filter((l) => {
@@ -990,7 +906,7 @@ const AdminSmsReport = () => {
       </div>
 
       <div className="smsa-filters">
-        <span className="smsa-daterange">{hasLiveLogs ? 'Live GHL data' : 'Demo data'} · {range}</span>
+        <span className="smsa-daterange">{hasLiveLogs ? 'Live GHL data' : 'No SMS activity recorded'} · {range}</span>
         <select className="um-select sm" value={campaignFilter} onChange={(e) => { setCampaignFilter(e.target.value); setLogPage(1) }}>
           <option value="all">All Campaigns</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

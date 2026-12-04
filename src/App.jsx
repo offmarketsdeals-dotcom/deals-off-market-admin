@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext'
 import AdminLayout from './components/Layout/AdminLayout'
 import Dashboard from './pages/Dashboard'
 import AdminUsers from './pages/AdminUsers'
+import AdminBuyBoxes from './pages/AdminBuyBoxes'
 import AdminUserProfile from './pages/AdminUserProfile'
 import AdminProperties from './pages/AdminProperties'
 import AdminPropertyInsights from './pages/AdminPropertyInsights'
@@ -52,6 +53,7 @@ function App() {
         <Route index element={<Dashboard />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="users/:userId" element={<AdminUserProfile />} />
+        <Route path="buyboxes" element={<AdminBuyBoxes />} />
         <Route path="properties" element={<AdminProperties />} />
         <Route path="properties/:propertyId/insights" element={<AdminPropertyInsights />} />
         <Route path="views" element={<AdminViews />} />

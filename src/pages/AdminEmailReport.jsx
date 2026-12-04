@@ -101,7 +101,7 @@ const buildCampaigns = (logs) => {
         id: key,
         name: log.subject || TYPE_LABEL[log.type] || 'Email Campaign',
         type: log.type || 'system',
-        audience: AUDIENCES[h % AUDIENCES.length],
+        audience: 'Platform emails',
         sentAt: log.sentAt,
         logs: [],
         sent: 0,
@@ -123,12 +123,12 @@ const buildCampaigns = (logs) => {
   })
 
   return [...map.values()].map((c) => {
-    const h = seed(c.id)
     const openRate = pct(c.opened, c.delivered || c.sent)
     const clickRate = pct(c.clicked, c.opened || c.delivered || c.sent)
-    const replied = Math.max(0, Math.round(c.clicked * (0.15 + (h % 10) / 100)) || (c.clicked ? 1 : 0))
-    const deals = Math.max(0, Math.round(replied * (0.2 + (h % 8) / 100)))
-    const revenue = deals * (850 + (h % 40) * 25)
+    // Reply / deal / revenue attribution is not tracked, so these stay at 0 instead of being estimated.
+    const replied = 0
+    const deals = 0
+    const revenue = 0
     return {
       ...c,
       openRate,
@@ -138,8 +138,8 @@ const buildCampaigns = (logs) => {
       revenue,
       audienceCount: c.sent,
       status: 'Sent',
-      openDelta: ((h % 15) - 3) / 10,
-      clickDelta: ((h % 11) - 2) / 10,
+      openDelta: 0,
+      clickDelta: 0,
     }
   }).sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt))
 }
@@ -508,12 +508,11 @@ const AdminEmailReport = () => {
   const campaignRecipients = useMemo(() => {
     if (!campaignDrawer?.logs) return []
     return campaignDrawer.logs.map((log) => {
-      const h = seed(log._id)
       return {
         ...log,
-        buyerType: AUDIENCES[h % AUDIENCES.length].replace(' Buyers', ' Buyer').replace('Investors', 'Investor'),
-        replied: Boolean(log.clickedAt) && h % 3 !== 0,
-        offer: Boolean(log.clickedAt) && h % 5 === 0,
+        buyerType: '—',
+        replied: false,
+        offer: false,
         lastActivity: log.clickedAt || log.openedAt || log.deliveredAt || log.sentAt,
       }
     })
@@ -582,9 +581,6 @@ const AdminEmailReport = () => {
     campaigns.forEach((c) => {
       counts[c.audience] = (counts[c.audience] || 0) + c.sent
     })
-    if (!Object.keys(counts).length) {
-      AUDIENCES.slice(0, 4).forEach((a, i) => { counts[a] = 40 - i * 7 })
-    }
     const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1
     return {
       labels: Object.keys(counts),
@@ -605,28 +601,18 @@ const AdminEmailReport = () => {
       })
       .slice(0, 8)
       .map((log) => {
-        const h = seed(log._id)
         return {
           ...log,
-          buyerType: AUDIENCES[h % AUDIENCES.length].replace(' Buyers', ' Buyer').replace('Investors', 'Investor'),
-          replied: Boolean(log.clickedAt) && h % 3 !== 0,
-          offer: Boolean(log.clickedAt) && h % 5 === 0,
+          buyerType: '—',
+          replied: false,
+          offer: false,
           lastActivity: log.clickedAt || log.openedAt || log.deliveredAt || log.sentAt,
         }
       })
   }, [logs, hiddenRecipientIds])
 
-  const topLinks = useMemo(() => {
-    const clicked = logs.filter((l) => l.clickedAt)
-    const base = Math.max(clicked.length, 8)
-    return [
-      { label: 'Property Listing', clicks: Math.max(1, Math.round(base * 0.42)), pct: 42 },
-      { label: 'View Deals CTA', clicks: Math.max(1, Math.round(base * 0.28)), pct: 28 },
-      { label: 'Buy Box Match', clicks: Math.max(1, Math.round(base * 0.18)), pct: 18 },
-      { label: 'Unsubscribe Link', clicks: Math.max(1, Math.round(base * 0.08)), pct: 8 },
-      { label: 'Other', clicks: Math.max(1, Math.round(base * 0.04)), pct: 4 },
-    ]
-  }, [logs])
+  // Per-link click data is not recorded, so there is nothing real to list here.
+  const topLinks = []
 
   const drawerIdx = drawer ? topRecipients.findIndex((l) => l._id === drawer._id) : -1
   const onPrev = drawerIdx > 0 ? () => { setDrawer(topRecipients[drawerIdx - 1]); setDrawerTab('overview') } : null
@@ -1003,12 +989,11 @@ const AdminEmailReport = () => {
             {(() => {
               const raw = recipientFocusId
                 ? (campaigns.find((c) => c.id === recipientFocusId)?.logs || []).map((log) => {
-                  const h = seed(log._id)
                   return {
                     ...log,
-                    buyerType: AUDIENCES[h % AUDIENCES.length].replace(' Buyers', ' Buyer').replace('Investors', 'Investor'),
-                    replied: Boolean(log.clickedAt) && h % 3 !== 0,
-                    offer: Boolean(log.clickedAt) && h % 5 === 0,
+                    buyerType: '—',
+                    replied: false,
+                    offer: false,
                     lastActivity: log.clickedAt || log.openedAt || log.deliveredAt || log.sentAt,
                   }
                 })
@@ -1125,6 +1110,7 @@ const AdminEmailReport = () => {
 
           <section className="emc-panel">
             <h3>Top Links Performance</h3>
+            {topLinks.length === 0 && <p className="emc-muted">Link-level click data is not tracked yet.</p>}
             <ul className="emc-links">
               {topLinks.map((l) => (
                 <li key={l.label}>
@@ -1142,9 +1128,7 @@ const AdminEmailReport = () => {
           <section className="emc-ai">
             <h4>AI Insight</h4>
             <p>
-              This campaign set performed{' '}
-              <strong>{12 + (seed(active?.id) % 28)}% better</strong> than your average.
-              VIP and Cash Buyer segments drive the most opens — consider a follow-up to non-clickers.
+              {active ? `${active.openRate ?? 0}% open rate and ${active.clickRate ?? 0}% click rate across ${active.sent ?? 0} sent emails.` : 'No campaign selected.'}
             </p>
             <button type="button" onClick={() => { setPanel('ai'); setFiltersOpen(false); setCreateOpen(false) }}>
               View AI Recommendations

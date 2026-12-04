@@ -93,11 +93,10 @@ export const qualityStars = (score) => Math.max(1, Math.min(5, Math.round(score 
 export const classifyBuyerType = (user, flags = {}) => {
   if (flags.buyerType) return flags.buyerType
   if (user?.isAdmin) return 'VIP Buyer'
-  const s = seed(user?._id || user?.email || flags.id)
-  if (flags.offered && flags.buyBox) return 'Cash Buyer'
-  if (flags.buyBox && user?.buyBoxCompleted) return BUYER_TYPES[s % 3] // Cash / Investor / VIP-ish
+  // Only labels we can actually derive from recorded behavior.
   if (flags.viewCount >= 4) return 'Repeat Buyer'
-  return BUYER_TYPES[s % BUYER_TYPES.length]
+  if (flags.buyBox && user?.buyBoxCompleted) return 'Buy Box Buyer'
+  return 'Buyer'
 }
 
 // Visitor IPs are not tracked; never invent one.
@@ -109,17 +108,17 @@ export const displayIp = () => '—'
 export const enrichBuyer = (viewer, ctx = {}) => {
   const user = viewer.user || null
   const id = String(viewer._id || user?._id || viewer.visitorId || Math.random())
-  const h = seed(id)
   const saved = Boolean(ctx.savedIds?.has?.(String(user?._id)) || viewer.saved)
   const offered = Boolean(ctx.offerIds?.has?.(String(user?._id)) || viewer.offered)
   const messaged = Boolean(ctx.messageIds?.has?.(String(user?._id)) || viewer.messaged || viewer.contacted)
   const buyBox = Boolean(user?.buyBoxCompleted || viewer.buyBox)
   const viewCount = Number(viewer.viewCount || 1)
-  const totalDurationSec = Number(viewer.totalDurationSec || (30 + (h % 180)))
-  const scrollDepth = Number(viewer.scrollDepth || (35 + (h % 60)))
-  const source = (viewer.sources && viewer.sources[0]) || SOURCES[h % SOURCES.length]
-  const browser = BROWSERS[h % BROWSERS.length]
-  const device = DEVICES[h % DEVICES.length]
+  const totalDurationSec = Number(viewer.totalDurationSec || 0)
+  const scrollDepth = Number(viewer.scrollDepth || 0)
+  const source = (viewer.sources && viewer.sources[0]) || '—'
+  // Browser/device are not recorded for visitors.
+  const browser = '—'
+  const device = '—'
   const cityRaw = viewer.city || viewer.region || '—'
   const city = displayLabel(cityRaw, '—')
   const country = displayLabel(
@@ -159,12 +158,13 @@ export const enrichBuyer = (viewer, ctx = {}) => {
     messaged,
     offered,
     status: viewCount >= 2 || saved || messaged || offered ? 'Active' : 'New',
-    vpn: h % 17 === 0,
-    proxy: h % 23 === 0,
-    suspiciousIp: h % 29 === 0,
-    bot: h % 41 === 0,
-    multiAccount: h % 31 === 0,
-    failedLogins: h % 19 === 0 ? (h % 3) + 1 : 0,
+    // Fraud signals (VPN/proxy/bot/multi-account) are not detected by the platform, so nothing is flagged.
+    vpn: false,
+    proxy: false,
+    suspiciousIp: false,
+    bot: false,
+    multiAccount: false,
+    failedLogins: 0,
     blacklisted: false,
   }
 
@@ -178,13 +178,13 @@ export const enrichBuyer = (viewer, ctx = {}) => {
   base.timeline = buildTimeline(base)
 
   base.marketplace = {
-    propertiesViewed: viewCount + (h % 5),
-    propertiesSaved: saved ? 1 + (h % 3) : (h % 2),
-    messagesSent: messaged ? 1 + (h % 4) : 0,
+    propertiesViewed: viewCount,
+    propertiesSaved: saved ? 1 : 0,
+    messagesSent: messaged ? 1 : 0,
     offersSubmitted: offered ? 1 : 0,
     closedDeals: 0,
     lastLogin: base.lastViewedAt,
-    totalSessions: viewCount + (h % 4),
+    totalSessions: viewCount,
   }
 
   return base

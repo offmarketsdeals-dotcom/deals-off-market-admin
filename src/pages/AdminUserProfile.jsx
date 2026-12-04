@@ -101,6 +101,14 @@ const ICONS = {
   ),
 }
 
+// Turns a raw User-Agent string into e.g. "Chrome on Windows".
+const browserOf = (ua) => {
+  if (!ua) return 'Not recorded yet'
+  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser'
+  const o = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad|iOS/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : ''
+  return o ? `${b} on ${o}` : b
+}
+
 const AdminUserProfile = () => {
   const { userId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -129,6 +137,7 @@ const AdminUserProfile = () => {
   const resetPasswordMutation = useResetAdminUserPassword()
   const impersonateMutation = useImpersonateAdminUser()
   const [resetResult, setResetResult] = useState(null)
+  const [actionsOpen, setActionsOpen] = useState(false)
 
   useEffect(() => {
     if (mappedTab && CENTER_TABS.some((x) => x.id === mappedTab)) setTab(mappedTab)
@@ -165,8 +174,18 @@ const AdminUserProfile = () => {
   }, [rawUser, stats, properties.length, tier, metaTick])
 
   useEffect(() => {
-    if (user) setNotes(user.notes || '')
-  }, [user?._id]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (rawUser) setNotes(rawUser.adminNotes || '')
+  }, [rawUser?._id, rawUser?.adminNotes]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const saveAdminFields = (fields, okMsg) => {
+    updateUserMutation.mutate(
+      { userId: rawUser._id, ...fields },
+      {
+        onSuccess: () => showToast(okMsg),
+        onError: (e) => showToast(e.message || 'Could not save'),
+      }
+    )
+  }
 
   const patchMeta = (patch) => {
     if (!user) return
@@ -203,33 +222,21 @@ const AdminUserProfile = () => {
   const isOnline = user?.lastActive && (Date.now() - new Date(user.lastActive).getTime() < 15 * 60 * 1000)
 
   const kpiCards = [
-    { tone: 'blue', label: 'Buy Boxes Submitted', value: stats.matches ?? (user?.buyBoxCompleted ? 1 : 0) },
+    { tone: 'blue', label: 'Buy Boxes Submitted', value: buybox ? 1 : 0 },
     { tone: 'green', label: 'Active Properties', value: stats.propertiesCount ?? properties.length },
     { tone: 'purple', label: 'Total Messages', value: stats.chatsCount ?? chats.length },
     { tone: 'orange', label: 'Offers Submitted', value: stats.offersCount ?? 0 },
     { tone: 'gold', label: 'Sales Closed', value: stats.dealsClosed ?? 0 },
-    { tone: 'pink', label: 'Total Revenue', value: money(user?.revenue || 0) },
   ]
 
   const marketplaceGrid = [
-    { label: 'Active Buy Boxes', value: stats.matches ?? (user?.buyBoxCompleted ? 1 : 0) },
+    { label: 'Active Buy Boxes', value: buybox ? 1 : 0 },
     { label: 'Total Properties', value: stats.propertiesCount ?? properties.length },
     { label: 'Total Messages', value: stats.chatsCount ?? chats.length },
     { label: 'Offers Made', value: stats.offersCount ?? 0 },
-    { label: 'Avg. Response Time', value: '~2h' },
   ]
 
-  const userHealthScore = Math.min(100, Math.max(12, Math.round(
-    (user?.buyBoxCompleted ? 25 : 0)
-    + Math.min(25, (stats.propertiesCount ?? properties.length) * 5)
-    + Math.min(20, (stats.chatsCount ?? chats.length) * 2)
-    + Math.min(15, (stats.offersCount ?? 0) * 5)
-    + (user?.verified ? 15 : 0)
-  )))
-
-  const tierBadge = isVip
-    ? (user?.subscription === 'VIP' ? 'Platinum Buyer' : `${user?.subscription} Buyer`)
-    : (user?.role === 'Seller' ? 'Seller' : 'Standard Buyer')
+  const tierBadge = `${user?.subscription || 'Free'} plan`
 
   const openEdit = () => {
     setEditDraft({
@@ -415,7 +422,6 @@ const AdminUserProfile = () => {
             <h2 className="udp-name">{user.name || 'Unnamed user'}</h2>
             <div className="udp-badges">
               <span className="udp-pill vip">{ICONS.star} {tierBadge}</span>
-              <span className="udp-pill cr">CR: {userHealthScore}%</span>
             </div>
 
             <ul className="udp-meta">
@@ -433,19 +439,12 @@ const AdminUserProfile = () => {
                 <b className="udp-truncate" title={user.email}>{user.email || '—'}</b>
                 {user.verified && <span className="udp-mini-ok">✓</span>}
               </li>
-              <li><span className="udp-meta-icon">{ICONS.pin}</span><em>Location</em><b>{[user.city, user.country].filter(Boolean).join(', ') || '—'}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Timezone</em><b>{user.timezone || '—'}</b></li>
               <li><span className="udp-meta-icon">{ICONS.calendar}</span><em>Joined</em><b>{formatDate(user.createdAt)}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Last Active</em><b>{timeAgo(user.lastActive)}</b></li>
+              <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Last Login</em><b>{user.lastLoginAt ? timeAgo(user.lastLoginAt) : 'Not recorded yet'}</b></li>
               <li>
                 <span className="udp-meta-icon">{ICONS.card}</span>
                 <em>Plan</em>
-                <b>{user.subscription || 'Free'} Plan</b>
-              </li>
-              <li>
-                <span className="udp-meta-icon">{ICONS.credit}</span>
-                <em>Credits</em>
-                <b>{Number(user.credits || 0).toLocaleString()}</b>
+                <b>{user.subscription || 'Free'}</b>
               </li>
             </ul>
 
@@ -456,6 +455,36 @@ const AdminUserProfile = () => {
               <button type="button" className="udp-btn gold" onClick={openEdit}>
                 {ICONS.edit} Edit User
               </button>
+            </div>
+
+            <div className="udp-actions-menu">
+              <button
+                type="button"
+                className="udp-btn sm"
+                aria-haspopup="menu"
+                aria-expanded={actionsOpen}
+                onClick={() => setActionsOpen((o) => !o)}
+              >
+                More actions ▾
+              </button>
+              {actionsOpen && (
+                <>
+                  <div className="udp-actions-scrim" onClick={() => setActionsOpen(false)} />
+                  <div className="udp-actions-pop" role="menu">
+                    {quickActions.filter((a) => a.id !== 'edit' && a.id !== 'suspend').map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        role="menuitem"
+                        className={a.danger ? 'danger' : ''}
+                        onClick={() => { setActionsOpen(false); a.run() }}
+                      >
+                        {a.icon}<span>{a.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="udp-quick-contact circles">
@@ -504,28 +533,40 @@ const AdminUserProfile = () => {
                 <div className="udp-contact-grid">
                   <div><em>Email</em><b>{user.email || '—'}</b></div>
                   <div><em>Phone</em><b>{user.phone || '—'}</b></div>
-                  <div><em>Alternate Phone</em><b>—</b></div>
                   <div><em>Address</em><b>{[user.city, user.country].filter(Boolean).join(', ') || '—'}</b></div>
-                  <div><em>Language</em><b>English</b></div>
-                  <div><em>Source</em><b>Website Signup</b></div>
                 </div>
               </section>
 
               <section className="udp-card">
                 <h3>Social Links</h3>
                 <div className="udp-socials">
-                  {user.facebook ? (
-                    <a href={user.facebook} target="_blank" rel="noreferrer" className="udp-social fb">Facebook</a>
-                  ) : <span className="udp-social fb muted">Facebook</span>}
-                  {user.instagram ? (
-                    <a href={user.instagram} target="_blank" rel="noreferrer" className="udp-social ig">Instagram</a>
-                  ) : <span className="udp-social ig muted">Instagram</span>}
-                  {user.linkedin ? (
-                    <a href={user.linkedin} target="_blank" rel="noreferrer" className="udp-social li">LinkedIn</a>
-                  ) : <span className="udp-social li muted">LinkedIn</span>}
-                  {user.website ? (
-                    <a href={user.website} target="_blank" rel="noreferrer" className="udp-social web">Website</a>
-                  ) : <span className="udp-social web muted">Website</span>}
+                  {[
+                    { key: 'facebook', label: 'Facebook', className: 'fb', href: user.facebook },
+                    { key: 'instagram', label: 'Instagram', className: 'ig', href: user.instagram },
+                    { key: 'linkedin', label: 'LinkedIn', className: 'li', href: user.linkedin },
+                    { key: 'website', label: 'Website', className: 'web', href: user.website },
+                  ].map((s) => (
+                    s.href ? (
+                      <a
+                        key={s.key}
+                        href={s.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`udp-social ${s.className}`}
+                      >
+                        {s.label}
+                      </a>
+                    ) : (
+                      <button
+                        key={s.key}
+                        type="button"
+                        className={`udp-social ${s.className} muted`}
+                        onClick={() => showToast(`${user.name || 'This user'} hasn't added a ${s.label} link`)}
+                      >
+                        {s.label}
+                      </button>
+                    )
+                  ))}
                 </div>
               </section>
 
@@ -541,21 +582,12 @@ const AdminUserProfile = () => {
                       <em>{m.label}</em>
                     </div>
                   ))}
-                  <div className="udp-market-cell health">
-                    <div className="udp-health-head">
-                      <em>User Health</em>
-                      <strong>{userHealthScore}%</strong>
-                    </div>
-                    <div className="udp-health-bar">
-                      <i style={{ width: `${userHealthScore}%` }} />
-                    </div>
-                  </div>
                 </div>
               </section>
 
               <section className="udp-card">
                 <div className="udp-card-head">
-                  <h3>Recent Properties Viewed</h3>
+                  <h3>Properties</h3>
                   <button type="button" className="udp-link" onClick={() => changeTab('properties')}>View all →</button>
                 </div>
                 {properties.length === 0 ? (
@@ -716,26 +748,6 @@ const AdminUserProfile = () => {
           </div>
 
           <section className="udp-card compact">
-            <h3>Activity Timeline</h3>
-            {activityItems.length === 0 ? (
-              <div className="udp-empty sm">No recent activity</div>
-            ) : (
-              <div className="udp-timeline dense">
-                {activityItems.slice(0, 5).map((a, i) => (
-                  <div key={`r-${i}`} className={`udp-tl-item t-${a.tone}`}>
-                    <i />
-                    <div>
-                      <strong>{a.label}</strong>
-                      <span>{a.detail}</span>
-                    </div>
-                    <em>{timeAgo(a.at)}</em>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="udp-card compact">
             <h3>Internal Notes</h3>
             <textarea
               className="udp-notes"
@@ -748,12 +760,12 @@ const AdminUserProfile = () => {
                 <button
                   key={tag}
                   type="button"
-                  className={`udp-tag${(user.tags || []).includes(tag) ? ' on' : ''}`}
+                  className={`udp-tag${(rawUser.adminTags || []).includes(tag) ? ' on' : ''}`}
                   onClick={() => {
-                    const tags = new Set(user.tags || [])
+                    const tags = new Set(rawUser.adminTags || [])
                     if (tags.has(tag)) tags.delete(tag)
                     else tags.add(tag)
-                    patchMeta({ tags: [...tags] })
+                    saveAdminFields({ adminTags: [...tags] }, 'Tags saved')
                   }}
                 >
                   {tag}
@@ -763,67 +775,24 @@ const AdminUserProfile = () => {
             <button
               type="button"
               className="udp-btn solid sm"
-              onClick={() => {
-                patchMeta({ notes })
-                showToast('Notes saved')
-              }}
+              disabled={updateUserMutation.isPending}
+              onClick={() => saveAdminFields({ adminNotes: notes }, 'Notes saved')}
             >
-              Add Note
+              Save notes
             </button>
           </section>
 
           <section className="udp-card compact">
             <h3>Security Information</h3>
             <div className="udp-kv">
-              <div className="udp-kv-row"><span>Last Login</span><b>{timeAgo(user.lastActive)}</b></div>
-              <div className="udp-kv-row"><span>IP Address</span><b>{user.lastIp || '—'}</b></div>
-              <div className="udp-kv-row"><span>Browser</span><b>{user.browser || '—'}</b></div>
-              <div className="udp-kv-row"><span>2FA Status</span><b>{user.twoFactor ? 'Enabled' : 'Disabled'}</b></div>
-              <div className="udp-kv-row"><span>Failed Logins</span><b>{user.failedLogins ?? 0}</b></div>
+              <div className="udp-kv-row"><span>Last Login</span><b>{rawUser.lastLoginAt ? `${formatDate(rawUser.lastLoginAt)} (${timeAgo(rawUser.lastLoginAt)})` : 'Not recorded yet'}</b></div>
+              <div className="udp-kv-row"><span>IP Address</span><b>{rawUser.lastLoginIp || 'Not recorded yet'}</b></div>
+              <div className="udp-kv-row"><span>Browser</span><b>{browserOf(rawUser.lastLoginUserAgent)}</b></div>
               <div className="udp-kv-row"><span>Plan Tier</span><b>{tierLabel(tier)}</b></div>
             </div>
           </section>
         </aside>
 
-        {/* ── FAR RIGHT: Quick actions rail ── */}
-        <aside className="udp-rail">
-          <div className="udp-rail-card">
-            <h3>Quick Actions</h3>
-            <div className="udp-actions-list">
-              {quickActions.map((a) => (
-                <button key={a.id} type="button" className={a.danger ? 'danger' : ''} onClick={a.run}>
-                  {a.icon}<span>{a.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {chats.length > 0 && (
-            <div className="udp-rail-card">
-              <h3>Recent Conversations</h3>
-              <div className="udp-recent-chats">
-                {chats.slice(0, 4).map((c) => {
-                  const other = c.otherUser || c.user || (c.participants || [])[0]
-                  return (
-                    <button
-                      key={c._id || c.chatId}
-                      type="button"
-                      onClick={() => openMessageUser(c._id || c.chatId)}
-                    >
-                      <span className="udp-mini-av">
-                        {other?.imgUrl ? <img src={other.imgUrl} alt="" /> : (other?.name || '?').charAt(0)}
-                      </span>
-                      <span className="udp-recent-copy">
-                        <strong>{other?.name || 'User'}</strong>
-                        <em>{c.updatedAt ? timeAgo(c.updatedAt) : '—'}</em>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </aside>
       </div>
 
       {modal && (

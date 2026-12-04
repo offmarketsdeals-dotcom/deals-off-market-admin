@@ -44,24 +44,8 @@ const Icon = ({ name, size = 18 }) => (
   </svg>
 )
 
-const SAMPLE = {
-  subscribers: { total: 2478, free: 183, premium: 41, vip: 12 },
-  revenueMTD: 4890,
-  revenueToday: 420,
-  funnelExtras: { saved: 920, savedDelta: 10.9, questions: 214, questionsDelta: 23.3, offers: 37, offersDelta: 17.3, viewedDelta: -92.3 },
-  topPropertyExtras: { watchlists: 18, questions: 7, offers: 3 },
-  smsFallback: {
-    deliveryRate: 94.3, failed: 136, optOuts: 45, remainingCredits: 8420,
-    series: [560, 540, 610, 580, 640, 520, 560],
-  },
-  transactions: [
-    { date: 'Jun 16, 2026', type: 'Subscription', desc: 'VIP Plan - Ajit Patel', amount: 297, status: 'Completed' },
-    { date: 'Jun 16, 2026', type: 'Payment', desc: 'Property Deal - 123 Main St', amount: 6500, status: 'Completed' },
-    { date: 'Jun 15, 2026', type: 'Subscription', desc: 'Premium Plan - John Smith', amount: 97, status: 'Completed' },
-    { date: 'Jun 15, 2026', type: 'Payment', desc: 'Buy Box - Cleveland Investors', amount: 49, status: 'Completed' },
-    { date: 'Jun 14, 2026', type: 'Subscription', desc: 'VIP Plan - Legacy Holdings', amount: 297, status: 'Completed' },
-  ],
-}
+// Revenue/amount helper: real number, or N/A when the data source is unavailable.
+const moneyOrNA = (v) => (v == null ? 'N/A' : money(v))
 
 const daysAgo = (n) => {
   const d = new Date()
@@ -416,11 +400,11 @@ const Dashboard = () => {
   const email = cc.email || {}
   const smsLive = cc.sms || {}
   const sms = {
-    deliveryRate: smsLive.hasLogs ? smsLive.deliveryRate : SAMPLE.smsFallback.deliveryRate,
-    failed: smsLive.hasLogs ? smsLive.failed : SAMPLE.smsFallback.failed,
-    optOuts: smsLive.hasLogs ? smsLive.optOuts : SAMPLE.smsFallback.optOuts,
-    remainingCredits: smsLive.remainingCredits ?? SAMPLE.smsFallback.remainingCredits,
-    series: SAMPLE.smsFallback.series,
+    deliveryRate: smsLive.hasLogs ? smsLive.deliveryRate : null,
+    failed: smsLive.hasLogs ? smsLive.failed : 0,
+    optOuts: smsLive.hasLogs ? smsLive.optOuts : 0,
+    remainingCredits: smsLive.remainingCredits ?? null,
+    series: [0, 0, 0, 0, 0, 0, 0],
   }
 
   const emailSeriesLabels = weekLabels()
@@ -433,7 +417,7 @@ const Dashboard = () => {
       sent.push(row.sent || 0); opened.push(row.opened || 0); clicked.push(row.clicked || 0)
     }
     if (!sent.some((n) => n > 0)) {
-      return { sent: [12, 18, 9, 22, 15, 20, 14], opened: [4, 7, 3, 9, 5, 8, 6], clicked: [1, 2, 1, 3, 2, 2, 1] }
+      return { sent: [0, 0, 0, 0, 0, 0, 0], opened: [0, 0, 0, 0, 0, 0, 0], clicked: [0, 0, 0, 0, 0, 0, 0] }
     }
     return { sent, opened, clicked }
   }, [email.series])
@@ -465,8 +449,8 @@ const Dashboard = () => {
       href: '/admin/users?filter=subscribers',
     },
     { tone: 'orange', icon: 'briefcase', label: 'Active Deals', value: metrics.active, delta: metrics.propTrend, href: '/admin/properties?status=active' },
-    { tone: 'green', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, delta: null, href: '/admin/users?buyBox=yes' },
-    { tone: 'gold', icon: 'dollar', label: 'Revenue (MTD)', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), delta: 9, href: '/admin/reports' },
+    { tone: 'green', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, delta: null, href: '/admin/buyboxes' },
+    { tone: 'gold', icon: 'dollar', label: 'Revenue (MTD)', value: moneyOrNA(business.revenueThisMonth), delta: null, sub: business.revenueAvailable === false ? 'Stripe data unavailable' : 'Paid invoices this month', href: null },
   ]
 
   const todayStats = [
@@ -487,7 +471,7 @@ const Dashboard = () => {
   ]
 
   const execItems = [
-    { icon: 'dollar', tone: 'gold', label: 'Revenue Today', sub: 'Estimated', value: money(exec.revenueToday ?? SAMPLE.revenueToday), href: null },
+    { icon: 'dollar', tone: 'gold', label: 'Revenue Today', sub: 'Paid invoices', value: moneyOrNA(exec.revenueToday), href: null },
     { icon: 'users', tone: 'blue', label: 'Active Users Today', sub: 'Signed in today', value: exec.activeUsersToday ?? 0, href: '/admin/users' },
     { icon: 'home', tone: 'teal', label: 'New Listings Today', sub: 'Published by sellers', value: exec.newListingsToday ?? health.newListingsToday ?? 0, href: '/admin/properties' },
     { icon: 'clock', tone: 'orange', label: 'Pending Approvals', sub: 'Awaiting admin review', value: exec.pendingApprovals ?? pending.waitingApproval ?? 0, href: '/admin/pending?type=approval' },
@@ -511,8 +495,8 @@ const Dashboard = () => {
 
   const businessItems = [
     { label: 'Monthly Recurring Revenue', value: money(business.mrr ?? 0), href: '/admin/users', tone: 'gold' },
-    { label: 'Revenue Today', value: money(business.revenueToday ?? SAMPLE.revenueToday), href: null, note: 'est.', tone: 'green' },
-    { label: 'Revenue This Month', value: money(business.revenueThisMonth ?? SAMPLE.revenueMTD), href: null, note: 'est.', tone: 'blue' },
+    { label: 'Revenue Today', value: moneyOrNA(business.revenueToday), href: null, tone: 'green' },
+    { label: 'Revenue This Month', value: moneyOrNA(business.revenueThisMonth), href: null, tone: 'blue' },
     { label: 'Active Subscriptions', value: business.activeSubscriptions ?? 0, href: '/admin/users', tone: 'purple' },
     { label: 'Renewals This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users', tone: 'teal' },
     { label: 'Failed Payments', value: business.failedPayments ?? 0, href: '/admin/users', tone: 'red' },
@@ -539,18 +523,18 @@ const Dashboard = () => {
 
   const funnel = [
     { label: 'Properties Posted', value: metrics.totalProperties, icon: 'home', delta: null, tone: 'blue', href: '/admin/properties' },
-    { label: 'Properties Viewed', value: metrics.totalViews, icon: 'eye', delta: SAMPLE.funnelExtras.viewedDelta, tone: 'teal', href: '/admin/views' },
-    { label: 'Properties Saved', value: SAMPLE.funnelExtras.saved, icon: 'heart', delta: SAMPLE.funnelExtras.savedDelta, tone: 'purple', href: '/admin/views' },
-    { label: 'Questions Asked', value: SAMPLE.funnelExtras.questions, icon: 'help', delta: SAMPLE.funnelExtras.questionsDelta, tone: 'orange', href: '/admin/chats' },
-    { label: 'Offers Submitted', value: SAMPLE.funnelExtras.offers, icon: 'tag', delta: SAMPLE.funnelExtras.offersDelta, tone: 'pink', href: '/admin/views' },
+    { label: 'Properties Viewed', value: metrics.totalViews, icon: 'eye', delta: null, tone: 'teal', href: '/admin/views' },
+    { label: 'Properties Saved', value: conversionFunnel.watchlistSaves ?? 0, icon: 'heart', delta: null, tone: 'purple', href: '/admin/views' },
+    { label: 'Questions Asked', value: conversionFunnel.conversations ?? 0, icon: 'help', delta: null, tone: 'orange', href: '/admin/chats' },
+    { label: 'Offers Submitted', value: conversionFunnel.offers ?? 0, icon: 'tag', delta: null, tone: 'pink', href: '/admin/views' },
   ]
 
   const funnelStages = [
     { label: 'Listings', value: conversionFunnel.listings ?? metrics.totalProperties ?? 0 },
     { label: 'Views', value: conversionFunnel.views ?? metrics.totalViews ?? 0 },
-    { label: 'Watchlist Saves', value: conversionFunnel.watchlistSaves ?? SAMPLE.funnelExtras.saved },
+    { label: 'Watchlist Saves', value: conversionFunnel.watchlistSaves ?? 0 },
     { label: 'Conversations', value: conversionFunnel.conversations ?? 0 },
-    { label: 'Offers', value: conversionFunnel.offers ?? SAMPLE.funnelExtras.offers },
+    { label: 'Offers', value: conversionFunnel.offers ?? 0 },
     { label: 'Deals Closed', value: conversionFunnel.dealsClosed ?? metrics.sold ?? 0 },
   ]
   const funnelMax = Math.max(1, ...funnelStages.map((s) => s.value))
@@ -566,10 +550,10 @@ const Dashboard = () => {
   ]
 
   const smsMetrics = [
-    { label: 'Delivery Rate', value: `${sms.deliveryRate}%`, href: '/admin/sms?metric=delivered' },
+    { label: 'Delivery Rate', value: sms.deliveryRate == null ? 'N/A' : `${sms.deliveryRate}%`, href: '/admin/sms?metric=delivered' },
     { label: 'Failed', value: sms.failed, href: '/admin/sms?metric=failed' },
     { label: 'Opt-Outs', value: sms.optOuts, href: '/admin/sms?metric=optouts' },
-    { label: 'Remaining Credits', value: Number(sms.remainingCredits).toLocaleString(), href: '/admin/sms?metric=credits' },
+    { label: 'Remaining Credits', value: sms.remainingCredits == null ? 'N/A' : Number(sms.remainingCredits).toLocaleString(), href: '/admin/sms?metric=credits' },
   ]
 
   const pendingQueue = [
@@ -756,13 +740,20 @@ const Dashboard = () => {
               <span>Amount</span>
               <span>Status</span>
             </div>
-            {SAMPLE.transactions.map((t, i) => (
+            {(business.recentTransactions || []).length === 0 && (
+              <div className="ds-tr ds-row static">
+                <span className="ds-muted">
+                  {business.revenueAvailable === false ? 'Stripe data unavailable' : 'No paid transactions yet'}
+                </span>
+              </div>
+            )}
+            {(business.recentTransactions || []).map((t, i) => (
               <div className="ds-tr ds-row static" key={i}>
                 <span className="ds-tx-desc">
                   <strong>{t.desc}</strong>
                   <em>{t.type}</em>
                 </span>
-                <span className="ds-muted">{t.date}</span>
+                <span className="ds-muted">{new Date(t.date).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
                 <span className="ds-num strong">${t.amount.toLocaleString()}</span>
                 <span><em className="ds-pill green">{t.status}</em></span>
               </div>
@@ -1041,9 +1032,9 @@ const Dashboard = () => {
                 <div className="ds-feature-stats">
                   {[
                     { tone: 'blue', icon: 'eye', label: 'Views', value: topInsights?.totalViews ?? topProp.totalViews ?? 0, tab: 'views' },
-                    { tone: 'pink', icon: 'heart', label: 'Saved', value: topInsights?.saves ?? SAMPLE.topPropertyExtras.watchlists, tab: 'saves' },
-                    { tone: 'orange', icon: 'help', label: 'Questions', value: topInsights?.questions ?? SAMPLE.topPropertyExtras.questions, tab: 'questions' },
-                    { tone: 'green', icon: 'tag', label: 'Offers', value: topInsights?.offers ?? SAMPLE.topPropertyExtras.offers, tab: 'offers' },
+                    { tone: 'pink', icon: 'heart', label: 'Saved', value: topInsights?.saves ?? 0, tab: 'saves' },
+                    { tone: 'orange', icon: 'help', label: 'Questions', value: topInsights?.questions ?? 0, tab: 'questions' },
+                    { tone: 'green', icon: 'tag', label: 'Offers', value: topInsights?.offers ?? 0, tab: 'offers' },
                   ].map((s) => (
                     <button type="button" key={s.label} className={`t-${s.tone}`} onClick={() => goTopProp(s.tab)}>
                       <span className="ds-mini-icon"><Icon name={s.icon} size={13} /></span>

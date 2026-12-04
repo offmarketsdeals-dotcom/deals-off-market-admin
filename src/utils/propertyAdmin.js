@@ -145,7 +145,6 @@ export const interestScore = (viewer) => {
 /** Stable engagement placeholders until per-property bulk metrics exist; drawer overwrites with live stats */
 export const estimateEngagement = (property) => {
   const views = Number(property?.totalViews || 0)
-  const seed = String(property?._id || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
   const cached = getCachedMetrics()[String(property?._id)]
   const live = property?.liveStats
   if (live && !cached) {
@@ -166,27 +165,28 @@ export const estimateEngagement = (property) => {
   if (cached) {
     return {
       views: cached.totalViews ?? views,
-      unique: cached.uniqueViewers ?? Math.max(1, Math.round(views * 0.55)),
+      unique: cached.uniqueViewers ?? 0,
       saves: cached.saves ?? 0,
       matches: cached.matches ?? 0,
       offers: cached.offers ?? 0,
       leads: cached.leads ?? cached.questions ?? 0,
       conversations: cached.conversations ?? property?.conversations ?? 0,
       shares: cached.shares ?? property?.shares ?? 0,
-      avgTime: cached.avgTime || '02:12',
+      avgTime: cached.avgTime || '—',
       live: true,
     }
   }
   return {
     views,
-    unique: views ? Math.max(1, Math.round(views * (0.45 + (seed % 20) / 100))) : 0,
-    saves: views ? Math.max(0, Math.floor(views * (0.04 + (seed % 6) / 100))) : 0,
-    matches: views ? Math.max(0, Math.floor(views * (0.015 + (seed % 4) / 100))) : 0,
-    offers: views ? Math.max(0, Math.floor(views * (0.008 + (seed % 3) / 100))) : 0,
-    leads: views ? Math.max(0, Math.floor(views * (0.03 + (seed % 5) / 100))) : 0,
+    // Only real counters; per-property engagement is not estimated.
+    unique: 0,
+    saves: 0,
+    matches: 0,
+    offers: 0,
+    leads: 0,
     conversations: Number(property?.conversations || 0),
     shares: Number(property?.shares || 0),
-    avgTime: `0${1 + (seed % 4)}:${String(10 + (seed % 50)).padStart(2, '0')}`,
+    avgTime: '—',
     live: false,
   }
 }

@@ -80,6 +80,7 @@ const waitingLabel = (d) => {
 }
 
 const HelpScore = ({ score, size = 36, label }) => {
+  if (score == null) return <span className="paq-muted" title="No score available">—</span>
   const pct = Math.max(0, Math.min(100, Number(score) || 0))
   const r = size <= 40 ? 14 : 22
   const c = 2 * Math.PI * r
@@ -224,11 +225,11 @@ const ConversationMessage = ({ message, isReceived, property, onOpenProperty }) 
 
 const buildTicketFromChat = (chat) => {
   const buyer = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
-  const h = seed(chat._id)
+  const h = seed(chat._id) // only used to derive a stable display number, never a metric
   const age = Date.now() - new Date(chat.updatedAt || chat.createdAt).getTime()
-  const priority = age > 3 * 86400000 ? 'Urgent' : age > 86400000 ? 'High' : PRIORITIES[h % 2 + 2]
-  const helpScore = Math.min(100, 35 + (chat.messageCount || 0) * 8 + (h % 25))
-  const isVip = Boolean(buyer?.isAdmin || h % 5 === 0)
+  const priority = age > 3 * 86400000 ? 'Urgent' : age > 86400000 ? 'High' : 'Medium'
+  const helpScore = null // no real engagement score exists
+  const isVip = Boolean(buyer?.subscription === 'VIP')
   const status = age > 7 * 86400000 ? 'Resolved' : chat.lastMessage?.isRead === false ? 'Unread' : age > 2 * 86400000 ? 'In Progress' : 'Read'
   const slaHours = priority === 'Urgent' ? 4 : priority === 'High' ? 12 : 24
   const elapsed = age / 3600000
@@ -247,24 +248,24 @@ const buildTicketFromChat = (chat) => {
     convNum,
     convId: `Conversation #${convNum}`,
     user: buyer,
-    userTag: isVip ? 'VIP Buyer' : USER_TAGS[h % USER_TAGS.length],
-    type: CATEGORIES[h % 3],
-    category: CATEGORIES[h % CATEGORIES.length],
-    channel: CHANNELS[h % CHANNELS.length],
+    userTag: isVip ? 'VIP Buyer' : 'Buyer',
+    type: 'General Inquiry',
+    category: 'General Inquiry',
+    channel: 'In-App',
     property: chat.property,
     subject: chat.lastMessage?.content || 'New conversation inquiry',
     priority,
     helpScore,
-    assignedTo: ASSIGNEES[h % ASSIGNEES.length],
+    assignedTo: { name: 'Unassigned', initials: '—' },
     waitingSince: chat.updatedAt || chat.createdAt,
-    messages: chat.messageCount || Math.max(1, h % 8),
+    messages: chat.messageCount || 0,
     status,
     sla: slaOverdue ? 'Overdue' : `${Math.max(0, Math.round(slaHours - elapsed))}h left`,
     slaOverdue,
     isVip,
     location: loc,
-    buyBox: ['Cleveland Cash Buyers', 'Ohio Flippers', 'Midwest Investors'][h % 3],
-    matchScore: 78 + (h % 20),
+    buyBox: '—',
+    matchScore: null,
     online: age < 15 * 60000,
     raw: chat,
   }
@@ -287,17 +288,17 @@ const buildTicketFromApproval = (prop) => {
     property: prop,
     subject: `Review listing: ${prop.title || 'Untitled property'}`,
     priority: (prop.images?.length || 0) < 2 ? 'High' : 'Medium',
-    helpScore: 55 + (h % 30),
-    assignedTo: ASSIGNEES[0],
+    helpScore: null,
+    assignedTo: { name: 'Unassigned', initials: '—' },
     waitingSince: prop.updatedAt || prop.createdAt,
-    messages: Math.max(1, h % 5),
+    messages: 0,
     status: 'Unread',
-    sla: '12h left',
+    sla: '—',
     slaOverdue: false,
     isVip: false,
     location: [prop.city, prop.state].filter(Boolean).join(', ') || '—',
     buyBox: 'Listing Review',
-    matchScore: 60 + (h % 30),
+    matchScore: null,
     online: false,
     raw: prop,
   }
@@ -313,25 +314,25 @@ const buildTicketFromSupport = (msg) => {
     convNum,
     convId: `Conversation #${convNum}`,
     user,
-    userTag: USER_TAGS[h % USER_TAGS.length],
+    userTag: 'User',
     type: 'Support',
     category: 'Support',
     channel: 'Email',
     property: null,
     subject: (msg.content || 'Support request').slice(0, 90),
-    priority: h % 4 === 0 ? 'Urgent' : 'Medium',
-    helpScore: 40 + (h % 40),
-    assignedTo: ASSIGNEES[h % ASSIGNEES.length],
+    priority: 'Medium',
+    helpScore: null,
+    assignedTo: { name: 'Unassigned', initials: '—' },
     waitingSince: msg.createdAt,
-    messages: 1 + (h % 4),
+    messages: 1,
     status: 'Unread',
-    sla: h % 3 === 0 ? 'Overdue' : '6h left',
-    slaOverdue: h % 3 === 0,
-    isVip: h % 6 === 0,
+    sla: '—',
+    slaOverdue: false,
+    isVip: false,
     location: '—',
     buyBox: 'Support Queue',
-    matchScore: 50 + (h % 40),
-    online: h % 4 === 0,
+    matchScore: null,
+    online: false,
     raw: msg,
   }
 }
@@ -743,7 +744,7 @@ export default function AdminPendingQueue() {
                       <td className="c-sub">
                         <div className="paq-subject">
                           <strong className="paq-trunc">{t.subject}</strong>
-                          <em>#{t.convNum} · {t.messages} msgs · Heat {t.helpScore}</em>
+                          <em>#{t.convNum} · {t.messages} msgs</em>
                         </div>
                       </td>
                       <td className="c-pri">
@@ -820,7 +821,7 @@ export default function AdminPendingQueue() {
               data={{
                 labels: ['Unread', 'Read', 'In Progress', 'Resolved'],
                 datasets: [{
-                  data: statusCounts.some((n) => n > 0) ? statusCounts : [1, 1, 1, 1],
+                  data: statusCounts,
                   backgroundColor: ['#2563EB', '#16A34A', '#F59E0B', '#94A3B8'],
                   borderWidth: 0,
                 }],
@@ -981,7 +982,7 @@ export default function AdminPendingQueue() {
                   </strong>
                 </div>
                 <div className="paq-match-wrap">
-                  <HelpScore score={drawer.matchScore ?? 50} size={52} />
+                  <HelpScore score={drawer.matchScore} size={52} />
                   <span>Match Score</span>
                 </div>
                 {(!drawer.buyBox || drawer.buyBox === '—') && (
@@ -1201,7 +1202,7 @@ export default function AdminPendingQueue() {
               </div>
             </div>
             <dl className="adrawer-kv">
-              <dt>Help Score</dt><dd>{drawer?.helpScore}</dd>
+              <dt>Help Score</dt><dd>{drawer?.helpScore ?? '—'}</dd>
               <dt>Status</dt><dd>{drawer?.status}</dd>
               <dt>Priority</dt><dd>{drawer?.priority}</dd>
               <dt>Assigned</dt><dd>{drawer?.assignedTo?.name || '—'}</dd>

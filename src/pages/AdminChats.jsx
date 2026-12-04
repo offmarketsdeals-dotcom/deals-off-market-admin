@@ -41,8 +41,9 @@ const deriveStatus = (chat) => {
   return 'active'
 }
 
-const deriveSource = (chat) => SOURCES[seed(chat._id) % SOURCES.length]
-const deriveCategory = (chat) => CATEGORIES[seed(String(chat._id) + 'c') % CATEGORIES.length]
+// Every chat in this system is created inside the platform; no channel/category is recorded per chat.
+const deriveSource = () => 'Website Chat'
+const deriveCategory = () => '—'
 
 const CHAT_ROW_MENU = [
   { id: 'open', label: 'Open Chat' },
@@ -128,7 +129,6 @@ const AdminChats = () => {
   const allChats = useMemo(() => {
     return (chatsData?.data || []).map((c) => {
       const buyer = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
-      const h = seed(c._id)
       const status = deriveStatus(c)
       const age = Date.now() - new Date(c.updatedAt || c.createdAt).getTime()
       return {
@@ -137,7 +137,7 @@ const AdminChats = () => {
         source: deriveSource(c),
         category: deriveCategory(c),
         isUnread: status === 'active' && age < 2 * 86400000,
-        isVip: Boolean(buyer?.subscription === 'VIP' || buyer?.isAdmin || h % 7 === 0),
+        isVip: Boolean(buyer?.subscription === 'VIP'),
       }
     })
   }, [chatsData])
@@ -296,7 +296,7 @@ const AdminChats = () => {
   const sourceData = {
     labels: SOURCES,
     datasets: [{
-      data: sourceCounts.some((n) => n > 0) ? sourceCounts : [1, 1, 1, 1, 1],
+      data: sourceCounts,
       backgroundColor: ['#2563EB', '#16A34A', '#EA580C', '#7C3AED', '#0D9488'],
       borderWidth: 0,
       hoverOffset: 4,
@@ -458,13 +458,13 @@ const AdminChats = () => {
   }, [buyer])
 
   const buyerStats = useMemo(() => {
-    const h = seed(buyer?._id || drawer?._id)
+    // Only values we really have; per-buyer offer/save totals are not loaded in this view.
     return {
-      buyBoxes: 4 + (h % 12),
-      offers: 2 + (h % 8),
-      deals: h % 5,
-      saved: 8 + (h % 40),
-      messages: Math.max(messages.length, drawer?.messageCount || 0, 12 + (h % 40)),
+      buyBoxes: buyer?.buyBoxCompleted ? 1 : 0,
+      offers: 0,
+      deals: 0,
+      saved: 0,
+      messages: Math.max(messages.length, drawer?.messageCount || 0),
     }
   }, [buyer, drawer, messages.length])
 

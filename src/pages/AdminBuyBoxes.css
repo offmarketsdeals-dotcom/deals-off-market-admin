@@ -1,0 +1,64 @@
+.bb-page { --gold: #C49A00; }
+.bb-hint { display: block; color: #8b95a7; font-size: 12px; line-height: 1.4; }
+.bb-warn { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+
+.bb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.bb-stats > div { background: #fff; border: 1px solid #ebedf2; border-radius: 16px; padding: 14px 18px; }
+.bb-stats span { display: block; color: #8b95a7; font-size: 12px; font-weight: 600; }
+.bb-stats strong { font-size: 26px; }
+
+.bb-filters { display: flex; flex-wrap: wrap; gap: 10px; background: #fff; border: 1px solid #ebedf2; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+.bb-filters input, .bb-filters select { height: 38px; border: 1px solid #e1e4ea; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 13px; background: #fff; min-width: 0; }
+.bb-filters .bb-search { flex: 1 1 100%; }
+.bb-filters input[type='number'] { width: 110px; }
+.bb-filters input[placeholder='ZIP code'], .bb-filters input[placeholder='City'] { width: 140px; }
+
+.bb-btn { border: 1px solid #e1e4ea; background: #fff; border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: #1c2434; }
+.bb-btn:hover:not(:disabled) { border-color: var(--gold); }
+.bb-btn:disabled { opacity: .5; cursor: not-allowed; }
+.bb-btn.primary { background: var(--gold); border-color: var(--gold); color: #fff; }
+.bb-btn.small { padding: 5px 10px; font-size: 12px; }
+.bb-link { background: none; border: 0; color: #8a6a00; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; text-decoration: underline; }
+.bb-spacer { flex: 1; }
+
+.bb-bulk { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: #fff8e1; border: 1px solid #f0dc9a; border-radius: 14px; padding: 10px 16px; margin-bottom: 14px; position: sticky; top: 8px; z-index: 5; }
+
+.bb-card { background: #fff; border: 1px solid #ebedf2; border-radius: 16px; overflow-x: auto; }
+.bb-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 980px; }
+.bb-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #8b95a7; padding: 12px 14px; border-bottom: 1px solid #ebedf2; white-space: nowrap; }
+.bb-table td { padding: 12px 14px; border-bottom: 1px solid #f1f2f5; vertical-align: top; }
+.bb-table tr.selected td { background: #fffbeb; }
+.bb-table td strong { display: block; }
+.bb-empty { text-align: center; color: #8b95a7; padding: 36px 14px !important; }
+.bb-chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
+.bb-chip { background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bb-chip.zip { background: #ecfdf3; color: #067647; }
+.bb-pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; gap: 12px; flex-wrap: wrap; }
+.bb-pager .bb-hint { display: inline; }
+
+.bb-modal-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .45); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 16px; }
+.bb-modal { background: #fff; border-radius: 18px; padding: 22px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 12px; }
+.bb-modal h3 { margin: 0; }
+.bb-modal label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.bb-modal input, .bb-modal textarea { border: 1px solid #e1e4ea; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; resize: vertical; }
+.bb-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+.bb-panel { background: #fff; width: min(560px, 100%); height: 100%; margin-left: auto; padding: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; border-radius: 18px 0 0 18px; }
+.bb-modal-backdrop:has(.bb-panel) { padding: 0; align-items: stretch; justify-content: flex-end; }
+.bb-panel header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bb-panel h3, .bb-panel h4 { margin: 0 0 6px; }
+.bb-dl { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; margin: 0 0 12px; font-size: 13px; }
+.bb-dl dt { color: #8b95a7; font-weight: 600; }
+.bb-dl dd { margin: 0; }
+.bb-matches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.bb-matches li { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+.bb-matches strong { display: block; }
+.bb-thumb { width: 56px; height: 44px; border-radius: 8px; background: #f1f2f5; overflow: hidden; flex-shrink: 0; }
+.bb-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.bb-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1c2434; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 1100; max-width: min(640px, 92vw); }
+
+@media (max-width: 760px) {
+  .bb-stats { grid-template-columns: 1fr; }
+  .bb-filters input[type='number'], .bb-filters input[placeholder='ZIP code'], .bb-filters input[placeholder='City'] { width: calc(50% - 5px); }
+}
