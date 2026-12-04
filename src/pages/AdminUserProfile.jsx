@@ -253,6 +253,14 @@ const AdminUserProfile = () => {
     setModal('credit')
   }
 
+  /** Open admin inbox focused on messaging this user. */
+  const openMessageUser = (chatId) => {
+    if (!user?._id) return
+    const params = new URLSearchParams({ user: String(user._id) })
+    if (chatId) params.set('chat', String(chatId))
+    navigate(`/admin/chats?${params.toString()}`)
+  }
+
   const exportUserData = () => {
     if (!user) return
     const blob = new Blob([JSON.stringify({
@@ -324,6 +332,12 @@ const AdminUserProfile = () => {
         setResetResult(null)
         setModal('reset')
       },
+    },
+    {
+      id: 'message',
+      label: 'Message User',
+      icon: ICONS.chat,
+      run: () => openMessageUser(),
     },
     {
       id: 'email',
@@ -448,10 +462,10 @@ const AdminUserProfile = () => {
               <button type="button" title="Call" onClick={() => user.phone ? window.open(`tel:${user.phone}`) : showToast('No phone on file')}>
                 {ICONS.phone}
               </button>
-              <button type="button" title="Message" onClick={() => navigate('/admin/chats')}>
+              <button type="button" title="Message" onClick={() => openMessageUser()}>
                 {ICONS.chat}
               </button>
-              <button type="button" title="Email" onClick={() => user.email ? window.open(`mailto:${user.email}`) : showToast('No email on file')}>
+              <button type="button" title="Messages" onClick={() => openMessageUser()}>
                 {ICONS.email}
               </button>
               <button type="button" title="Schedule" onClick={() => showToast('Calendar coming soon')}>
@@ -626,14 +640,19 @@ const AdminUserProfile = () => {
               <section className="udp-card">
                 <div className="udp-card-head">
                   <h3>Conversations ({chats.length})</h3>
-                  <button type="button" className="udp-btn sm" onClick={() => navigate('/admin/chats')}>Open Chats</button>
+                  <button type="button" className="udp-btn sm" onClick={() => openMessageUser()}>Open Chats</button>
                 </div>
                 {chats.length === 0 ? (
                   <div className="udp-empty">No conversations yet</div>
                 ) : (
                   <div className="udp-rows">
                     {chats.slice(0, 8).map((c) => (
-                      <button key={c._id || c.chatId} type="button" className="udp-row" onClick={() => navigate('/admin/chats')}>
+                      <button
+                        key={c._id || c.chatId}
+                        type="button"
+                        className="udp-row"
+                        onClick={() => openMessageUser(c._id || c.chatId)}
+                      >
                         <div className="udp-row-copy">
                           <strong>
                             {c.otherUser?.name || c.user?.name || c.participants?.map((p) => p.name).filter(Boolean).join(', ') || 'Conversation'}
@@ -786,7 +805,11 @@ const AdminUserProfile = () => {
                 {chats.slice(0, 4).map((c) => {
                   const other = c.otherUser || c.user || (c.participants || [])[0]
                   return (
-                    <button key={c._id || c.chatId} type="button" onClick={() => navigate('/admin/chats')}>
+                    <button
+                      key={c._id || c.chatId}
+                      type="button"
+                      onClick={() => openMessageUser(c._id || c.chatId)}
+                    >
                       <span className="udp-mini-av">
                         {other?.imgUrl ? <img src={other.imgUrl} alt="" /> : (other?.name || '?').charAt(0)}
                       </span>

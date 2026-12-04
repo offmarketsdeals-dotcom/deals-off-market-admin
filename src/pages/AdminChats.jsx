@@ -93,6 +93,7 @@ const AdminChats = () => {
   const [tags, setTags] = useState({})
   const [menuId, setMenuId] = useState(null)
   const menuRef = useRef(null)
+  const deepLinkHandled = useRef('')
 
   const { data: chatsData, isLoading } = useAdminAllChats(1, 200)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
@@ -124,15 +125,6 @@ const AdminChats = () => {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
-  // Deep-link from Property Views "Send Message"
-  useEffect(() => {
-    const userId = searchParams.get('user')
-    if (!userId) return
-    setViewMode('inbox')
-    setInboxSearch(userId)
-    showToast('Find this buyer in the inbox to send a message')
-  }, [searchParams])
-
   const allChats = useMemo(() => {
     return (chatsData?.data || []).map((c) => {
       const buyer = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
@@ -149,6 +141,54 @@ const AdminChats = () => {
       }
     })
   }, [chatsData])
+
+  // Deep-link from User Profile / Property Views — open inbox + matching thread
+  useEffect(() => {
+    const userId = searchParams.get('user')
+    const chatId = searchParams.get('chat')
+    if (!userId && !chatId) return
+
+    const key = `${userId || ''}:${chatId || ''}`
+    setViewMode('inbox')
+    if (userId) setInboxSearch(userId)
+
+    if (!allChats.length) return
+    if (deepLinkHandled.current === key) return
+    deepLinkHandled.current = key
+
+    const involvesUser = (c, id) => {
+      const participantIds = (c.participants || []).map(String)
+      const docIds = (c.participantDocs || []).map((p) => String(p._id))
+      return participantIds.includes(String(id)) || docIds.includes(String(id))
+    }
+
+    const chatMatch = chatId
+      ? allChats.find((c) => String(c._id) === String(chatId))
+      : null
+
+    // Prefer a thread where this user is the non-admin participant (admin ↔ user)
+    const userMatch = userId
+      ? (
+          allChats.find((c) => {
+            if (!involvesUser(c, userId)) return false
+            const buyer = (c.participantDocs || []).find((p) => !p.isAdmin)
+            return buyer && String(buyer._id) === String(userId)
+          })
+          || allChats.find((c) => involvesUser(c, userId))
+        )
+      : null
+
+    const match = chatMatch || userMatch
+    if (match) {
+      setDrawer(match)
+      setReplyDraft('')
+      const name = (match.participantDocs || []).find((p) => String(p._id) === String(userId))?.name
+        || (match.participantDocs || []).find((p) => !p.isAdmin)?.name
+      showToast(name ? `Opened chat with ${name}` : 'Opened conversation')
+    } else if (userId || chatId) {
+      showToast('No existing chat with this user yet — search the inbox to start')
+    }
+  }, [searchParams, allChats])
 
   const stats = useMemo(() => {
     const total = allChats.length

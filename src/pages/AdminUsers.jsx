@@ -402,7 +402,7 @@ const AdminUsers = () => {
         else showToast('No phone on file')
         break
       case 'chats':
-        navigate('/admin/chats')
+        navigate(`/admin/chats?user=${user._id}`)
         break
       case 'loginHistory':
       case 'ipHistory':
