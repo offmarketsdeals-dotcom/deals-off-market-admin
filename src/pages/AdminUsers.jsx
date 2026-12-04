@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useApiCall } from '../hooks/useApiCall'
 import {
   useAdminUsers,
   useAdminProperties,
@@ -100,6 +101,13 @@ const AdminUsers = () => {
   const { error, refetch, isFetching } = useAdminUsers(1, 10)
   const { data: allData, isLoading, refetch: refetchAll } = useAdminUsers(1, 1000)
   const { data: propsData } = useAdminProperties(1, 1000)
+  const { apiCall } = useApiCall()
+  // Real saved Buy Box count (same source as the Buy Boxes page)
+  const { data: boxData } = useQuery({
+    queryKey: ['admin', 'buyboxCount'],
+    queryFn: () => apiCall('/admin/buyboxes?limit=1'),
+    staleTime: 60 * 1000,
+  })
   const { data: ccData } = useAdminControlCenter()
   const createUserMutation = useCreateAdminUser()
   const updateUserMutation = useUpdateAdminUser()
@@ -175,7 +183,7 @@ const AdminUsers = () => {
 
   const stats = useMemo(() => {
     const sellers = enriched.filter((u) => u.listingsCount > 0 || u.role === 'Seller').length
-    const buyBoxes = enriched.filter((u) => u.buyBoxCompleted).length
+    const buyBoxes = boxData?.data?.totalAll ?? enriched.filter((u) => u.buyBoxCompleted).length
     const totalProps = propsData?.meta?.count ?? (propsData?.data || []).length
     const revenue = business.revenueThisMonth ?? null // paid Stripe invoices this month; null = unavailable
     const messages = mActivity.messagesSentToday ?? mActivity.newConversationsToday ?? 0
@@ -193,7 +201,7 @@ const AdminUsers = () => {
       messages,
       messagesDelta: null,
     }
-  }, [enriched, allData, propsData, business, mActivity])
+  }, [enriched, allData, propsData, business, mActivity, boxData])
 
   const countries = useMemo(() => {
     const set = new Set(enriched.map((u) => u.country).filter((c) => c && c !== '—'))
