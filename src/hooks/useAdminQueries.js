@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { createQueryFetcher, createMutationFn } from './useApiCall';
 
 // Query keys for consistent caching
@@ -203,6 +203,21 @@ export const useAdminPendingQueue = (type = 'approval') => {
   return useQuery({
     queryKey: adminQueryKeys.pendingQueue(type),
     queryFn: createQueryFetcher(`/admin/pending?type=${type}`),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
+
+// Infinite-scroll chat list: each page is fetched on demand (default 40 per page).
+export const useAdminChatsInfinite = (limit = 40) => {
+  return useInfiniteQuery({
+    queryKey: ['admin', 'allChats', 'infinite', limit],
+    queryFn: ({ pageParam = 1 }) => createQueryFetcher(`/admin/chats?page=${pageParam}&limit=${limit}`)(),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) => {
+      const pages = lastPage?.meta?.pages || 1;
+      return allPages.length < pages ? allPages.length + 1 : undefined;
+    },
     staleTime: 60 * 1000,
     retry: 1,
   });

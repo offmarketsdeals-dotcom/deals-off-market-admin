@@ -4,6 +4,7 @@ import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
 import {
   useAdminAllChats,
+  useAdminChatsInfinite,
   useAdminChatMessages,
   useSendAdminChatMessage,
 } from '../hooks/useAdminQueries'
@@ -79,8 +80,8 @@ const AdminChats = () => {
   const [statusFilter, setStatusFilter] = useState('all')
   const [sourceFilter, setSourceFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
-  const [page, setPage] = useState(1)
-  const pageSize = 5
+  const sentinelRef = useRef(null)
+  const setPage = () => {} // the list scrolls and lazy-loads; there is no paging
   const [selected, setSelected] = useState(() => new Set())
   const [drawer, setDrawer] = useState(null)
   const [notes, setNotes] = useState({})
@@ -96,7 +97,15 @@ const AdminChats = () => {
   const menuRef = useRef(null)
   const deepLinkHandled = useRef('')
 
-  const { data: chatsData, isLoading } = useAdminAllChats(1, 200)
+  // Summary cards / charts use the most recent 200 chats; the list below loads 40 at a time on scroll.
+  const { data: chatsData } = useAdminAllChats(1, 200)
+  const {
+    data: listData,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useAdminChatsInfinite(40)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
   const sendChatMutation = useSendAdminChatMessage()
 
@@ -126,8 +135,8 @@ const AdminChats = () => {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
-  const allChats = useMemo(() => {
-    return (chatsData?.data || []).map((c) => {
+  const decorateChats = (rows) => {
+    return (rows || []).map((c) => {
       const buyer = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
       const status = deriveStatus(c)
       const age = Date.now() - new Date(c.updatedAt || c.createdAt).getTime()
@@ -140,7 +149,13 @@ const AdminChats = () => {
         isVip: Boolean(buyer?.subscription === 'VIP'),
       }
     })
-  }, [chatsData])
+  }
+  const allChats = useMemo(() => decorateChats(chatsData?.data), [chatsData])
+  const listChats = useMemo(
+    () => decorateChats((listData?.pages || []).flatMap((p) => p?.data || [])),
+    [listData]
+  )
+  const totalChatCount = listData?.pages?.[0]?.meta?.count ?? chatsData?.meta?.count ?? allChats.length
 
   // Deep-link from User Profile / Property Views — open inbox + matching thread
   useEffect(() => {
@@ -191,17 +206,17 @@ const AdminChats = () => {
   }, [searchParams, allChats])
 
   const stats = useMemo(() => {
-    const total = allChats.length
+    const total = totalChatCount
     const active = allChats.filter((c) => c.status === 'active').length
     const pending = allChats.filter((c) => c.status === 'pending').length
     const closed = allChats.filter((c) => c.status === 'closed').length
     const messages = allChats.reduce((s, c) => s + (c.messageCount || 0), 0)
-    return { total, active, pending, closed, messages, response: '02:47' }
-  }, [allChats])
+    return { total, active, pending, closed, messages, response: '—' }
+  }, [allChats, totalChatCount])
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
-    return allChats.filter((c) => {
+    return listChats.filter((c) => {
       if (inboxScope === 'unread' && !c.isUnread) return false
       if (inboxScope === 'vip' && !c.isVip) return false
       if (statusFilter !== 'all' && c.status !== statusFilter) return false
@@ -213,16 +228,26 @@ const AdminChats = () => {
       }
       return true
     })
-  }, [allChats, search, statusFilter, sourceFilter, categoryFilter, inboxScope])
+  }, [listChats, search, statusFilter, sourceFilter, categoryFilter, inboxScope])
 
   const scopeCounts = useMemo(() => ({
-    all: allChats.length,
-    unread: allChats.filter((c) => c.isUnread).length,
-    vip: allChats.filter((c) => c.isVip).length,
-  }), [allChats])
+    all: totalChatCount,
+    unread: listChats.filter((c) => c.isUnread).length,
+    vip: listChats.filter((c) => c.isVip).length,
+  }), [listChats, totalChatCount])
 
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
-  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
+  const pageItems = filtered
+
+  // Lazy-load the next 40 chats whenever the bottom marker scrolls into view.
+  useEffect(() => {
+    const node = sentinelRef.current
+    if (!node || !hasNextPage || isFetchingNextPage) return undefined
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) fetchNextPage()
+    }, { rootMargin: '400px' })
+    io.observe(node)
+    return () => io.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, filtered.length])
 
   const buyer = useMemo(() => {
     if (!drawer) return null
@@ -242,13 +267,19 @@ const AdminChats = () => {
   }, [])
 
   const overviewData = useMemo(() => {
-    const n = allChats.length || 1
+    const dayKey = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    const created = Object.fromEntries(overviewLabels.map((l) => [l, 0]))
+    const touched = Object.fromEntries(overviewLabels.map((l) => [l, 0]))
+    allChats.forEach((c) => {
+      if (c.createdAt && dayKey(c.createdAt) in created) created[dayKey(c.createdAt)] += 1
+      if (c.updatedAt && dayKey(c.updatedAt) in touched) touched[dayKey(c.updatedAt)] += 1
+    })
     return {
       labels: overviewLabels,
       datasets: [
         {
-          label: 'Total',
-          data: overviewLabels.map((_, i) => Math.max(1, Math.round(n * (0.55 + i * 0.06)))),
+          label: 'New chats',
+          data: overviewLabels.map((l) => created[l]),
           borderColor: '#2563EB',
           backgroundColor: 'rgba(37,99,235,0.08)',
           tension: 0.4,
@@ -257,27 +288,9 @@ const AdminChats = () => {
           pointRadius: 3,
         },
         {
-          label: 'Active',
-          data: overviewLabels.map((_, i) => Math.max(0, Math.round(stats.active * (0.4 + i * 0.08)))),
+          label: 'Chats with activity',
+          data: overviewLabels.map((l) => touched[l]),
           borderColor: '#16A34A',
-          tension: 0.4,
-          fill: false,
-          borderWidth: 2,
-          pointRadius: 2,
-        },
-        {
-          label: 'Pending',
-          data: overviewLabels.map((_, i) => Math.max(0, Math.round(stats.pending * (0.7 - i * 0.05) + 1))),
-          borderColor: '#EA580C',
-          tension: 0.4,
-          fill: false,
-          borderWidth: 2,
-          pointRadius: 2,
-        },
-        {
-          label: 'Closed',
-          data: overviewLabels.map((_, i) => Math.max(0, Math.round(stats.closed * (0.5 + i * 0.05)))),
-          borderColor: '#7C3AED',
           tension: 0.4,
           fill: false,
           borderWidth: 2,
@@ -285,7 +298,7 @@ const AdminChats = () => {
         },
       ],
     }
-  }, [overviewLabels, allChats.length, stats])
+  }, [overviewLabels, allChats])
 
   const sourceCounts = useMemo(() => {
     const map = Object.fromEntries(SOURCES.map((s) => [s, 0]))
@@ -804,12 +817,12 @@ const AdminChats = () => {
       {/* KPIs */}
       <div className="chm-kpis">
         {[
-          { label: 'Total Chats', value: stats.total, delta: '+12.5%', up: true, tone: 'blue' },
-          { label: 'Active Chats', value: stats.active, delta: '+8.2%', up: true, tone: 'green' },
-          { label: 'Pending Chats', value: stats.pending, delta: '-3.1%', up: false, tone: 'orange' },
-          { label: 'Closed Chats', value: stats.closed, delta: '+5.4%', up: true, tone: 'purple' },
-          { label: 'Response Time', value: stats.response, sub: 'Avg. first response', tone: 'teal' },
-          { label: 'Messages Sent', value: stats.messages, delta: '+14%', up: true, tone: 'gold' },
+          { label: 'Total Chats', value: stats.total, tone: 'blue' },
+          { label: 'Active Chats', value: stats.active, tone: 'green' },
+          { label: 'Pending Chats', value: stats.pending, tone: 'orange' },
+          { label: 'Closed Chats', value: stats.closed, tone: 'purple' },
+          { label: 'Response Time', value: stats.response, sub: 'Not tracked yet', tone: 'teal' },
+          { label: 'Messages Sent', value: stats.messages, tone: 'gold' },
         ].map((k) => (
           <div key={k.label} className={`chm-kpi t-${k.tone}`}>
             <em>{k.label}</em>
@@ -904,8 +917,9 @@ const AdminChats = () => {
       {/* Table + right rail */}
       <div className="chm-main">
         <div className="chm-table-panel" id="chm-chats-table">
+          <div className="chm-sticky">
           <div className="chm-table-head">
-            <h3>All User Chats <em>({filtered.length.toLocaleString()})</em></h3>
+            <h3>All User Chats <em>({totalChatCount.toLocaleString()})</em></h3>
             <div className="chm-search">
               <input
                 placeholder="Search by name, email, property…"
@@ -933,6 +947,7 @@ const AdminChats = () => {
             <button type="button" className="chm-open-all" onClick={openAllChats}>
               Open All User Chats
             </button>
+          </div>
           </div>
 
           {selected.size > 0 && (
@@ -1037,13 +1052,14 @@ const AdminChats = () => {
             )}
           </div>
 
-          <div className="chm-pager">
-            <span>Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
-            <div>
-              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
-              <em>{page} / {pages}</em>
-              <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>
-            </div>
+          <div className="chm-pager" ref={sentinelRef}>
+            <span>
+              Showing {filtered.length.toLocaleString()} of {totalChatCount.toLocaleString()} conversations
+              {isFetchingNextPage ? ' · loading more…' : hasNextPage ? ' · scroll for more' : ' · all loaded'}
+            </span>
+            {hasNextPage && !isFetchingNextPage && (
+              <button type="button" className="chm-more" onClick={() => fetchNextPage()}>Load more</button>
+            )}
           </div>
         </div>
 

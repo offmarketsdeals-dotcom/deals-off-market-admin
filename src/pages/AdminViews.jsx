@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
+import { useApiCall } from '../hooks/useApiCall'
 import {
   useAdminViewsOverview,
   useAdminPropertyInsights,
   useAdminPropertyViewers,
-  useAdminPropertySaves,
-  useAdminPropertyOffers,
   useAdminControlCenter,
   useUpdateAdminProperty,
   useDeleteAdminProperty,
@@ -17,11 +16,11 @@ import {
   enrichProperty,
   getPropertyMeta,
   setPropertyMeta,
-  cachePropertyMetrics,
+  formatDuration,
+  HEAT_FORMULA,
   formatMoney,
   formatDate,
   timeAgo,
-  interestScore,
   listingTypeLabel,
   publicPropertyUrl,
   propertyImage,
@@ -71,6 +70,36 @@ const weekLabels = () => {
   return arr
 }
 
+function ContactModal({ kind, users, busy, onClose, onSend }) {
+  const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const isEmail = kind === 'email'
+  const max = isEmail ? 5000 : 480
+  const canSend = !busy && message.trim() && (!isEmail || subject.trim())
+  return (
+    <div className="pv-modal-backdrop" onClick={onClose}>
+      <div className="pv-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <h3>{isEmail ? 'Send email' : 'Send SMS'} to {users.length === 1 ? users[0].name : `${users.length} buyers`}</h3>
+        {isEmail && (
+          <label>Subject<input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} autoFocus /></label>
+        )}
+        <label>
+          Message
+          <textarea rows={6} maxLength={max} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <span className="pv-hint">{message.length}/{max}</span>
+        </label>
+        {!isEmail && <p className="pv-hint">SMS is sent through GoHighLevel. If it is not connected the send will report an error.</p>}
+        <div className="pv-modal-actions">
+          <button type="button" className="um-btn" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className="um-btn primary" disabled={!canSend} onClick={() => onSend({ subject: subject.trim(), message: message.trim() })}>
+            {busy ? 'Sending…' : 'Send'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const AdminViews = () => {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
@@ -95,6 +124,10 @@ const AdminViews = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
   const [viewerNote, setViewerNote] = useState({})
+  const [viewerFilter, setViewerFilter] = useState('all')
+  const [pickedViewers, setPickedViewers] = useState(() => new Set())
+  const [compose, setCompose] = useState(null) // { kind: 'email' | 'sms', users: [{ id, name }] }
+  const [sending, setSending] = useState(false)
   const [activeKpi, setActiveKpi] = useState(null) // views | unique | time | matches | saves | leads
   const menuRef = useRef(null)
 
@@ -103,8 +136,7 @@ const AdminViews = () => {
   const { data: ccData } = useAdminControlCenter()
   const { data: insightsData, isLoading: insightsLoading } = useAdminPropertyInsights(drawer?._id)
   const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(drawer?._id, !!drawer)
-  const { data: savesData } = useAdminPropertySaves(drawer?._id, !!drawer)
-  const { data: offersData } = useAdminPropertyOffers(drawer?._id, !!drawer)
+  const { apiCall } = useApiCall()
   const updatePropertyMutation = useUpdateAdminProperty()
   const deletePropertyMutation = useDeleteAdminProperty()
 
@@ -135,78 +167,64 @@ const AdminViews = () => {
     )
   }, [rawList, metaTick])
 
-  useEffect(() => {
-    const stats = insightsData?.data?.stats
-    if (!drawer?._id || !stats) return
-    cachePropertyMetrics(drawer._id, {
-      totalViews: stats.totalViews,
-      uniqueViewers: stats.uniqueViewers,
-      saves: stats.saves,
-      leads: stats.questions,
-      offers: stats.offers,
-      matches: Math.round((stats.saves || 0) * 0.45),
-      conversations: stats.conversations,
-      shares: stats.shares,
-    })
-    setMetaTick((t) => t + 1)
-  }, [insightsData, drawer?._id])
 
   const totals = useMemo(() => {
     const views = meta.totalViews ?? enriched.reduce((s, p) => s + (p.engagement.views || 0), 0)
-    const unique = enriched.reduce((s, p) => s + (p.engagement.unique || 0), 0)
-    const saves = enriched.reduce((s, p) => s + (p.engagement.saves || 0), 0)
-    const matches = enriched.reduce((s, p) => s + (p.engagement.matches || 0), 0)
-    const leads = enriched.reduce((s, p) => s + (p.engagement.leads || 0), 0)
-    const mActivity = ccData?.data?.marketplaceActivity || {}
     return {
       views,
-      unique,
-      avgTime: '02:47',
-      matches: mActivity.buyBoxMatchesToday != null ? matches + Number(mActivity.buyBoxMatchesToday || 0) : matches,
-      saves: mActivity.watchlistSavesToday != null ? Math.max(saves, Number(mActivity.watchlistSavesToday || 0)) : saves,
-      leads: mActivity.contactRequestsToday != null ? Math.max(leads, Number(mActivity.contactRequestsToday || 0)) : leads,
+      unique: meta.uniqueVisitors ?? 0,
+      registered: meta.registeredVisitors ?? 0,
+      anonymous: meta.anonymousVisitors ?? 0,
+      avgTime: formatDuration(meta.avgTimeSec),
+      matches: enriched.reduce((s, p) => s + (p.engagement.matches || 0), 0),
+      saves: enriched.reduce((s, p) => s + (p.engagement.saves || 0), 0),
+      leads: enriched.reduce((s, p) => s + (p.engagement.conversations || 0) + (p.engagement.offers || 0), 0),
     }
-  }, [enriched, meta, ccData])
+  }, [enriched, meta])
 
   const chartSeries = useMemo(() => {
-    const viewsTotal = totals.views || 0
-    const uniqueTotal = totals.unique || Math.round(viewsTotal * 0.62)
-    const savesTotal = totals.saves || 0
-    const viewsBase = Math.max(8, Math.round(viewsTotal / 18))
-    const uniqueBase = Math.max(4, Math.round(uniqueTotal / 18))
-    const savesBase = Math.max(1, Math.round(savesTotal / 18))
-    const weights = [0.7, 0.85, 0.75, 1.05, 0.95, 1.15, 1]
+    const series = meta.series || []
     return {
-      labels: weekLabels(),
-      views: weights.map((m) => Math.round(viewsBase * m)),
-      unique: weights.map((m) => Math.round(uniqueBase * m)),
-      saves: weights.map((m) => Math.round(savesBase * m)),
+      labels: series.length
+        ? series.map((d) => new Date(d.date + 'T00:00:00').toLocaleString('en-US', { month: 'short', day: 'numeric' }))
+        : weekLabels(),
+      views: series.length ? series.map((d) => d.views) : [0, 0, 0, 0, 0, 0, 0],
+      unique: series.length ? series.map((d) => d.unique) : [0, 0, 0, 0, 0, 0, 0],
+      saves: series.length ? series.map((d) => d.saves) : [0, 0, 0, 0, 0, 0, 0],
     }
-  }, [totals.views, totals.unique, totals.saves])
+  }, [meta])
 
   const topViewed = useMemo(() => [...enriched].sort((a, b) => b.engagement.views - a.engagement.views).slice(0, 5), [enriched])
   const topSaved = useMemo(() => [...enriched].sort((a, b) => b.engagement.saves - a.engagement.saves).slice(0, 5), [enriched])
   const hotListings = useMemo(
-    () => [...enriched].sort((a, b) => (b.engagement.saves + b.engagement.matches) - (a.engagement.saves + a.engagement.matches)).slice(0, 5),
+    () => [...enriched].filter((p) => p.heat > 0).sort((a, b) => b.heat - a.heat).slice(0, 5),
     [enriched]
   )
 
   const insights = useMemo(() => {
-    const trending = topViewed[0]
-    const growth = [...enriched].sort((a, b) => b.heat - a.heat)[0]
-    const mostSaved = topSaved[0]
+    const best = (list, score, min = 1) => {
+      const sorted = [...list].map((p) => ({ p, v: score(p) })).filter((x) => x.v >= min).sort((a, b) => b.v - a.v)
+      return sorted[0] || null
+    }
+    // Trending: most views in the last 7 days.
+    const trending = best(enriched, (p) => p.engagement.views7d)
+    // Traffic growth: biggest increase in weekly views vs the 7 days before.
+    const growth = best(enriched, (p) => p.engagement.views7d - p.engagement.viewsPrev7d)
+    const mostSaved = best(enriched, (p) => p.engagement.saves)
+    // Low conversion: 20+ views, ranked by fewest conversations + offers per view.
     const lowConv = [...enriched]
       .filter((p) => p.engagement.views >= 20)
-      .sort((a, b) => (a.engagement.offers / Math.max(1, a.engagement.views)) - (b.engagement.offers / Math.max(1, b.engagement.views)))[0]
-    const mostMatches = [...enriched].sort((a, b) => b.engagement.matches - a.engagement.matches)[0]
+      .map((p) => ({ p, rate: (p.engagement.offers + p.engagement.conversations) / p.engagement.views }))
+      .sort((a, b) => a.rate - b.rate || b.p.engagement.views - a.p.engagement.views)[0] || null
+    const mostMatches = best(enriched, (p) => p.engagement.matches)
     return [
-      { tone: 'orange', label: '🔥 Trending Listing', prop: trending, note: `${trending?.engagement.views || 0} views` },
-      { tone: 'green', label: '⬆️ Biggest Traffic Growth', prop: growth, note: `Heat ${growth?.heat || 0}` },
-      { tone: 'gold', label: '⭐ Most Saved Property', prop: mostSaved, note: `${mostSaved?.engagement.saves || 0} saves` },
-      { tone: 'red', label: '⚠️ High Views, Low Conversion', prop: lowConv, note: `${lowConv?.engagement.views || 0} views` },
-      { tone: 'purple', label: '🤝 Most Buy Box Matches', prop: mostMatches, note: `${mostMatches?.engagement.matches || 0} matches` },
+      { tone: 'orange', label: '🔥 Trending Listing', prop: trending?.p, note: trending ? `${trending.v} views in the last 7 days` : 'No views in the last 7 days' },
+      { tone: 'green', label: '⬆️ Biggest Traffic Growth', prop: growth?.p, note: growth ? `+${growth.v} views vs previous 7 days` : 'No week-over-week growth yet' },
+      { tone: 'gold', label: '⭐ Most Saved Property', prop: mostSaved?.p, note: mostSaved ? `${mostSaved.v} saves` : 'No saves yet' },
+      { tone: 'red', label: '⚠️ High Views, Low Conversion', prop: lowConv?.p, note: lowConv ? `${lowConv.p.engagement.views} views · ${lowConv.p.engagement.offers + lowConv.p.engagement.conversations} conversations/offers` : 'No listing has 20+ views yet' },
+      { tone: 'purple', label: '🤝 Most Buy Box Matches', prop: mostMatches?.p, note: mostMatches ? `${mostMatches.v} matching Buy Boxes` : 'No Buy Box matches yet' },
     ]
-  }, [enriched, topViewed, topSaved])
+  }, [enriched])
 
   const cities = useMemo(() => {
     const set = new Set(enriched.map((p) => p.location?.address?.city).filter(Boolean))
@@ -376,42 +394,68 @@ const AdminViews = () => {
 
   const liveStats = insightsData?.data?.stats
   const viewersRaw = viewersData?.data?.viewers || viewersData?.data || []
-  const savesList = savesData?.data || []
-  const offersList = offersData?.data || []
+  const viewerSummary = viewersData?.data?.summary || null
 
   const viewers = useMemo(() => {
-    const savedUserIds = new Set(savesList.map((s) => String(s.user?._id || s.user)))
-    const offerUserIds = new Set(
-      offersList.map((o) => String(o.user?._id || o.user || o.buyer?._id || '')).filter(Boolean)
-    )
     const list = Array.isArray(viewersRaw) ? viewersRaw : []
     return list.map((v) => {
       const user = v.user || null
-      const userId = user?._id || v.userId
-      const location = v.location
-        || [v.city, v.region].filter(Boolean).join(', ')
-        || user?.country
-        || null
-      const row = {
+      const userId = user?._id || v.userId || null
+      const isAnon = !userId
+      return {
         ...v,
         user,
         userId,
-        name: user?.name || (typeof v._id === 'string' && v._id.startsWith('anon:') ? 'Anonymous visitor' : 'Unknown buyer'),
-        email: user?.email || '—',
+        isAnon,
+        name: user?.name || (isAnon ? 'Anonymous visitor' : 'Unknown user'),
+        email: user?.email || '',
         phone: user?.phone || '',
-        city: v.city || v.region || '—',
-        location: location || '—',
-        lastViewedAt: v.lastViewedAt,
-        viewCount: v.viewCount || v.events?.length || 1,
-        saved: userId ? savedUserIds.has(String(userId)) : false,
-        buyBox: Boolean(user?.buyBoxCompleted),
-        contacted: Boolean(v.contacted),
-        offered: userId ? offerUserIds.has(String(userId)) : false,
+        location: v.location || '',
+        viewCount: v.viewCount || 0,
+        score: v.interestScore ?? 0,
       }
-      row.score = interestScore(row)
-      return row
-    }).sort((a, b) => b.score - a.score)
-  }, [viewersRaw, savesList, offersList])
+    }).sort((a, b) => b.score - a.score || new Date(b.lastViewedAt || 0) - new Date(a.lastViewedAt || 0))
+  }, [viewersRaw])
+
+  const viewersShown = useMemo(() => viewers.filter((v) => {
+    if (viewerFilter === 'registered') return !v.isAnon
+    if (viewerFilter === 'anonymous') return v.isAnon
+    if (viewerFilter === 'saved') return v.saved
+    if (viewerFilter === 'match') return v.buyBoxMatch
+    if (viewerFilter === 'messaged') return v.messaged
+    if (viewerFilter === 'offered') return v.offered
+    return true
+  }), [viewers, viewerFilter])
+
+  const trackedVisits = viewers.reduce((s, v) => s + (v.viewCount || 0), 0)
+  const untrackedViews = Math.max(0, (viewerSummary?.totalViews || 0) - trackedVisits)
+
+  const togglePick = (id) => setPickedViewers((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+
+  const sendContact = async ({ subject, message }) => {
+    if (!compose) return
+    setSending(true)
+    try {
+      const body = { userIds: compose.users.map((u) => u.id), message, anyUser: true }
+      if (compose.kind === 'email') body.subject = subject
+      const res = await apiCall(compose.kind === 'email' ? '/admin/buyboxes/email' : '/admin/buyboxes/sms', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+      showToast(res?.message || 'Sent')
+      setCompose(null)
+      setPickedViewers(new Set())
+    } catch (e) {
+      showToast(e?.message || 'Could not send')
+    } finally {
+      setSending(false)
+    }
+  }
 
   const drawerEng = liveStats
     ? {
@@ -420,7 +464,7 @@ const AdminViews = () => {
         saves: liveStats.saves,
         leads: liveStats.questions,
         offers: liveStats.offers,
-        matches: Math.round((liveStats.saves || 0) * 0.45),
+        matches: drawer?.engagement?.matches ?? 0,
         conversations: liveStats.conversations,
         shares: liveStats.shares ?? 0,
       }
@@ -462,12 +506,12 @@ const AdminViews = () => {
   const dateRange = `${weekLabels()[0]} – ${weekLabels()[6]}, ${new Date().getFullYear()}`
 
   const kpis = [
-    { id: 'views', tone: 'blue', icon: 'views', label: 'Total Property Views', value: totals.views, delta: 18.5, hint: 'Showing properties ranked by views' },
-    { id: 'unique', tone: 'green', icon: 'users', label: 'Unique Visitors', value: totals.unique, delta: 12.3, hint: 'Showing properties ranked by unique visitors' },
-    { id: 'time', tone: 'purple', icon: 'clock', label: 'Avg. Time on Listing', value: totals.avgTime, delta: 8.7, hint: 'Showing high-engagement listings' },
-    { id: 'matches', tone: 'orange', icon: 'target', label: 'Buy Box Matches', value: totals.matches, delta: 15.2, hint: 'Filtered to listings with buy box matches' },
-    { id: 'saves', tone: 'gold', icon: 'heart', label: 'Saved Properties', value: totals.saves, delta: 21.4, hint: 'Filtered to listings with saves' },
-    { id: 'leads', tone: 'pink', icon: 'leads', label: 'Contact Requests / Leads', value: totals.leads, delta: 6.3, hint: 'Filtered to listings with leads or offers' },
+    { id: 'views', tone: 'blue', icon: 'views', label: 'Total Property Views', value: totals.views, sub: 'Every page view, all time', hint: 'Showing properties ranked by views' },
+    { id: 'unique', tone: 'green', icon: 'users', label: 'Unique Visitors', value: totals.unique, sub: `${totals.registered} registered · ${totals.anonymous} anonymous`, hint: 'Showing properties ranked by unique visitors' },
+    { id: 'time', tone: 'purple', icon: 'clock', label: 'Avg. Time on Listing', value: totals.avgTime, sub: 'Timed visits only', hint: 'Showing high-engagement listings' },
+    { id: 'matches', tone: 'orange', icon: 'target', label: 'Buy Box Matches', value: totals.matches, sub: 'Listing ↔ Buy Box matches', hint: 'Filtered to listings with buy box matches' },
+    { id: 'saves', tone: 'gold', icon: 'heart', label: 'Saved Properties', value: totals.saves, sub: 'Watchlist saves', hint: 'Filtered to listings with saves' },
+    { id: 'leads', tone: 'pink', icon: 'leads', label: 'Contact Requests / Leads', value: totals.leads, sub: 'Conversations + offers', hint: 'Filtered to listings with leads or offers' },
   ]
 
   const onKpiClick = (kpi) => {
@@ -539,7 +583,7 @@ const AdminViews = () => {
             <div className="um-kpi-value">
               {isLoading ? '…' : (typeof k.value === 'number' ? Number(k.value).toLocaleString() : k.value)}
             </div>
-            <span className="um-kpi-delta up">+{k.delta}% vs last 7 days</span>
+            <span className="um-kpi-delta">{k.sub}</span>
           </button>
         ))}
       </div>
@@ -560,10 +604,10 @@ const AdminViews = () => {
 
         <div className="pv-lists">
           <div className="pv-list-card">
-            <h4>🏆 Top Viewed Today</h4>
-            <p>Highest traffic listings</p>
+            <h4>🏆 Most Viewed Listings</h4>
+            <p>Highest total views, all time</p>
             {topViewed.length ? topViewed.map((p) => (
-              <button key={p._id} type="button" className="pv-list-row" onClick={() => { setDrawer(p); setDrawerTab('overview') }}>
+              <button key={p._id} type="button" className="pv-list-row" onClick={() => { setDrawer(p); setDrawerTab('viewers'); setViewerFilter('all'); setPickedViewers(new Set()) }}>
                 {p.image ? <img src={p.image} alt="" /> : <span className="pv-list-ph">🏠</span>}
                 <div>
                   <strong>{p.title || 'Untitled'}</strong>
@@ -575,10 +619,10 @@ const AdminViews = () => {
           </div>
 
           <div className="pv-list-card">
-            <h4>🔥 Hot Listings Today</h4>
-            <p>Saves + buy box engagement</p>
+            <h4>🔥 Hottest Listings</h4>
+            <p>Ranked by heat score (see formula in listing)</p>
             {hotListings.length ? hotListings.map((p) => (
-              <button key={p._id} type="button" className="pv-list-row" onClick={() => { setDrawer(p); setDrawerTab('overview') }}>
+              <button key={p._id} type="button" className="pv-list-row" onClick={() => { setDrawer(p); setDrawerTab('viewers'); setViewerFilter('all'); setPickedViewers(new Set()) }}>
                 {p.image ? <img src={p.image} alt="" /> : <span className="pv-list-ph">🏠</span>}
                 <div>
                   <strong>{p.title || 'Untitled'}</strong>
@@ -600,7 +644,7 @@ const AdminViews = () => {
               key={ins.label}
               type="button"
               className={`pv-insight t-${ins.tone}`}
-              onClick={() => ins.prop && (setDrawer(ins.prop), setDrawerTab('overview'))}
+              onClick={() => ins.prop && (setDrawer(ins.prop), setDrawerTab('viewers'), setViewerFilter('all'), setPickedViewers(new Set()))}
               disabled={!ins.prop}
             >
               <span className="label">{ins.label}</span>
@@ -691,7 +735,7 @@ const AdminViews = () => {
               onClick={() => {
                 if (selectedList[0]) {
                   setDrawer(selectedList[0])
-                  setDrawerTab('overview')
+                  setDrawerTab('viewers')
                 }
               }}
             >
@@ -723,8 +767,9 @@ const AdminViews = () => {
                 </th>
                 <th className="pv-col-prop">Property</th>
                 <th className="pv-col-seller">Seller</th>
-                <th className="pv-col-heat">Heat</th>
-                <th className="pv-col-num">Views</th>
+                <th className="pv-col-heat" title={HEAT_FORMULA}>Heat</th>
+                <th className="pv-col-num" title="Total page views">Views</th>
+                <th className="pv-col-num" title="Distinct visitors with tracked identity">Visitors</th>
                 <th className="pv-col-num">Saves</th>
                 <th className="pv-col-num">Offers</th>
                 <th className="pv-col-time">Avg Time</th>
@@ -735,17 +780,17 @@ const AdminViews = () => {
             </thead>
             <tbody>
               {isLoading && pageItems.length === 0 ? (
-                <tr><td colSpan={11}><div className="um-skel" style={{ height: 40, margin: 8 }} /></td></tr>
+                <tr><td colSpan={12}><div className="um-skel" style={{ height: 40, margin: 8 }} /></td></tr>
               ) : error ? (
-                <tr><td colSpan={11}><div className="um-empty">{error.message || 'Failed to load'}</div></td></tr>
+                <tr><td colSpan={12}><div className="um-empty">{error.message || 'Failed to load'}</div></td></tr>
               ) : pageItems.length === 0 ? (
-                <tr><td colSpan={11}><div className="um-empty"><strong>No properties match</strong></div></td></tr>
+                <tr><td colSpan={12}><div className="um-empty"><strong>No properties match</strong></div></td></tr>
               ) : (
                 pageItems.map((p) => (
                   <tr
                     key={p._id}
                     className={`${selected.has(p._id) ? 'is-selected' : ''} ${drawer?._id === p._id ? 'is-open' : ''}`}
-                    onClick={() => { setDrawer(p); setDrawerTab('overview') }}
+                    onClick={() => { setDrawer(p); setDrawerTab('viewers'); setViewerFilter('all'); setPickedViewers(new Set()) }}
                   >
                     <td className="pv-col-check" onClick={(e) => e.stopPropagation()}>
                       <input
@@ -794,10 +839,11 @@ const AdminViews = () => {
                       </div>
                     </td>
                     <td className="pv-col-num"><span className="um-num">{Number(p.engagement.views).toLocaleString()}</span></td>
+                    <td className="pv-col-num"><span className="um-num">{Number(p.engagement.unique).toLocaleString()}</span></td>
                     <td className="pv-col-num"><span className="um-num">{Number(p.engagement.saves).toLocaleString()}</span></td>
                     <td className="pv-col-num"><span className="um-num">{Number(p.engagement.offers).toLocaleString()}</span></td>
                     <td className="pv-col-time"><span className="um-muted">{p.engagement.avgTime}</span></td>
-                    <td className="pv-col-date"><span className="um-muted">{timeAgo(p.updatedAt)}</span></td>
+                    <td className="pv-col-date"><span className="um-muted">{p.engagement.lastViewedAt ? timeAgo(p.engagement.lastViewedAt) : 'Never'}</span></td>
                     <td className="pv-col-status"><span className={`pm-status ${p.displayStatus}`}>{String(p.displayStatus).replace(/_/g, ' ')}</span></td>
                     <td className="pv-col-menu" onClick={(e) => e.stopPropagation()}>
                       <div className="um-actions-wrap" ref={menuId === p._id ? menuRef : null}>
@@ -840,7 +886,7 @@ const AdminViews = () => {
       {drawer && (
         <>
           <div className="um-drawer-backdrop" onClick={() => setDrawer(null)} />
-          <aside className="um-drawer" style={{ width: 'min(480px, 100vw)' }} role="dialog">
+          <aside className="um-drawer" style={{ width: drawerTab === 'viewers' ? 'min(960px, 100vw)' : 'min(480px, 100vw)' }} role="dialog">
             <div className="um-drawer-head">
               <div className="um-drawer-head-copy">
                 <h3>{drawer.title || 'Property'}</h3>
@@ -851,8 +897,8 @@ const AdminViews = () => {
 
             <div className="um-drawer-tabs">
               {[
-                { id: 'overview', label: 'Overview' },
                 { id: 'viewers', label: 'Who Viewed' },
+                { id: 'overview', label: 'Overview' },
               ].map((t) => (
                 <button key={t.id} type="button" className={drawerTab === t.id ? 'active' : ''} onClick={() => setDrawerTab(t.id)}>
                   {t.label}
@@ -908,7 +954,8 @@ const AdminViews = () => {
                   <div className="um-kv">
                     <div className="um-kv-row"><span>Conversion</span><b>{conversion}</b></div>
                     <div className="um-kv-row"><span>Listing Type</span><b>{listingTypeLabel(drawer.listingType)}</b></div>
-                    <div className="um-kv-row"><span>Heat Score</span><b>{drawer.heat}</b></div>
+                    <div className="um-kv-row" title={HEAT_FORMULA}><span>Heat Score</span><b>{drawer.heat} / 100</b></div>
+                    <p className="um-muted" style={{ fontSize: 11, margin: '4px 0 0' }}>{HEAT_FORMULA}</p>
                     <div className="um-kv-row"><span>Listed</span><b>{formatDate(drawer.createdAt)}</b></div>
                   </div>
 
@@ -936,113 +983,119 @@ const AdminViews = () => {
 
               {drawerTab === 'viewers' && (
                 <div className="pv-viewer">
-                  <h4 className="um-section-title">Who Viewed This Property?</h4>
+                  <h4 className="um-section-title">Who is interested in this property?</h4>
+                  <div className="pv-vsummary">
+                    <div><strong>{(viewerSummary?.totalViews ?? drawer.engagement.views).toLocaleString()}</strong><span>Total views</span></div>
+                    <div><strong>{(viewerSummary?.uniqueVisitors ?? 0).toLocaleString()}</strong><span>Unique visitors</span></div>
+                    <div><strong>{(viewerSummary?.registeredViewers ?? 0).toLocaleString()}</strong><span>Registered users</span></div>
+                    <div><strong>{(viewerSummary?.anonymousVisitors ?? 0).toLocaleString()}</strong><span>Anonymous visitors</span></div>
+                    <div><strong>{(viewerSummary?.interestedNoView ?? 0).toLocaleString()}</strong><span>Saved / chatted, no tracked view</span></div>
+                  </div>
+                  <p className="pv-vnote">
+                    Total views counts every page view. Unique visitors are distinct people (logged-in users by account, anonymous visitors by browser).
+                    {untrackedViews > 0 ? ` ${untrackedViews.toLocaleString()} older views were recorded before visitor identity was tracked, so they cannot be attributed to a person.` : ''}
+                  </p>
+
+                  <div className="pv-vtoolbar">
+                    <select className="um-select" value={viewerFilter} onChange={(e) => setViewerFilter(e.target.value)}>
+                      <option value="all">Everyone ({viewers.length})</option>
+                      <option value="registered">Registered users</option>
+                      <option value="anonymous">Anonymous visitors</option>
+                      <option value="saved">Saved the property</option>
+                      <option value="match">Matches their Buy Box</option>
+                      <option value="messaged">Sent a message</option>
+                      <option value="offered">Submitted an offer</option>
+                    </select>
+                    <div className="pv-vbulk">
+                      <button
+                        type="button"
+                        className="um-btn sm"
+                        disabled={pickedViewers.size === 0}
+                        onClick={() => setCompose({ kind: 'email', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
+                      >
+                        Email selected ({pickedViewers.size})
+                      </button>
+                      <button
+                        type="button"
+                        className="um-btn sm"
+                        disabled={pickedViewers.size === 0}
+                        onClick={() => setCompose({ kind: 'sms', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
+                      >
+                        Text selected ({pickedViewers.size})
+                      </button>
+                    </div>
+                  </div>
+
                   {viewersLoading ? (
                     <div className="um-empty">Loading viewers…</div>
-                  ) : viewers.length === 0 ? (
+                  ) : viewersShown.length === 0 ? (
                     <div className="um-empty">
-                      <strong>No identified viewers yet</strong>
-                      Buyer view events will appear here when tracked
+                      <strong>{viewers.length === 0 ? 'No identified viewers yet' : 'No one matches this filter'}</strong>
+                      {viewers.length === 0 ? 'People who view, save or message about this listing appear here.' : ''}
                     </div>
                   ) : (
-                    viewers.map((v, i) => (
-                      <div className="pv-viewer-row" key={v._id || i}>
-                        <div className="pv-viewer-main">
-                          <div className="pv-viewer-top">
-                            <div>
-                              <div className="um-user-cell">
-                                {v.user?.imgUrl
-                                  ? <img className="um-avatar" src={v.user.imgUrl} alt="" />
-                                  : <span className="um-avatar">{(v.name || '?').charAt(0).toUpperCase()}</span>}
-                                <div className="um-user-copy">
-                                  <strong>{v.name}</strong>
-                                  <span>{v.email}</span>
-                                </div>
-                              </div>
-                              <div className="pv-viewer-meta">
-                                {v.phone && <span className="pv-chip">{v.phone}</span>}
-                                <span className="pv-chip loc">📍 Location: {v.location || '—'}</span>
-                                <span className="pv-chip">🕒 {timeAgo(v.lastViewedAt)}</span>
-                                <span className="pv-chip">👀 {v.viewCount} visits</span>
-                                <span className={`pv-chip ${v.saved ? 'yes' : 'no'}`}>❤️ Saved {v.saved ? 'Yes' : 'No'}</span>
-                                <span className={`pv-chip ${v.buyBox ? 'yes' : 'no'}`}>🤝 Buy Box {v.buyBox ? 'Yes' : 'No'}</span>
-                                <span className={`pv-chip ${v.contacted ? 'yes' : 'no'}`}>💬 Contacted {v.contacted ? 'Yes' : 'No'}</span>
-                                <span className={`pv-chip ${v.offered ? 'yes' : 'no'}`}>💰 Offer {v.offered ? 'Yes' : 'No'}</span>
-                              </div>
-                              <div className="pv-viewer-actions">
-                                {v.userId && (
-                                  <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>View Profile</button>
-                                )}
-                                {v.userId && (
-                                  <button
-                                    type="button"
-                                    className="um-btn sm"
-                                    onClick={() => navigate(`/admin/chats?user=${v.userId}`)}
-                                  >
-                                    Send Message
-                                  </button>
-                                )}
-                                {v.email && v.email !== '—' && (
-                                  <button type="button" className="um-btn sm" onClick={() => window.open(`mailto:${v.email}`)}>Send Email</button>
-                                )}
-                                <button
-                                  type="button"
-                                  className="um-btn sm"
-                                  onClick={() => {
-                                    const text = [v.name, v.email, v.phone, v.location].filter((x) => x && x !== '—').join(' · ')
-                                    navigator.clipboard?.writeText(text)
-                                    showToast('Contact copied')
-                                  }}
-                                >
-                                  Copy Contact
-                                </button>
-                                <button
-                                  type="button"
-                                  className="um-btn sm"
-                                  onClick={() => {
-                                    const note = window.prompt('Internal note for this buyer', viewerNote[v._id] || '')
-                                    if (note == null) return
-                                    const trimmed = note.trim()
-                                    setViewerNote((prev) => {
-                                      const next = { ...prev }
-                                      if (!trimmed) delete next[v._id]
-                                      else next[v._id] = trimmed
-                                      return next
-                                    })
-                                    showToast(trimmed ? 'Note saved' : 'Note removed')
-                                  }}
-                                >
-                                  {viewerNote[v._id] ? 'Edit Note' : 'Add Note'}
-                                </button>
-                              </div>
-                            </div>
-                            <div className="pv-score" title="Interest score">{v.score}</div>
-                          </div>
-                          {viewerNote[v._id] && (
-                            <div className="pv-viewer-note">
-                              <div className="pv-viewer-note-head">
-                                <em>Note</em>
-                                <button
-                                  type="button"
-                                  className="pv-viewer-note-delete"
-                                  onClick={() => {
-                                    setViewerNote((prev) => {
-                                      const next = { ...prev }
-                                      delete next[v._id]
-                                      return next
-                                    })
-                                    showToast('Note deleted')
-                                  }}
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                              <p>{viewerNote[v._id]}</p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))
+                    <div className="pv-vtable-wrap">
+                      <table className="pv-vtable">
+                        <thead>
+                          <tr>
+                            <th />
+                            <th>Buyer</th>
+                            <th>Location</th>
+                            <th title="Number of tracked page views">Visits</th>
+                            <th>Last viewed</th>
+                            <th>Saved</th>
+                            <th title="Whether this listing matches the buyer's Buy Box">Buy Box</th>
+                            <th>Message</th>
+                            <th>Offer</th>
+                            <th title="Interest score 0-100: visits 10 each (max 30) + saved 15 + Buy Box match 15 + message 15 + offer 25 + viewed within 7 days 5 (+5 within 24h)">Interest</th>
+                            <th>Contact</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {viewersShown.map((v, i) => {
+                            const key = v._id || i
+                            const yn = (b) => <span className={`pv-yn ${b ? 'yes' : 'no'}`}>{b ? 'Yes' : 'No'}</span>
+                            return (
+                              <tr key={key}>
+                                <td>
+                                  {v.userId && <input type="checkbox" className="um-check" checked={pickedViewers.has(v.userId)} onChange={() => togglePick(v.userId)} />}
+                                </td>
+                                <td>
+                                  <div className="um-user-cell">
+                                    {v.user?.imgUrl
+                                      ? <img className="um-avatar" src={v.user.imgUrl} alt="" />
+                                      : <span className="um-avatar">{v.isAnon ? '?' : (v.name || '?').charAt(0).toUpperCase()}</span>}
+                                    <div className="um-user-copy">
+                                      <strong>{v.name} <span className={`pv-badge ${v.isAnon ? 'anon' : 'reg'}`}>{v.isAnon ? 'Anonymous' : 'Registered'}</span></strong>
+                                      {v.email && <span>{v.email}</span>}
+                                      {v.phone && <span>{v.phone}</span>}
+                                      {v.isAnon && <span title={v.visitorId || ''}>Visitor {String(v.visitorId || v._id || '').replace('anon:', '').slice(0, 8)}</span>}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>{v.location || '—'}</td>
+                                <td><b>{v.viewCount}</b></td>
+                                <td title={v.lastViewedAt ? formatDate(v.lastViewedAt, true) : ''}>{v.lastViewedAt ? formatDate(v.lastViewedAt, true) : '—'}</td>
+                                <td>{yn(v.saved)}</td>
+                                <td>{v.hasBuyBox ? yn(v.buyBoxMatch) : <span className="pv-yn no" title="No Buy Box">No Buy Box</span>}</td>
+                                <td>{yn(v.messaged)}</td>
+                                <td>{yn(v.offered)}</td>
+                                <td><span className="pv-score" title="Interest score">{v.score}</span></td>
+                                <td>
+                                  <div className="pv-vactions">
+                                    {v.userId && <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>Profile</button>}
+                                    {v.userId && v.email && <button type="button" className="um-btn sm" onClick={() => setCompose({ kind: 'email', users: [{ id: v.userId, name: v.name }] })}>Email</button>}
+                                    {v.userId && v.phone && <button type="button" className="um-btn sm" onClick={() => setCompose({ kind: 'sms', users: [{ id: v.userId, name: v.name }] })}>SMS</button>}
+                                    {v.userId && <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/chats?user=${v.userId}`)}>Chat</button>}
+                                    {v.isAnon && <span className="um-muted" style={{ fontSize: 11 }}>Not logged in — no contact info</span>}
+                                  </div>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </div>
               )}
@@ -1056,6 +1109,16 @@ const AdminViews = () => {
             </div>
           </aside>
         </>
+      )}
+
+      {compose && (
+        <ContactModal
+          kind={compose.kind}
+          users={compose.users}
+          busy={sending}
+          onClose={() => setCompose(null)}
+          onSend={sendContact}
+        />
       )}
 
       {toast && <div className="um-toast" role="status">{toast}</div>}

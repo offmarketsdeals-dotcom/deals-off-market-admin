@@ -152,7 +152,6 @@ const AdminProperties = () => {
       saves: stats.saves,
       leads: stats.questions,
       offers: stats.offers,
-      matches: Math.round((stats.saves || 0) * 0.4),
     })
     setMetaTick((t) => t + 1)
   }, [insightsData, drawer?._id])
@@ -400,7 +399,7 @@ const AdminProperties = () => {
         saves: liveStats.saves ?? 0,
         leads: liveStats.questions ?? 0,
         offers: liveStats.offers ?? 0,
-        matches: Math.round((liveStats.saves || 0) * 0.4),
+        matches: null, // not measured on this page; see Property Views for real match counts
       }
     : drawer?.engagement
 
@@ -679,7 +678,7 @@ const AdminProperties = () => {
                         title={`Open ${s.label} analytics`}
                         onClick={() => navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)}
                       >
-                        <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
+                        <strong>{insightsLoading && !liveStats ? '…' : (s.value == null ? 'N/A' : Number(s.value || 0).toLocaleString())}</strong>
                         <em>{s.label}</em>
                       </button>
                     ))}
@@ -749,7 +748,7 @@ const AdminProperties = () => {
                       { tone: 'cyan', label: 'Offers', value: liveStats?.offers },
                     ].map((s) => (
                       <div key={s.label} className={`pm-drawer-stat t-${s.tone}`}>
-                        <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
+                        <strong>{insightsLoading && !liveStats ? '…' : (s.value == null ? 'N/A' : Number(s.value || 0).toLocaleString())}</strong>
                         <em>{s.label}</em>
                       </div>
                     ))}

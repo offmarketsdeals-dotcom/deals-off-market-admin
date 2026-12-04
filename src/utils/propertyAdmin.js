@@ -121,9 +121,13 @@ export const resolveStatus = (property, meta) => {
   return property?.propertyStatus || 'active'
 }
 
+// Heat score (0-100), computed only from real platform data:
+//   views 1 pt each (max 30) + saves 5 each (max 20) + Buy Box matches 3 each (max 15)
+//   + conversations 5 each (max 15) + offers 10 each (max 20).
+export const HEAT_FORMULA = 'Views 1 pt each (max 30) + saves 5 each (max 20) + Buy Box matches 3 each (max 15) + conversations 5 each (max 15) + offers 10 each (max 20)'
 export const heatScore = ({ views = 0, saves = 0, matches = 0, offers = 0, leads = 0 }) => {
-  const raw = views * 0.15 + saves * 4 + matches * 6 + offers * 10 + leads * 5
-  return Math.max(0, Math.min(100, Math.round(raw / Math.max(8, Math.sqrt(views + 1)))))
+  const pts = Math.min(30, views) + Math.min(20, saves * 5) + Math.min(15, matches * 3) + Math.min(15, leads * 5) + Math.min(20, offers * 10)
+  return Math.max(0, Math.min(100, Math.round(pts)))
 }
 
 export const interestScore = (viewer) => {
@@ -142,52 +146,32 @@ export const interestScore = (viewer) => {
   return Math.max(0, Math.min(100, Math.round(score)))
 }
 
-/** Stable engagement placeholders until per-property bulk metrics exist; drawer overwrites with live stats */
+export const formatDuration = (sec) => {
+  if (!sec || sec <= 0) return 'N/A'
+  const m = Math.floor(sec / 60)
+  const s = Math.round(sec % 60)
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+}
+
+/** Engagement for one listing. Every number comes from the API (liveEngagement); nothing is estimated. */
 export const estimateEngagement = (property) => {
-  const views = Number(property?.totalViews || 0)
-  const cached = getCachedMetrics()[String(property?._id)]
-  const live = property?.liveStats
-  if (live && !cached) {
-    // Real numbers computed by the API (no synthetic estimates).
-    return {
-      views: live.views ?? views,
-      unique: live.views ?? views,
-      saves: live.saves ?? 0,
-      matches: 0,
-      offers: live.offers ?? 0,
-      leads: live.conversations ?? 0,
-      conversations: live.conversations ?? 0,
-      shares: Number(property?.shares || 0),
-      avgTime: '—',
-      live: true,
-    }
-  }
-  if (cached) {
-    return {
-      views: cached.totalViews ?? views,
-      unique: cached.uniqueViewers ?? 0,
-      saves: cached.saves ?? 0,
-      matches: cached.matches ?? 0,
-      offers: cached.offers ?? 0,
-      leads: cached.leads ?? cached.questions ?? 0,
-      conversations: cached.conversations ?? property?.conversations ?? 0,
-      shares: cached.shares ?? property?.shares ?? 0,
-      avgTime: cached.avgTime || '—',
-      live: true,
-    }
-  }
+  const l = property?.liveEngagement || {}
   return {
-    views,
-    // Only real counters; per-property engagement is not estimated.
-    unique: 0,
-    saves: 0,
-    matches: 0,
-    offers: 0,
-    leads: 0,
-    conversations: Number(property?.conversations || 0),
+    views: Number(property?.totalViews || 0),
+    unique: l.uniqueViewers ?? 0,
+    registered: l.registeredViewers ?? 0,
+    anonymous: l.anonymousViewers ?? 0,
+    saves: l.saves ?? 0,
+    matches: l.matches ?? 0,
+    offers: l.offers ?? 0,
+    leads: l.conversations ?? property?.conversations ?? 0,
+    conversations: l.conversations ?? property?.conversations ?? 0,
     shares: Number(property?.shares || 0),
-    avgTime: '—',
-    live: false,
+    avgTime: formatDuration(l.avgTimeSec),
+    lastViewedAt: l.lastViewedAt || null,
+    views7d: l.views7d ?? 0,
+    viewsPrev7d: l.viewsPrev7d ?? 0,
+    live: true,
   }
 }
 
