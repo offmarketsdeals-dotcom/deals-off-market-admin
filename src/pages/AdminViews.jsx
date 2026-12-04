@@ -1069,7 +1069,7 @@ const AdminViews = () => {
                                       <strong>{v.name} <span className={`pv-badge ${v.isAnon ? 'anon' : 'reg'}`}>{v.isAnon ? 'Anonymous' : 'Registered'}</span></strong>
                                       {v.email && <span>{v.email}</span>}
                                       {v.phone && <span>{v.phone}</span>}
-                                      {v.isAnon && <span title={v.visitorId || ''}>Visitor {String(v.visitorId || v._id || '').replace('anon:', '').slice(0, 8)}</span>}
+                                      {v.isAnon && <span title={v.visitorId || ''}>{(() => { const id = String(v.visitorId || v._id || '').replace('anon:', '').replace('unknown', '').slice(0, 8); return id ? 'Visitor ' + id : 'Browser not identified' })()}</span>}
                                     </div>
                                   </div>
                                 </td>

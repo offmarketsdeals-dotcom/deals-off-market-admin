@@ -177,7 +177,7 @@ const AdminUsers = () => {
     const sellers = enriched.filter((u) => u.listingsCount > 0 || u.role === 'Seller').length
     const buyBoxes = enriched.filter((u) => u.buyBoxCompleted).length
     const totalProps = propsData?.meta?.count ?? (propsData?.data || []).length
-    const revenue = business.revenueThisMonth ?? business.mrr ?? 0
+    const revenue = business.revenueThisMonth ?? null // paid Stripe invoices this month; null = unavailable
     const messages = mActivity.messagesSentToday ?? mActivity.newConversationsToday ?? 0
     return {
       users: allData?.meta?.count ?? enriched.length,
@@ -187,11 +187,11 @@ const AdminUsers = () => {
       buyBoxes,
       buyBoxesDelta: trend7d(enriched.filter((u) => u.buyBoxCompleted)),
       revenue,
-      revenueDelta: 1,
+      revenueDelta: null,
       properties: totalProps,
       propertiesDelta: trend7d(propsData?.data || []),
       messages,
-      messagesDelta: 3,
+      messagesDelta: null,
     }
   }, [enriched, allData, propsData, business, mActivity])
 
@@ -532,7 +532,7 @@ const AdminUsers = () => {
     { id: 'users', tone: 'blue', icon: 'users', label: 'Users', value: stats.users, delta: stats.usersDelta, hint: 'Showing all users' },
     { id: 'sellers', tone: 'purple', icon: 'sellers', label: 'Sellers', value: stats.sellers, delta: stats.sellersDelta, hint: 'Filtered to sellers' },
     { id: 'buybox', tone: 'green', icon: 'buybox', label: 'Buy Boxes', value: stats.buyBoxes, delta: stats.buyBoxesDelta, hint: 'Filtered to users with buy boxes' },
-    { id: 'revenue', tone: 'orange', icon: 'revenue', label: 'Revenue', value: money(stats.revenue), delta: stats.revenueDelta, hint: 'Filtered to paid subscribers' },
+    { id: 'revenue', tone: 'orange', icon: 'revenue', label: 'Revenue (MTD)', value: stats.revenue == null ? 'N/A' : money(stats.revenue), delta: stats.revenueDelta, hint: 'Paid invoices this month; filtered to paid subscribers' },
     { id: 'properties', tone: 'cyan', icon: 'properties', label: 'Properties', value: stats.properties, delta: stats.propertiesDelta, hint: 'Opening properties' },
     { id: 'messages', tone: 'pink', icon: 'messages', label: 'Messages', value: stats.messages, delta: stats.messagesDelta, hint: 'Opening chats' },
   ]
