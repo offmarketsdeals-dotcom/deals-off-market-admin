@@ -250,7 +250,9 @@ const AdminSmsReport = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghlSettings.autoSync, ghlConnected])
 
+  const creditsKnown = smsLive.remainingCredits != null // only when a credit budget is configured
   const creditsRemaining = (smsLive.remainingCredits ?? 0) + creditBoost
+  const fmtCredits = (n) => (creditsKnown ? Number(n).toLocaleString() : 'N/A')
   const creditsUsedMonth = smsLive.usedThisMonth != null ? Number(smsLive.usedThisMonth) : 0
   const lowCredits = smsLive.remainingCredits != null && Number(creditsRemaining) < 2500
 
@@ -851,7 +853,7 @@ const AdminSmsReport = () => {
         <div className="smsa-head-actions">
           <div className={`smsa-credits${lowCredits ? ' low' : ''}`}>
             <div className="smsa-credits-copy">
-              <span>SMS Credits: <strong>{Number(creditsRemaining).toLocaleString()}</strong> remaining</span>
+              <span>SMS Credits: <strong>{fmtCredits(creditsRemaining)}</strong>{creditsKnown ? ' remaining' : ' (balance not connected)'}</span>
               <em>Used this month: {Number(creditsUsedMonth).toLocaleString()}</em>
               {lowCredits && <strong className="smsa-low-warn">Low credits — top up soon</strong>}
             </div>
@@ -1909,7 +1911,7 @@ const AdminSmsReport = () => {
             </div>
             <div className="smsa-modal-body">
               <p className="smsa-modal-lead">
-                Current balance: <strong>{Number(creditsRemaining).toLocaleString()}</strong> credits
+                Current balance: <strong>{fmtCredits(creditsRemaining)}</strong> credits
               </p>
               <div className="smsa-credit-packs">
                 {[
@@ -1976,9 +1978,9 @@ const AdminSmsReport = () => {
                 Auto-sync campaign results from GHL
               </label>
               <div className="smsa-health-stats smsa-manage-stats">
-                <div><em>Credits remaining</em><strong>{Number(creditsRemaining).toLocaleString()}</strong></div>
+                <div><em>Credits remaining</em><strong>{fmtCredits(creditsRemaining)}</strong></div>
                 <div><em>Used this month</em><strong>{Number(creditsUsedMonth).toLocaleString()}</strong></div>
-                <div><em>Budget</em><strong>{Number(smsLive.creditBudget || 20000).toLocaleString()}</strong></div>
+                <div><em>Budget</em><strong>{smsLive.creditBudget != null ? Number(smsLive.creditBudget).toLocaleString() : 'N/A'}</strong></div>
                 <div><em>Failed rate</em><strong>{deliverability.failedRate}%</strong></div>
               </div>
             </div>

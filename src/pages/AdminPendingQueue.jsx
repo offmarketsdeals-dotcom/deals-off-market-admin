@@ -452,12 +452,12 @@ export default function AdminPendingQueue() {
     return {
       pending: pending || cc.waitingApproval || 0,
       urgent,
-      response: '02:14',
-      resolution: '18:32',
-      resolvedToday: resolvedToday || 3,
+      response: 'N/A',
+      resolution: 'N/A',
+      resolvedToday,
       vip,
       overdue,
-      sla: overdue ? Math.max(72, 100 - overdue * 4) : 94,
+      sla: null, // no SLA targets are defined, so no compliance figure exists
     }
   }, [tickets, ccData])
 
@@ -596,14 +596,14 @@ export default function AdminPendingQueue() {
 
       <div className="paq-kpis">
         {[
-          { label: 'Total Pending', value: stats.pending, delta: '+6.2%', up: true, tone: 'blue' },
-          { label: 'Urgent Tickets', value: stats.urgent, delta: '+2', up: false, tone: 'red' },
-          { label: 'Avg. Response Time', value: stats.response, sub: 'vs last 7 days', tone: 'teal' },
-          { label: 'Avg. Resolution Time', value: stats.resolution, sub: 'vs last 7 days', tone: 'purple' },
-          { label: 'Resolved Today', value: stats.resolvedToday, delta: '+18%', up: true, tone: 'green' },
-          { label: 'VIP Pending', value: stats.vip, delta: '+1', up: true, tone: 'gold' },
-          { label: 'Overdue Tickets', value: stats.overdue, delta: '-4%', up: true, tone: 'orange' },
-          { label: 'SLA Compliance', value: `${stats.sla}%`, delta: '+2.1%', up: true, tone: 'indigo' },
+          { label: 'Total Pending', value: stats.pending, tone: 'blue' },
+          { label: 'Urgent Tickets', value: stats.urgent, tone: 'red' },
+          { label: 'Avg. Response Time', value: stats.response, sub: 'Not tracked yet', tone: 'teal' },
+          { label: 'Avg. Resolution Time', value: stats.resolution, sub: 'Not tracked yet', tone: 'purple' },
+          { label: 'Resolved Today', value: stats.resolvedToday, tone: 'green' },
+          { label: 'VIP Pending', value: stats.vip, tone: 'gold' },
+          { label: 'Overdue Tickets', value: stats.overdue, tone: 'orange' },
+          { label: 'SLA Compliance', value: stats.sla == null ? 'N/A' : `${stats.sla}%`, tone: 'indigo' },
         ].map((k) => (
           <div key={k.label} className={`paq-kpi t-${k.tone}`}>
             <em>{k.label}</em>

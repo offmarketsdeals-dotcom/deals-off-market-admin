@@ -529,13 +529,13 @@ const AdminEmailReport = () => {
     const deals = campaigns.reduce((a, c) => a + c.deals, 0)
     const revenue = campaigns.reduce((a, c) => a + c.revenue, 0)
     return [
-      { label: 'Sent', value: sent.toLocaleString(), delta: '+18.6%', up: true, tone: 'blue', sub: null },
-      { label: 'Delivered', value: delivered.toLocaleString(), delta: '+16.4%', up: true, tone: 'green', sub: `${pct(delivered, sent)}% rate` },
-      { label: 'Open Rate', value: `${openRate}%`, delta: '+9.3%', up: true, tone: 'teal', sub: null },
-      { label: 'Click Rate', value: `${clickRate}%`, delta: '+6.7%', up: true, tone: 'purple', sub: null },
-      { label: 'Replies', value: replies.toLocaleString(), delta: '+14.2%', up: true, tone: 'orange', sub: null },
-      { label: 'Deals Generated', value: deals.toLocaleString(), delta: '+19.1%', up: true, tone: 'gold', sub: null },
-      { label: 'Revenue Generated', value: `$${revenue.toLocaleString()}`, delta: '+27.3%', up: true, tone: 'indigo', sub: null },
+      { label: 'Sent', value: sent.toLocaleString(), tone: 'blue', sub: null },
+      { label: 'Delivered', value: delivered.toLocaleString(), tone: 'green', sub: `${pct(delivered, sent)}% rate` },
+      { label: 'Open Rate', value: `${openRate}%`, tone: 'teal', sub: null },
+      { label: 'Click Rate', value: `${clickRate}%`, tone: 'purple', sub: null },
+      { label: 'Replies', value: replies.toLocaleString(), tone: 'orange', sub: null },
+      { label: 'Deals Generated', value: deals.toLocaleString(), tone: 'gold', sub: null },
+      { label: 'Revenue Generated', value: `$${revenue.toLocaleString()}`, tone: 'indigo', sub: null },
     ]
   }, [stats, logs.length, campaigns])
 
@@ -559,12 +559,13 @@ const AdminEmailReport = () => {
   }, [chartLabels, stats])
 
   const funnel = useMemo(() => {
-    const sent = stats.sent || logs.length || 1
-    const delivered = stats.delivered || Math.round(sent * 0.97)
-    const opened = stats.opened || Math.round(delivered * 0.48)
-    const clicked = stats.clicked || Math.round(opened * 0.33)
-    const replied = Math.max(1, Math.round(clicked * 0.18))
-    const deals = Math.max(0, Math.round(replied * 0.22))
+    // Real counts only. Replies and deals are not tracked, so they stay at 0.
+    const sent = stats.sent || logs.length || 0
+    const delivered = stats.delivered || 0
+    const opened = stats.opened || 0
+    const clicked = stats.clicked || 0
+    const replied = 0
+    const deals = 0
     const stages = [
       { label: 'Sent', value: sent },
       { label: 'Delivered', value: delivered },
@@ -573,7 +574,7 @@ const AdminEmailReport = () => {
       { label: 'Replied', value: replied },
       { label: 'Deals', value: deals },
     ]
-    return stages.map((s) => ({ ...s, pct: pct(s.value, sent) }))
+    return stages.map((s) => ({ ...s, pct: pct(s.value, sent || 1) }))
   }, [stats, logs.length])
 
   const audienceBreakdown = useMemo(() => {
@@ -710,7 +711,6 @@ const AdminEmailReport = () => {
           <div key={k.label} className={`emc-kpi t-${k.tone}`}>
             <em>{k.label}</em>
             <strong>{k.value}</strong>
-            <span className={k.up ? 'up' : 'down'}>{k.delta}</span>
             {k.sub ? <span className="sub">{k.sub}</span> : null}
           </div>
         ))}
@@ -799,17 +799,11 @@ const AdminEmailReport = () => {
                         <td>
                           <span className="emc-rate">
                             {c.openRate}%
-                            <i className={c.openDelta >= 0 ? 'up' : 'down'}>
-                              {c.openDelta >= 0 ? '↑' : '↓'}
-                            </i>
                           </span>
                         </td>
                         <td>
                           <span className="emc-rate">
                             {c.clickRate}%
-                            <i className={c.clickDelta >= 0 ? 'up' : 'down'}>
-                              {c.clickDelta >= 0 ? '↑' : '↓'}
-                            </i>
                           </span>
                         </td>
                         <td>{c.replied}</td>
