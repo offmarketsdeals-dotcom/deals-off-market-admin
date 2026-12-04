@@ -498,7 +498,7 @@ const Dashboard = () => {
     { label: 'Revenue Today', value: moneyOrNA(business.revenueToday), href: null, tone: 'green' },
     { label: 'Revenue This Month', value: moneyOrNA(business.revenueThisMonth), href: null, tone: 'blue' },
     { label: 'Active Subscriptions', value: business.activeSubscriptions ?? 0, href: '/admin/users', tone: 'purple' },
-    { label: 'Renewals This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users', tone: 'teal' },
+    { label: 'Subscriptions Updated This Month', value: business.renewalsThisMonth ?? 0, href: '/admin/users', tone: 'teal' },
     { label: 'Failed Payments', value: business.failedPayments ?? 0, href: '/admin/users', tone: 'red' },
     { label: 'Trial Users', value: business.trialUsers ?? 0, href: '/admin/users', tone: 'orange' },
     { label: 'Free Users', value: metrics.subscribers.free, href: '/admin/users', tone: 'indigo' },

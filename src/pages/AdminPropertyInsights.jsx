@@ -209,7 +209,7 @@ export default function AdminPropertyInsights() {
     return [...byId.values()].map((v) => enrichBuyer(v, { savedIds, offerIds, messageIds }))
   }, [viewersData, savesData, offersData, questionsData, savedIds, offerIds, messageIds, crmTick, property])
 
-  const matchesApprox = Math.round((stats.saves || 0) * 0.45)
+  const matchesApprox = Number(stats.matches || 0) // real count of Buy Boxes this listing satisfies
   const closedDeals = property?.propertyStatus === 'sold' ? 1 : 0
   const avgTimeSec = useMemo(() => {
     if (!buyers.length) return 0
@@ -271,16 +271,12 @@ export default function AdminPropertyInsights() {
   const deviceMap = useMemo(() => {
     const map = { Desktop: 0, Mobile: 0, Tablet: 0 }
     buyers.forEach((b) => { map[b.device] = (map[b.device] || 0) + 1 })
-    if (!buyers.length) { map.Desktop = 62; map.Mobile = 30; map.Tablet = 8 }
     return map
   }, [buyers])
 
   const browserMap = useMemo(() => {
     const map = {}
     buyers.forEach((b) => { map[b.browser] = (map[b.browser] || 0) + 1 })
-    if (!Object.keys(map).length) {
-      return { Chrome: 55, Safari: 22, Edge: 12, Firefox: 8, Other: 3 }
-    }
     return map
   }, [buyers])
 
@@ -322,13 +318,13 @@ export default function AdminPropertyInsights() {
   }, [offersData, savesData, buyers])
 
   const kpis = [
-    { label: 'Total Views', value: fmt(stats.totalViews), delta: '+12%', up: true, color: '#3B82F6', bg: '#EFF6FF', spark: spark(11) },
-    { label: 'Unique Visitors', value: fmt(stats.uniqueViewers), delta: '+8%', up: true, color: '#6366F1', bg: '#EEF2FF', spark: spark(23) },
-    { label: 'Buy Box Matches', value: fmt(matchesApprox), delta: '+5%', up: true, color: '#8B5CF6', bg: '#F5F3FF', spark: spark(31) },
-    { label: 'Messages', value: fmt(stats.conversations), delta: stats.conversations ? '+15%' : '0%', up: true, color: '#F59E0B', bg: '#FFFBEB', spark: spark(41) },
-    { label: 'Saves', value: fmt(stats.saves), delta: '+9%', up: true, color: '#EC4899', bg: '#FDF2F8', spark: spark(47) },
-    { label: 'Offers Submitted', value: fmt(stats.offers), delta: stats.offers ? '+22%' : '0%', up: true, color: '#EF4444', bg: '#FEF2F2', spark: spark(53) },
-    { label: 'Avg. Time on Listing', value: formatDuration(avgTimeSec), delta: '+3%', up: true, color: '#14B8A6', bg: '#F0FDFA', spark: spark(59) },
+    { label: 'Total Views', value: fmt(stats.totalViews), delta: '', color: '#3B82F6', bg: '#EFF6FF', spark: spark(11) },
+    { label: 'Unique Visitors', value: fmt(stats.uniqueViewers), delta: '', color: '#6366F1', bg: '#EEF2FF', spark: spark(23) },
+    { label: 'Buy Box Matches', value: fmt(matchesApprox), delta: '', color: '#8B5CF6', bg: '#F5F3FF', spark: spark(31) },
+    { label: 'Messages', value: fmt(stats.conversations), delta: '', color: '#F59E0B', bg: '#FFFBEB', spark: spark(41) },
+    { label: 'Saves', value: fmt(stats.saves), delta: '', color: '#EC4899', bg: '#FDF2F8', spark: spark(47) },
+    { label: 'Offers Submitted', value: fmt(stats.offers), delta: '', color: '#EF4444', bg: '#FEF2F2', spark: spark(53) },
+    { label: 'Avg. Time on Listing', value: avgTimeSec ? formatDuration(avgTimeSec) : 'N/A', delta: '', color: '#14B8A6', bg: '#F0FDFA', spark: spark(59) },
   ]
 
   const viewsChart = {
@@ -491,8 +487,7 @@ export default function AdminPropertyInsights() {
             </div>
             <div className="ppi-kpi-val">{k.value}</div>
             <div className="ppi-kpi-bot">
-              <span className={k.up ? 'up' : 'down'}>{k.delta}</span>
-              <Sparkline values={k.spark} color={k.color} />
+
             </div>
           </div>
         ))}
@@ -703,50 +698,8 @@ export default function AdminPropertyInsights() {
               </ul>
             </div>
             <div className="ppi-card">
-              <div className="ppi-card-h"><h3>Device Breakdown</h3></div>
-              <div className="ppi-mini-donut">
-                <Doughnut
-                  data={{
-                    labels: Object.keys(deviceMap),
-                    datasets: [{ data: Object.values(deviceMap), backgroundColor: ['#3B82F6', '#22C55E', '#F59E0B'], borderWidth: 0 }],
-                  }}
-                  options={donutOpts}
-                />
-              </div>
-              <ul className="ppi-legend compact">
-                {Object.entries(deviceMap).map(([name, count], i) => (
-                  <li key={name}>
-                    <span className="dot" style={{ background: ['#3B82F6', '#22C55E', '#F59E0B'][i] }} />
-                    <span className="name">{name}</span>
-                    <span className="pct">{pct(count, Object.values(deviceMap).reduce((a, b) => a + b, 0) || 1)}%</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="ppi-card">
-              <div className="ppi-card-h"><h3>Browser Breakdown</h3></div>
-              <div className="ppi-mini-donut">
-                <Doughnut
-                  data={{
-                    labels: Object.keys(browserMap),
-                    datasets: [{
-                      data: Object.values(browserMap),
-                      backgroundColor: ['#3B82F6', '#64748B', '#8B5CF6', '#F59E0B', '#94A3B8'],
-                      borderWidth: 0,
-                    }],
-                  }}
-                  options={donutOpts}
-                />
-              </div>
-              <ul className="ppi-legend compact">
-                {Object.entries(browserMap).map(([name, count], i) => (
-                  <li key={name}>
-                    <span className="dot" style={{ background: ['#3B82F6', '#64748B', '#8B5CF6', '#F59E0B', '#94A3B8'][i % 5] }} />
-                    <span className="name">{name}</span>
-                    <span className="pct">{pct(count, Object.values(browserMap).reduce((a, b) => a + b, 0) || 1)}%</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="ppi-card-h"><h3>Device &amp; Browser</h3></div>
+              <p className="um-muted" style={{ margin: 0, fontSize: 12 }}>Visitor device and browser are not recorded yet, so no breakdown is shown.</p>
             </div>
           </div>
         </div>
@@ -832,12 +785,10 @@ export default function AdminPropertyInsights() {
               <div className="ppi-av">{seller?.profileImage ? <img src={seller.profileImage} alt="" /> : initials(sellerName)}</div>
               <div>
                 <strong>{sellerName}</strong>
-                <span className="stars">★★★★★</span>
               </div>
             </div>
             <ul className="ppi-seller-stats">
               <li><span>Total Listings</span><strong>{seller?.propertiesCount ?? '—'}</strong></li>
-              <li><span>Avg. Response</span><strong>~2h</strong></li>
               <li><span>Deals Closed</span><strong>{closedDeals}</strong></li>
               <li><span>Conversion</span><strong>{pct((stats.offers || 0) + (stats.conversations || 0), stats.totalViews || 1)}%</strong></li>
             </ul>

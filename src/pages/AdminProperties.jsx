@@ -168,11 +168,11 @@ const AdminProperties = () => {
       total: allData?.meta?.count ?? enriched.length,
       active, under, sold, pending, paused, totalViews, totalLeads,
       totalDelta: trend7d(enriched),
-      activeDelta: 3,
-      underDelta: 5,
-      soldDelta: 15,
-      viewsDelta: 18,
-      leadsDelta: 22,
+      activeDelta: null, // week-over-week change is not computed for these, so none is shown
+      underDelta: null,
+      soldDelta: null,
+      viewsDelta: null,
+      leadsDelta: null,
     }
   }, [enriched, allData])
 
@@ -458,9 +458,11 @@ const AdminProperties = () => {
             <div className="um-kpi-value">
               {isLoading ? <span className="um-skel" style={{ width: 48, height: 24 }} /> : Number(k.value).toLocaleString()}
             </div>
-            <span className={`um-kpi-delta ${k.delta >= 0 ? 'up' : 'down'}`}>
-              {k.delta >= 0 ? '+' : ''}{k.delta}% vs last 7 days
-            </span>
+            {k.delta != null && (
+              <span className={`um-kpi-delta ${k.delta >= 0 ? 'up' : 'down'}`}>
+                {k.delta >= 0 ? '+' : ''}{k.delta}% vs last 7 days
+              </span>
+            )}
           </div>
         ))}
       </div>
