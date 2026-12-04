@@ -117,12 +117,8 @@ export const isVerified = (user, meta) => Boolean(
   || meta?.phoneVerified
 )
 
-/** Pseudo IP for display until login history is wired on the backend */
-export const displayIp = (userId) => {
-  if (!userId) return '—'
-  const hash = String(userId).split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-  return `192.168.${(hash % 200) + 1}.${(hash % 250) + 1}`
-}
+/** No login history is recorded yet, so never invent an IP address. */
+export const displayIp = () => '—'
 
 export const displayCountry = (user) => {
   if (user?.country) return user.country
@@ -149,7 +145,7 @@ export const enrichUser = (user, { listingCount = 0, tier = null, revenue = 0, m
       ? String(m.subscription).toLowerCase()
       : (tier || 'basic'),
     credits: m.credits ?? 0,
-    tempPassword: m.tempPassword || null,
+    tempPassword: null, // never persisted client-side
     verified: isVerified(user, m),
     country: displayCountry(user),
     lastIp: user.lastLoginIp || displayIp(user._id),

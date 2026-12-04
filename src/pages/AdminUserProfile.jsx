@@ -1038,7 +1038,6 @@ const AdminUserProfile = () => {
                             const res = await resetPasswordMutation.mutateAsync({ userId: user._id })
                             const temporaryPassword = res?.data?.temporaryPassword
                             if (!temporaryPassword) throw new Error('No password returned')
-                            patchMeta({ tempPassword: temporaryPassword })
                             setResetResult(temporaryPassword)
                             showToast('Password reset')
                           } catch (e) {

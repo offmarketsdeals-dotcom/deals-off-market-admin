@@ -100,10 +100,8 @@ export const classifyBuyerType = (user, flags = {}) => {
   return BUYER_TYPES[s % BUYER_TYPES.length]
 }
 
-export const displayIp = (id) => {
-  const h = seed(id)
-  return `${10 + (h % 200)}.${(h % 250)}.${(h * 3) % 250}.${(h * 7) % 250}`
-}
+// Visitor IPs are not tracked; never invent one.
+export const displayIp = () => '—'
 
 /**
  * Enrich raw viewer + engagement flags into a Buyer Intelligence row.

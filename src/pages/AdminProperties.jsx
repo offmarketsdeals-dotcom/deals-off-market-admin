@@ -345,7 +345,7 @@ const AdminProperties = () => {
         )
         break
       case 'approve':
-        applyPropertyPatch(property, { adminStatus: 'ok', propertyStatus: 'active' }, 'Listing approved')
+        applyPropertyPatch(property, { adminStatus: 'ok' }, 'Listing approved')
         break
       case 'reject':
         applyPropertyPatch(property, { adminStatus: 'rejected' }, 'Listing rejected')

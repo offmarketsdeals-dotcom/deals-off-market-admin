@@ -383,7 +383,6 @@ export default function AdminPendingQueue() {
       await updatePropertyMutation.mutateAsync({
         propertyId: propId,
         adminStatus,
-        ...(adminStatus === 'ok' ? { propertyStatus: 'active' } : {}),
       })
       await refetchApprovals()
       if (drawer?.id === ticket.id) setDrawer(null)
@@ -667,7 +666,6 @@ export default function AdminPendingQueue() {
                       approvals.map((t) => updatePropertyMutation.mutateAsync({
                         propertyId: t.raw._id,
                         adminStatus: 'ok',
-                        propertyStatus: 'active',
                       }))
                     )
                     await refetchApprovals()

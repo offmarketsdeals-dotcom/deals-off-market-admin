@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import {
@@ -158,6 +159,7 @@ const AdminLayout = () => {
   const [openSection, setOpenSection] = useState(null)
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const location = useLocation()
 
   useEffect(() => {
@@ -294,7 +296,7 @@ const AdminLayout = () => {
             <button
               type="button"
               className="topbar-refresh"
-              onClick={() => window.location.reload()}
+              onClick={() => queryClient.invalidateQueries()}
               aria-label="Refresh data"
             >
               {ICONS.refresh}

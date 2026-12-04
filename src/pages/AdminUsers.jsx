@@ -990,12 +990,10 @@ const AdminUsers = () => {
                       const targets = modal.users?.length
                         ? modal.users
                         : (modal.user ? [modal.user] : [])
-                      targets.forEach((u) => {
-                        const prev = getUserMeta(u._id)
-                        const coupons = [...(prev.coupons || []), { code, at: new Date().toISOString() }]
-                        bumpMeta(u._id, { coupons, lastCoupon: code })
-                      })
-                      showToast(`Coupon ${code} granted`)
+                      // Coupons are not connected to billing yet. Never claim success
+                      // for something that was only stored in this browser.
+                      void targets
+                      showToast('Coupons are not connected to billing yet - nothing was granted.')
                       setModal(null)
                       setSelected(new Set())
                     }}
@@ -1023,10 +1021,8 @@ const AdminUsers = () => {
                         showToast('Enter a valid credit amount')
                         return
                       }
-                      const prev = getUserMeta(modal.user._id)
-                      const nextCredits = Number(prev.credits || 0) + amount
-                      bumpMeta(modal.user._id, { credits: nextCredits })
-                      showToast(`+$${amount} credit → balance $${nextCredits}`)
+                      // Wallet credit has no backend yet; do not fake a balance.
+                      showToast('Wallet credits are not connected to billing yet - nothing was granted.')
                       setModal(null)
                     }}
                   >
@@ -1070,7 +1066,6 @@ const AdminUsers = () => {
                           try {
                             const res = await resetPasswordMutation.mutateAsync({ userId: modal.user._id })
                             const temporaryPassword = res?.data?.temporaryPassword
-                            bumpMeta(modal.user._id, { tempPassword: temporaryPassword })
                             setModal({ type: 'resetPassword', user: modal.user, result: { temporaryPassword } })
                             showToast('Password reset')
                           } catch (e) {
