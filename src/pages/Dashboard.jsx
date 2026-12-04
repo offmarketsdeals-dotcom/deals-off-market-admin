@@ -553,7 +553,7 @@ const Dashboard = () => {
     { label: 'Delivery Rate', value: sms.deliveryRate == null ? 'N/A' : `${sms.deliveryRate}%`, href: '/admin/sms?metric=delivered' },
     { label: 'Failed', value: sms.failed, href: '/admin/sms?metric=failed' },
     { label: 'Opt-Outs', value: sms.optOuts, href: '/admin/sms?metric=optouts' },
-    { label: 'Remaining Credits', value: sms.remainingCredits == null ? 'N/A' : Number(sms.remainingCredits).toLocaleString(), href: '/admin/sms?metric=credits' },
+    { label: 'SMS Budget Left', value: sms.remainingCredits == null ? 'N/A' : Number(sms.remainingCredits).toLocaleString(), href: '/admin/sms?metric=credits' },
   ]
 
   const pendingQueue = [

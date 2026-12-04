@@ -853,7 +853,7 @@ const AdminSmsReport = () => {
         <div className="smsa-head-actions">
           <div className={`smsa-credits${lowCredits ? ' low' : ''}`}>
             <div className="smsa-credits-copy">
-              <span>SMS Credits: <strong>{fmtCredits(creditsRemaining)}</strong>{creditsKnown ? ' remaining' : ' (balance not connected)'}</span>
+              <span>SMS budget: <strong>{fmtCredits(creditsRemaining)}</strong>{creditsKnown ? ' left of the monthly budget set in settings (not the GHL wallet balance)' : ' (not configured)'}</span>
               <em>Used this month: {Number(creditsUsedMonth).toLocaleString()}</em>
               {lowCredits && <strong className="smsa-low-warn">Low credits — top up soon</strong>}
             </div>
@@ -1978,9 +1978,9 @@ const AdminSmsReport = () => {
                 Auto-sync campaign results from GHL
               </label>
               <div className="smsa-health-stats smsa-manage-stats">
-                <div><em>Credits remaining</em><strong>{fmtCredits(creditsRemaining)}</strong></div>
+                <div><em>Budget remaining</em><strong>{fmtCredits(creditsRemaining)}</strong></div>
                 <div><em>Used this month</em><strong>{Number(creditsUsedMonth).toLocaleString()}</strong></div>
-                <div><em>Budget</em><strong>{smsLive.creditBudget != null ? Number(smsLive.creditBudget).toLocaleString() : 'N/A'}</strong></div>
+                <div><em>Monthly budget (config)</em><strong>{smsLive.creditBudget != null ? Number(smsLive.creditBudget).toLocaleString() : 'N/A'}</strong></div>
                 <div><em>Failed rate</em><strong>{deliverability.failedRate}%</strong></div>
               </div>
             </div>
