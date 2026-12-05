@@ -55,21 +55,6 @@ const daysAgo = (n) => {
   return d
 }
 
-const trend7d = (items) => {
-  const start = daysAgo(7)
-  const prevStart = daysAgo(14)
-  let cur = 0
-  let prev = 0
-  items.forEach((it) => {
-    if (!it.createdAt) return
-    const d = new Date(it.createdAt)
-    if (d >= start) cur++
-    else if (d >= prevStart) prev++
-  })
-  if (prev === 0) return cur > 0 ? 100 : 0
-  return Math.round(((cur - prev) / prev) * 1000) / 10
-}
-
 const timeAgo = (date) => {
   const diff = Date.now() - new Date(date).getTime()
   const mins = Math.floor(diff / 60000)
@@ -370,9 +355,9 @@ const Dashboard = () => {
       }))
 
     return {
-      totalUsers, usersTrend: trend7d(allUsers), totalProperties, active, sold, pendingProps, totalViews,
+      totalUsers, totalProperties, active, sold, pendingProps, totalViews,
       activeBuyBoxes: buyBoxUsers.length, newBuyBoxThisWeek, withoutBuyBox, newUsersThisWeek,
-      topProperty, topSellers, recent, propTrend: trend7d(allProperties),
+      topProperty, topSellers, recent, newPropsThisWeek: allProperties.filter((p) => p.createdAt && new Date(p.createdAt) >= daysAgo(7)).length,
       subscribers: {
         // Headline = paid (Premium + VIP); subline shows full Free · Premium · VIP split
         total: paidSubscribers,
@@ -429,7 +414,7 @@ const Dashboard = () => {
 
   /* ---- Primary stats ---- */
   const primaryStats = [
-    { tone: 'blue', icon: 'users', label: 'Total Users', value: metrics.totalUsers, delta: metrics.usersTrend, href: '/admin/users' },
+    { tone: 'blue', icon: 'users', label: 'Total Users', value: metrics.totalUsers, sub: `${metrics.newUsersThisWeek} new in the last 7 days`, href: '/admin/users' },
     {
       tone: 'purple',
       icon: 'star',
@@ -438,7 +423,7 @@ const Dashboard = () => {
       sub: `${metrics.subscribers.free} Free · ${metrics.subscribers.premium} Premium · ${metrics.subscribers.vip} VIP`,
       href: '/admin/users?filter=subscribers',
     },
-    { tone: 'orange', icon: 'briefcase', label: 'Active Deals', value: metrics.active, delta: metrics.propTrend, href: '/admin/properties?status=active' },
+    { tone: 'orange', icon: 'briefcase', label: 'Active Listings', value: metrics.active, sub: `${metrics.newPropsThisWeek} new in the last 7 days`, href: '/admin/properties?status=active' },
     { tone: 'green', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, delta: null, href: '/admin/buyboxes' },
     { tone: 'gold', icon: 'dollar', label: 'Revenue (MTD)', value: moneyOrNA(business.revenueThisMonth), delta: null, sub: business.revenueAvailable === false ? 'Stripe data unavailable' : 'Paid invoices this month', href: null },
   ]
@@ -753,7 +738,7 @@ const Dashboard = () => {
 
         <Card
           title="Top Sellers"
-          note="This month"
+          note="All time, ranked by total views"
           action={<button type="button" className="ds-link" onClick={() => navigate('/admin/users')}>View all <Icon name="arrow" size={13} /></button>}
         >
           {metrics.topSellers.length > 0 ? (
