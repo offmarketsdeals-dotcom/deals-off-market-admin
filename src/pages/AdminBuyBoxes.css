@@ -96,3 +96,11 @@
 .bb-matches li { border: 1px solid var(--ui-border); border-radius: var(--ui-r-md); padding: 10px; }
 .bb-matches li:hover { border-color: var(--ui-gold-edge); background: var(--ui-gold-tint); }
 @media (max-width: 480px) { .bb-dl { grid-template-columns: 1fr; } }
+
+/* Fit 1280-1440 desktop widths without hiding the View button */
+.bb-table { min-width: 0; }
+.bb-table th, .bb-table td { padding-left: 9px; padding-right: 9px; }
+.bb-chips { max-width: 190px; }
+.bb-price { font-size: 12px; padding: 4px 9px; }
+.bb-view { padding: 7px 12px; }
+@media (max-width: 1100px) { .bb-table { min-width: 1000px; } }
