@@ -1366,3 +1366,13 @@
 .emc-table:not(.recipients) th:nth-child(8), .emc-table:not(.recipients) td:nth-child(8) { width: 7%; }
 .emc-table:not(.recipients) th:nth-child(9), .emc-table:not(.recipients) td:nth-child(9) { width: 9%; }
 .emc-table:not(.recipients) th:nth-child(10), .emc-table:not(.recipients) td:nth-child(10) { width: 9%; }
+.emc-camp-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; line-height: 1.3; }
+.emc-table:not(.recipients) th:nth-child(1), .emc-table:not(.recipients) td:nth-child(1) { width: 25%; }
+.emc-table:not(.recipients) th:nth-child(2), .emc-table:not(.recipients) td:nth-child(2) { width: 10%; }
+.emc-table:not(.recipients) th:nth-child(4), .emc-table:not(.recipients) td:nth-child(4) { width: 9%; }
+.emc-table:not(.recipients) th:nth-child(5), .emc-table:not(.recipients) td:nth-child(5),
+.emc-table:not(.recipients) th:nth-child(6), .emc-table:not(.recipients) td:nth-child(6) { width: 9%; }
+.emc-table:not(.recipients) th:nth-child(7), .emc-table:not(.recipients) td:nth-child(7) { width: 7%; }
+.emc-table:not(.recipients) th:nth-child(8), .emc-table:not(.recipients) td:nth-child(8) { width: 6%; }
+.emc-table:not(.recipients) th:nth-child(9), .emc-table:not(.recipients) td:nth-child(9) { width: 8%; }
+.emc-table:not(.recipients) th:nth-child(10), .emc-table:not(.recipients) td:nth-child(10) { width: 8%; }
