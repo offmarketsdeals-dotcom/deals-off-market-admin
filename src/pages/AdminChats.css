@@ -1544,3 +1544,12 @@
 
 /* Two-up chart row (Chats by Source removed: every chat is a website chat) */
 @media (min-width: 1101px) { .chm-viz { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+
+/* Chats list: roomier columns and sentence-case headers */
+.chm-table th { text-transform: none; letter-spacing: 0; font-size: 12px; padding: 12px 8px; }
+.chm-table td { padding-top: 13px; padding-bottom: 13px; }
+.chm-table .c-user { width: 27%; }
+.chm-table .c-prop { width: 21%; }
+.chm-table .c-msg { width: 25%; }
+.chm-table .c-num { width: 56px; }
+.chm-table .c-date { width: 84px; }
