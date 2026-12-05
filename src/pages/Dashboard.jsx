@@ -465,7 +465,7 @@ const Dashboard = () => {
     { label: 'Pending Approval', value: health.listingsPendingApproval ?? 0, href: '/admin/pending?type=approval', tone: 'orange' },
     { label: 'Rejected Listings', value: health.rejectedListings ?? 0, href: '/admin/properties', note: 'soon', tone: 'red' },
     { label: 'Sold Listings', value: health.soldListings ?? metrics.sold ?? 0, href: '/admin/properties', tone: 'green' },
-    { label: 'Expired Listings', value: health.expiredListings ?? 0, href: '/admin/properties', note: 'under contract', tone: 'gold' },
+    { label: 'Rejected Listings', value: health.rejectedListings ?? 0, href: '/admin/properties', tone: 'gold' },
   ]
 
   const businessItems = [
@@ -516,7 +516,7 @@ const Dashboard = () => {
 
   const emailMetrics = [
     { label: 'Total Sent', value: (email.sent ?? 0).toLocaleString(), href: '/admin/email?metric=sent' },
-    { label: 'Delivered', value: (email.delivered ?? 0).toLocaleString(), sub: `${email.deliveredPct ?? 0}%`, href: '/admin/email?metric=delivered' },
+    { label: 'Delivered', value: email.delivered == null ? '—' : email.delivered.toLocaleString(), sub: email.deliveredPct == null ? 'Not tracked' : `${email.deliveredPct}%`, href: '/admin/email?metric=delivered' },
     { label: 'Open Rate', value: `${email.openRate ?? 0}%`, href: '/admin/email?metric=opened' },
     { label: 'Click Rate', value: `${email.clickRate ?? 0}%`, href: '/admin/email?metric=clicked' },
     { label: 'Bounce Rate', value: `${email.bounceRate ?? 0}%`, href: '/admin/email?metric=bounced' },
