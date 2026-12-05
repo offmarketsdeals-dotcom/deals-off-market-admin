@@ -507,9 +507,6 @@ const AdminUserProfile = () => {
               <button type="button" title="Messages" onClick={() => openMessageUser()}>
                 {ICONS.email}
               </button>
-              <button type="button" title="Schedule" onClick={() => showToast('Calendar coming soon')}>
-                {ICONS.calendar}
-              </button>
             </div>
           </div>
         </aside>
@@ -706,7 +703,7 @@ const AdminUserProfile = () => {
               <section className="udp-card">
                 <h3>Offers</h3>
                 <div className="udp-empty">
-                  {stats.offersCount ? `${stats.offersCount} offers on record — detail feed coming soon.` : 'No offers submitted yet'}
+                  {stats.offersCount ? `${stats.offersCount} offers on record` : 'No offers submitted yet'}
                 </div>
               </section>
             </div>

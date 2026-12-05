@@ -17,25 +17,6 @@ import { KpiGrid, KpiCard } from '../components/ui'
 import './AdminUsers.css'
 import './AdminSmsReport.css'
 
-const seed = (str) => String(str || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-
-const CAMPAIGN_NAMES = [
-  'Cleveland Cash Buyers Blast',
-  'New Listing Alert — OH',
-  'VIP Weekend Deals',
-  'Buy Box Match Follow-up',
-  'Price Drop Notification',
-  'Showing Reminder',
-]
-
-const MSG_SNIPPETS = [
-  'New off-market deal in your buy box. Reply YES to view.',
-  'Price dropped on a matched property. Tap to open.',
-  '3 new Cleveland listings match your criteria today.',
-  'Your saved property just got an update. View now.',
-  'Quick reminder: showing request received. Reply CONFIRM.',
-  'VIP only: exclusive deal available for 24 hours.',
-]
 
 const MSG_TYPES = ['Alert', 'Follow-up', 'Promo', 'Reminder', 'Match']
 
@@ -51,11 +32,7 @@ const CAMPAIGN_ACTIONS = [
   { id: 'recipients', label: 'View Recipients' },
   { id: 'logs', label: 'View SMS Logs' },
   { id: 'activity', label: 'View Activity Timeline' },
-  { id: 'duplicate', label: 'Duplicate Campaign' },
-  { id: 'edit', label: 'Edit Campaign' },
-  { id: 'followup', label: 'Send Follow-Up' },
   { id: 'export', label: 'Export Campaign' },
-  { id: 'delete', label: 'Delete Campaign', danger: true },
 ]
 
 const LOG_ACTIONS = [
@@ -107,8 +84,6 @@ const formatDay = (d) => {
 
 const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0)
 
-const fakePhone = (h) => `+1 (216) ${String(500 + (h % 400)).padStart(3, '0')}-${String(1000 + (h % 8000)).padStart(4, '0')}`
-
 const Avatar = ({ user, size = 32, fallback }) => {
   const name = user?.name || user?.fullName || fallback || '?'
   if (user?.imgUrl || user?.profileImage) {
@@ -135,16 +110,6 @@ const Check = ({ on }) => (
     {on ? '✓' : '—'}
   </span>
 )
-
-const leadScoreFrom = (h, clicked, replied, viewed, saved, offer) => {
-  let s = 28 + (h % 18)
-  if (clicked) s += 12
-  if (viewed) s += 14
-  if (saved) s += 16
-  if (replied) s += 18
-  if (offer) s += 20
-  return Math.min(99, s)
-}
 
 const AdminSmsReport = () => {
   const navigate = useNavigate()
@@ -182,8 +147,6 @@ const AdminSmsReport = () => {
   const [suppressionOpen, setSuppressionOpen] = useState(false)
   const [manageSmsOpen, setManageSmsOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
-  const [buyCreditsOpen, setBuyCreditsOpen] = useState(false)
-  const [creditBoost, setCreditBoost] = useState(0)
   const [createDraft, setCreateDraft] = useState({
     name: '',
     audience: 'Cash Buyers',
@@ -193,18 +156,6 @@ const AdminSmsReport = () => {
     email: '',
     sendNow: false,
   })
-  const [ghlSettings, setGhlSettings] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('smsa-ghl') || '{}')
-    } catch {
-      return {}
-    }
-  })
-  const [suppressed, setSuppressed] = useState([
-    { id: 's1', phone: '+1 (216) 555-0142', reason: 'Opt-out reply STOP', at: '2026-09-12' },
-    { id: 's2', phone: '+1 (440) 555-0198', reason: 'Carrier blocked', at: '2026-09-18' },
-    { id: 's3', phone: '+1 (330) 555-0111', reason: 'Manual suppress', at: '2026-09-22' },
-  ])
   const [syncing, setSyncing] = useState(false)
 
   const seriesDays = range === '7D' ? 7 : range === '90D' ? 90 : 14
@@ -229,7 +180,6 @@ const AdminSmsReport = () => {
     || smsStats.connected
     || smsStats.configured
     || smsStats.connection?.ok
-    || ghlSettings.connected
   )
   const hasLiveLogs = Boolean(smsLive.hasLogs || (smsLogsRes?.data || []).length)
   const users = usersData?.data || []
@@ -242,17 +192,8 @@ const AdminSmsReport = () => {
     showToast._t = window.setTimeout(() => setToast(''), 2800)
   }
 
-  useEffect(() => {
-    if (!ghlSettings.autoSync || !ghlConnected) return undefined
-    const t = window.setTimeout(() => {
-      syncSmsMutation.mutateAsync({ maxPages: 3 }).catch(() => {})
-    }, 800)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ghlSettings.autoSync, ghlConnected])
-
   const creditsKnown = smsLive.remainingCredits != null // only when a credit budget is configured
-  const creditsRemaining = (smsLive.remainingCredits ?? 0) + creditBoost
+  const creditsRemaining = (smsLive.remainingCredits ?? 0)
   const fmtCredits = (n) => (creditsKnown ? Number(n).toLocaleString() : 'N/A')
   const creditsUsedMonth = smsLive.usedThisMonth != null ? Number(smsLive.usedThisMonth) : 0
   const lowCredits = smsLive.remainingCredits != null && Number(creditsRemaining) < 2500
@@ -316,7 +257,6 @@ const AdminSmsReport = () => {
         else if (replied && row.direction === 'inbound') status = 'Replied'
         else if (delivered) status = 'Delivered'
         else if (statusRaw) status = statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1)
-        const h = seed(row.ghlMessageId || row._id)
         return {
           id: row._id || row.ghlMessageId,
           ghlMessageId: row.ghlMessageId,
@@ -327,7 +267,7 @@ const AdminSmsReport = () => {
           campaignId: row.campaignKey || 'ghl',
           message: row.body || '',
           property: '—',
-          type: 'Alert',
+          type: 'SMS',
           sentAt,
           deliveredAt: row.deliveredAt ? new Date(row.deliveredAt) : (delivered ? sentAt : null),
           clicked,
@@ -338,7 +278,6 @@ const AdminSmsReport = () => {
           failed,
           status,
           date: sentAt,
-          leadScore: leadScoreFrom(h, clicked, replied, false, false, false),
           buyerType: row.direction === 'inbound' ? 'Inbound' : 'GHL Contact',
           direction: row.direction,
           raw: row,
@@ -349,6 +288,20 @@ const AdminSmsReport = () => {
     // No GoHighLevel messages recorded: show an empty log, never invented rows.
     return []
   }, [hasLiveLogs, liveLogRows])
+
+  // Real opt-outs only: inbound messages that say STOP / unsubscribe.
+  const suppressed = useMemo(() => {
+    const seen = new Set()
+    const out = []
+    logs.forEach((l) => {
+      if (l.direction !== 'inbound') return
+      if (!/^\s*(stop|unsubscribe|cancel|end|quit)\b/i.test(String(l.message || ''))) return
+      if (!l.phone || l.phone === '—' || seen.has(l.phone)) return
+      seen.add(l.phone)
+      out.push({ id: l.id, phone: l.phone, reason: 'Opt-out reply', at: formatDay(l.sentAt) })
+    })
+    return out
+  }, [logs])
 
   const filteredLogs = useMemo(() => {
     return logs.filter((l) => {
@@ -443,7 +396,6 @@ const AdminSmsReport = () => {
           user: l.user,
           phone: l.phone,
           buyerType: l.buyerType,
-          leadScore: l.leadScore,
           campaigns: new Set(),
           clicks: 0,
           replies: 0,
@@ -461,45 +413,44 @@ const AdminSmsReport = () => {
       row.viewed += l.viewed ? 1 : 0
       row.saved += l.saved ? 1 : 0
       row.offers += l.offer ? 1 : 0
-      row.leadScore = Math.max(row.leadScore, l.leadScore)
       if (new Date(l.sentAt) > new Date(row.lastActivity)) row.lastActivity = l.sentAt
       row.logs.push(l)
     })
     return [...map.values()]
       .map((r) => ({ ...r, campaignCount: r.campaigns.size, campaigns: [...r.campaigns] }))
-      .sort((a, b) => b.leadScore - a.leadScore)
+      .sort((a, b) => (b.replies + b.clicks) - (a.replies + a.clicks) || new Date(b.lastActivity) - new Date(a.lastActivity))
   }, [filteredLogs])
 
   const kpis = useMemo(() => {
     const live = hasLiveLogs
     const sent = live && smsLive.sent != null
       ? smsLive.sent
-      : (filteredCampaigns.reduce((a, c) => a + c.sent, 0) || 12450)
+      : (filteredCampaigns.reduce((a, c) => a + c.sent, 0) || 0)
     const delivered = live && smsLive.delivered != null
       ? smsLive.delivered
-      : (filteredCampaigns.reduce((a, c) => a + c.delivered, 0) || 12180)
+      : (filteredCampaigns.reduce((a, c) => a + c.delivered, 0) || 0)
     const failed = live && smsLive.failed != null
       ? smsLive.failed
-      : filteredCampaigns.reduce((a, c) => a + c.failed, 0) || 270
+      : filteredCampaigns.reduce((a, c) => a + c.failed, 0)
     const replies = live && smsLive.inbound != null
       ? smsLive.inbound
-      : filteredCampaigns.reduce((a, c) => a + c.replies, 0) || 248
-    const clicks = filteredCampaigns.reduce((a, c) => a + c.clicks, 0) || (live ? 0 : 312)
+      : filteredCampaigns.reduce((a, c) => a + c.replies, 0)
+    const clicks = filteredCampaigns.reduce((a, c) => a + c.clicks, 0) || 0
     const optOuts = smsLive.optOuts != null
       ? smsLive.optOuts
-      : filteredCampaigns.reduce((a, c) => a + c.optOuts, 0) || (live ? 0 : 36)
+      : filteredCampaigns.reduce((a, c) => a + c.optOuts, 0) 
     const deliveryRate = live && smsLive.deliveryRate != null
       ? smsLive.deliveryRate
       : pct(delivered, sent)
     return [
-      { label: 'Total Sent', value: Number(sent).toLocaleString(), delta: live ? 'Live' : '+14.5%', up: true, tone: 'blue', filter: 'sent' },
-      { label: 'Delivered', value: Number(delivered).toLocaleString(), delta: live ? 'Live' : '+13.8%', up: true, tone: 'green', filter: 'delivered' },
-      { label: 'Delivery Rate', value: `${deliveryRate}%`, delta: live ? 'Live' : '+0.2%', up: true, tone: 'teal', filter: 'rate' },
-      { label: 'Failed', value: Number(failed).toLocaleString(), delta: live ? 'Live' : '+5.2%', up: false, tone: 'red', filter: 'failed' },
-      { label: 'Replies', value: Number(replies).toLocaleString(), delta: live ? 'Live' : '+12.4%', up: true, tone: 'purple', filter: 'replies' },
-      { label: 'Link Clicks', value: Number(clicks).toLocaleString(), delta: live ? 'Live' : '+16.8%', up: true, tone: 'indigo', filter: 'clicks' },
-      { label: 'Opt-Outs', value: Number(optOuts).toLocaleString(), delta: live ? 'Live' : '+8.4%', up: false, tone: 'orange', action: 'optouts' },
-      { label: 'SMS Credits Used', value: Number(creditsUsedMonth).toLocaleString(), delta: live ? 'This month' : '+11.2%', up: true, tone: 'gold', action: 'credits' },
+      { label: 'Total Sent', value: Number(sent).toLocaleString(), delta: 'Live', up: true, tone: 'blue', filter: 'sent' },
+      { label: 'Delivered', value: Number(delivered).toLocaleString(), delta: 'Live', up: true, tone: 'green', filter: 'delivered' },
+      { label: 'Delivery Rate', value: `${deliveryRate}%`, delta: 'Live', up: true, tone: 'teal', filter: 'rate' },
+      { label: 'Failed', value: Number(failed).toLocaleString(), delta: 'Live', up: false, tone: 'red', filter: 'failed' },
+      { label: 'Replies', value: Number(replies).toLocaleString(), delta: 'Live', up: true, tone: 'purple', filter: 'replies' },
+      { label: 'Link Clicks', value: Number(clicks).toLocaleString(), delta: 'Live', up: true, tone: 'indigo', filter: 'clicks' },
+      { label: 'Opt-Outs', value: Number(optOuts).toLocaleString(), delta: 'Live', up: false, tone: 'orange', action: 'optouts' },
+      { label: 'SMS Credits Used', value: Number(creditsUsedMonth).toLocaleString(), delta: 'This month', up: true, tone: 'gold', action: 'credits' },
     ]
   }, [filteredCampaigns, smsLive, creditsUsedMonth, hasLiveLogs])
 
@@ -525,34 +476,20 @@ const AdminSmsReport = () => {
         clicks: smsStats.series.clicks || smsStats.series.sent.map(() => 0),
       }
     }
-    const base = chartLabels.map((_, i) => 700 + ((i * 37) % 180))
-    return {
-      sent: base,
-      delivered: base.map((v) => Math.round(v * 0.978)),
-      failed: base.map((v) => Math.round(v * 0.022)),
-      replies: base.map((v) => Math.round(v * 0.02)),
-      clicks: base.map((v) => Math.round(v * 0.025)),
-    }
+    const zeros = chartLabels.map(() => 0)
+    return { sent: zeros, delivered: zeros, failed: zeros, replies: zeros, clicks: zeros }
   }, [chartLabels, smsStats.series])
 
   const funnel = useMemo(() => {
-    const sent = filteredCampaigns.reduce((a, c) => a + c.sent, 0) || 12450
-    const delivered = filteredCampaigns.reduce((a, c) => a + c.delivered, 0) || 12180
-    const clicks = filteredCampaigns.reduce((a, c) => a + c.clicks, 0) || 312
-    const replies = filteredCampaigns.reduce((a, c) => a + c.replies, 0) || 248
-    const viewed = filteredCampaigns.reduce((a, c) => a + (c.viewed || 0), 0) || 186
-    const saved = filteredCampaigns.reduce((a, c) => a + (c.saved || 0), 0) || 94
-    const offers = filteredCampaigns.reduce((a, c) => a + (c.offers || 0), 0) || 28
-    const closed = filteredCampaigns.reduce((a, c) => a + (c.closed || 0), 0) || 6
+    const sent = filteredCampaigns.reduce((a, c) => a + c.sent, 0)
+    const delivered = filteredCampaigns.reduce((a, c) => a + c.delivered, 0)
+    const clicks = filteredCampaigns.reduce((a, c) => a + c.clicks, 0)
+    const replies = filteredCampaigns.reduce((a, c) => a + c.replies, 0)
     const stages = [
       { label: 'Sent', value: sent },
       { label: 'Delivered', value: delivered },
       { label: 'Link Clicked', value: clicks },
       { label: 'Replied', value: replies },
-      { label: 'Property Viewed', value: viewed },
-      { label: 'Saved Property', value: saved },
-      { label: 'Offers Submitted', value: offers },
-      { label: 'Closed Deals', value: closed },
     ]
     return stages.map((s) => ({ ...s, pct: pct(s.value, sent) }))
   }, [filteredCampaigns])
@@ -564,32 +501,22 @@ const AdminSmsReport = () => {
       { label: 'Delivered', value: c.delivered },
       { label: 'Link Clicked', value: c.clicks },
       { label: 'Replied', value: c.replies },
-      { label: 'Property Viewed', value: c.viewed || 0 },
-      { label: 'Saved Property', value: c.saved || 0 },
-      { label: 'Offers Submitted', value: c.offers || 0 },
-      { label: 'Closed Deals', value: c.closed || 0 },
     ]
     return stages.map((s) => ({ ...s, pct: pct(s.value, c.sent || 1) }))
   }
 
   const deliverability = useMemo(() => {
-    const rate = smsLive.deliveryRate ?? 98.2
+    const rate = smsLive.deliveryRate
+    const known = rate != null && Number(smsLive.sent) > 0
     return {
-      rate,
-      label: rate >= 97 ? 'Excellent' : rate >= 92 ? 'Good' : 'Needs Attention',
-      failedRate: pct(smsLive.failed ?? 270, 12450),
-      invalid: 42,
-      carrierErrors: smsLive.failed ?? 118,
-      optOuts: smsLive.optOuts ?? 35,
-      blocked: 27,
+      rate: known ? rate : 0,
+      known,
+      label: !known ? 'No data' : rate >= 97 ? 'Excellent' : rate >= 92 ? 'Good' : 'Needs Attention',
+      failedRate: pct(smsLive.failed || 0, smsLive.sent || 0),
+      failed: smsLive.failed || 0,
+      optOuts: smsLive.optOuts != null ? smsLive.optOuts : suppressed.length,
     }
-  }, [smsLive])
-
-  const insights = [
-    { tone: 'green', title: 'Excellent Delivery', body: 'Delivery rate is above 97% across all campaigns this period.', action: 'View Insights' },
-    { tone: 'blue', title: 'High Engagement', body: 'VIP Weekend Deals drove 2.4× more replies than average.', action: 'View Buyers' },
-    { tone: 'orange', title: 'Opt-Outs Increased', body: 'Opt-outs rose 8.4%. Review promo frequency for Cash Buyers.', action: 'Open Suppression' },
-  ]
+  }, [smsLive, suppressed])
 
   const topBuyers = useMemo(() => recipients.slice(0, 8), [recipients])
 
@@ -608,7 +535,6 @@ const AdminSmsReport = () => {
           ...buyerOrLog,
           user: buyerOrLog.user,
           phone: buyerOrLog.phone,
-          leadScore: buyerOrLog.leadScore,
           buyerType: buyerOrLog.buyerType,
           logs: buyerOrLog.logs || [buyerOrLog],
         }
@@ -617,6 +543,21 @@ const AdminSmsReport = () => {
     setBuyerTab(tab)
     setCampaignDrawer(null)
     setLogDrawer(null)
+  }
+
+  const exportLogsCsv = (rowsIn) => {
+    const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"'
+    const rows = [
+      ['Contact', 'Phone', 'Direction', 'Status', 'Campaign', 'Sent At', 'Message'].join(','),
+      ...rowsIn.map((l) => [q(l.user?.name), q(l.phone), q(l.direction || ''), q(l.status), q(l.campaign), q(formatShort(l.sentAt)), q(l.message)].join(',')),
+    ].join('\n')
+    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'sms-logs.csv'
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const exportCampaignCsv = (campaign) => {
@@ -767,7 +708,7 @@ const AdminSmsReport = () => {
           email: log.user?.email,
           name: log.user?.name,
           message: log.message || 'Follow-up from Deals Off Market.',
-          fromNumber: ghlSettings.fromNumber || undefined,
+          
           campaignKey: log.campaignId,
           campaignName: `${log.campaign} (Resend)`,
         }).then(() => {
@@ -819,19 +760,17 @@ const AdminSmsReport = () => {
     ? filteredCampaigns.findIndex((c) => c.id === campaignDrawer.id)
     : -1
 
+  // Only events with a real recorded timestamp.
   const buyerTimeline = (buyer) => {
     const base = buyer.logs?.[0] || buyer
-    const t0 = new Date(base.sentAt || Date.now()).getTime()
+    const raw = base.raw || {}
     const steps = [
-      { label: 'SMS sent', at: new Date(t0), show: true },
-      { label: 'Delivered', at: new Date(t0 + 40000), show: Boolean(base.deliveredAt || !base.failed) },
-      { label: 'Link clicked', at: new Date(t0 + 12 * 60000), show: Boolean(base.clicked || buyer.clicks > 0) },
-      { label: 'Property viewed', at: new Date(t0 + 18 * 60000), show: Boolean(base.viewed || buyer.viewed > 0) },
-      { label: 'Saved property', at: new Date(t0 + 26 * 60000), show: Boolean(base.saved || buyer.saved > 0) },
-      { label: 'Buyer replied', at: new Date(t0 + 40 * 60000), show: Boolean(base.replied || buyer.replies > 0) },
-      { label: 'Offer submitted', at: new Date(t0 + 90 * 60000), show: Boolean(base.offer || buyer.offers > 0) },
+      { label: 'SMS sent', at: base.sentAt ? new Date(base.sentAt) : null },
+      { label: 'Delivered', at: raw.deliveredAt ? new Date(raw.deliveredAt) : null },
+      { label: 'Link clicked', at: raw.clickedAt ? new Date(raw.clickedAt) : null },
+      { label: 'Buyer replied', at: raw.repliedAt ? new Date(raw.repliedAt) : (base.direction === 'inbound' && base.sentAt ? new Date(base.sentAt) : null) },
     ]
-    return steps.filter((s) => s.show)
+    return steps.filter((x) => x.at)
   }
 
   const showOverview = pageTab === 'overview'
@@ -858,16 +797,15 @@ const AdminSmsReport = () => {
               <em>Used this month: {Number(creditsUsedMonth).toLocaleString()}</em>
               {lowCredits && <strong className="smsa-low-warn">Low credits — top up soon</strong>}
             </div>
-            <button type="button" className="um-btn sm" onClick={() => setBuyCreditsOpen(true)}>Buy Credits</button>
             <button type="button" className="um-btn sm" onClick={() => setManageSmsOpen(true)}>Manage SMS</button>
           </div>
           <button
             type="button"
             className="um-btn sm"
             onClick={() => {
-              if (!filteredCampaigns[0]) return showToast('No campaigns to export')
-              exportCampaignCsv(filteredCampaigns[0])
-              showToast('Export started')
+              if (!filteredLogs.length) return showToast('No SMS logs to export')
+              exportLogsCsv(filteredLogs)
+              showToast(`Exported ${filteredLogs.length} SMS log rows`)
             }}
           >
             Export
@@ -1006,12 +944,12 @@ const AdminSmsReport = () => {
               <div className="smsa-panel-head">
                 <h3>SMS Performance Over Time</h3>
                 <div className="smsa-range">
-                  {['7D', '30D', '90D', 'Custom'].map((r) => (
+                  {['7D', '30D', '90D'].map((r) => (
                     <button
                       key={r}
                       type="button"
                       className={range === r ? 'active' : ''}
-                      onClick={() => (r === 'Custom' ? showToast('Custom range picker') : setRange(r))}
+                      onClick={() => setRange(r)}
                     >
                       {r}
                     </button>
@@ -1124,13 +1062,9 @@ const AdminSmsReport = () => {
                       <th>Buyer</th>
                       <th>Phone</th>
                       <th>Type</th>
-                      <th>Lead Score</th>
                       <th>Campaigns</th>
                       <th>Clicks</th>
                       <th>Replies</th>
-                      <th>Views</th>
-                      <th>Saves</th>
-                      <th>Offers</th>
                       <th>Last Active</th>
                     </tr>
                   </thead>
@@ -1145,13 +1079,9 @@ const AdminSmsReport = () => {
                         </td>
                         <td className="nowrap">{r.phone}</td>
                         <td><span className="smsa-chip">{r.buyerType}</span></td>
-                        <td><span className="smsa-score">{r.leadScore}</span></td>
                         <td>{r.campaignCount}</td>
                         <td>{r.clicks}</td>
                         <td>{r.replies}</td>
-                        <td>{r.viewed}</td>
-                        <td>{r.saved}</td>
-                        <td>{r.offers}</td>
                         <td>{timeAgo(r.lastActivity)}</td>
                       </tr>
                     ))}
@@ -1312,47 +1242,22 @@ const AdminSmsReport = () => {
                   }}
                 />
                 <div className="smsa-gauge-center">
-                  <strong>{deliverability.rate}%</strong>
+                  <strong>{deliverability.known ? `${deliverability.rate}%` : '—'}</strong>
                   <em>{deliverability.label}</em>
                 </div>
               </div>
             </div>
             <div className="smsa-health-stats">
               <div><em>Failed Rate</em><strong>{deliverability.failedRate}%</strong></div>
-              <div><em>Invalid Numbers</em><strong>{deliverability.invalid}</strong></div>
-              <div><em>Carrier Errors</em><strong>{deliverability.carrierErrors}</strong></div>
+              <div><em>Failed Messages</em><strong>{deliverability.failed}</strong></div>
               <div><em>Opt-Outs</em><strong>{deliverability.optOuts}</strong></div>
-              <div><em>Blocked Numbers</em><strong>{deliverability.blocked}</strong></div>
               <div>
-                <em>Suppression</em>
+                <em>Opt-out list</em>
                 <button type="button" className="smsa-link" onClick={() => setSuppressionOpen(true)}>
-                  Manage ({suppressed.length})
+                  View ({suppressed.length})
                 </button>
               </div>
             </div>
-          </section>
-
-          <section className="smsa-panel">
-            <h3>Smart SMS Insights</h3>
-            <ul className="smsa-insights">
-              {insights.map((ins) => (
-                <li key={ins.title} className={`t-${ins.tone}`}>
-                  <strong>{ins.title}</strong>
-                  <p>{ins.body}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (ins.action === 'Open Suppression') setSuppressionOpen(true)
-                      else if (ins.action === 'View Buyers') setPageTab('recipients')
-                      else if (ins.action === 'View Insights') setManageSmsOpen(true)
-                      else showToast(ins.action)
-                    }}
-                  >
-                    {ins.action}
-                  </button>
-                </li>
-              ))}
-            </ul>
           </section>
 
           <section className="smsa-panel">
@@ -1368,7 +1273,7 @@ const AdminSmsReport = () => {
                     <div>
                       <strong>{b.user?.name || b.user?.fullName || 'Buyer'}</strong>
                       <em>
-                        Score {b.leadScore} · {b.clicks} clicks · {b.replies} replies · {b.offers} offers
+                        {b.clicks} clicks · {b.replies} replies · {b.offers} offers
                       </em>
                     </div>
                   </button>
@@ -1507,7 +1412,7 @@ const AdminSmsReport = () => {
                 <Avatar user={l.user} size={32} />
                 <div>
                   <strong>{l.user?.name || 'Buyer'}</strong>
-                  <em>{l.phone} · Score {l.leadScore}</em>
+                  <em>{l.phone}</em>
                 </div>
                 <span className={`smsa-status ${l.status.toLowerCase()}`}>{l.status}</span>
               </button>
@@ -1579,10 +1484,6 @@ const AdminSmsReport = () => {
         {buyerDrawer && buyerTab === 'profile' && (
           <div>
             <div className="smsa-lead-hero">
-              <div className="smsa-lead-ring" style={{ '--score': buyerDrawer.leadScore }}>
-                <strong>{buyerDrawer.leadScore}</strong>
-                <em>Lead Score</em>
-              </div>
               <dl className="adrawer-kv" style={{ flex: 1 }}>
                 <dt>Name</dt><dd>{buyerDrawer.user?.name || buyerDrawer.user?.fullName || '—'}</dd>
                 <dt>Phone</dt><dd>{buyerDrawer.phone}</dd>
@@ -1685,15 +1586,12 @@ const AdminSmsReport = () => {
             <dt>Buyer</dt><dd>{logDrawer.user?.name || logDrawer.user?.fullName || '—'}</dd>
             <dt>Phone</dt><dd>{logDrawer.phone}</dd>
             <dt>Campaign</dt><dd>{logDrawer.campaign}</dd>
-            <dt>Property</dt><dd>{logDrawer.property}</dd>
-            <dt>Lead Score</dt><dd>{logDrawer.leadScore}</dd>
             <dt>Status</dt><dd>{logDrawer.status}</dd>
             <dt>Property</dt><dd>{logDrawer.property || '—'}</dd>
             <dt>Sent</dt><dd>{formatShort(logDrawer.sentAt)}</dd>
             <dt>Delivered</dt><dd>{logDrawer.deliveredAt ? formatShort(logDrawer.deliveredAt) : '—'}</dd>
             <dt>Clicked</dt><dd>{logDrawer.clicked ? 'Yes' : 'No'}</dd>
             <dt>Replied</dt><dd>{logDrawer.replied ? 'Yes' : 'No'}</dd>
-            <dt>Lead Score</dt><dd>{logDrawer.leadScore ?? '—'}</dd>
           </dl>
         )}
         {logDrawer && logDrawerTab === 'message' && (
@@ -1725,7 +1623,7 @@ const AdminSmsReport = () => {
             <div className="smsa-suppress-head">
               <div>
                 <h3>Suppression List</h3>
-                <p>Opt-outs, carrier blocks, and manually suppressed numbers.</p>
+                <p>Numbers that replied STOP or unsubscribe.</p>
               </div>
               <button type="button" className="um-drawer-close" onClick={() => setSuppressionOpen(false)}>×</button>
             </div>
@@ -1736,33 +1634,12 @@ const AdminSmsReport = () => {
                     <strong>{s.phone}</strong>
                     <em>{s.reason} · {s.at}</em>
                   </div>
-                  <button
-                    type="button"
-                    className="um-btn sm"
-                    onClick={() => {
-                      setSuppressed((prev) => prev.filter((x) => x.id !== s.id))
-                      showToast('Number removed from suppression')
-                    }}
-                  >
-                    Remove
-                  </button>
                 </div>
               ))}
-              <button
-                type="button"
-                className="um-btn primary sm"
-                onClick={() => {
-                  const phone = window.prompt('Phone number to suppress')
-                  if (!phone) return
-                  setSuppressed((prev) => [
-                    { id: `s-${Date.now()}`, phone, reason: 'Manual suppress', at: formatDay(new Date()) },
-                    ...prev,
-                  ])
-                  showToast('Number added to suppression list')
-                }}
-              >
-                + Add Number
-              </button>
+              {suppressed.length === 0 && <p className="um-muted">No opt-out replies recorded yet.</p>}
+              <p className="um-muted" style={{ fontSize: 12 }}>
+                Read-only. Built from inbound STOP / unsubscribe replies synced from GoHighLevel. Manage the do-not-contact list inside GoHighLevel.
+              </p>
             </div>
           </aside>
         </>
@@ -1870,7 +1747,7 @@ const AdminSmsReport = () => {
                         phone: createDraft.phone || undefined,
                         email: createDraft.email || undefined,
                         message: createDraft.message,
-                        fromNumber: ghlSettings.fromNumber || undefined,
+                        
                         campaignKey,
                         campaignName: name,
                       })
@@ -1901,43 +1778,6 @@ const AdminSmsReport = () => {
         </div>
       )}
 
-      {buyCreditsOpen && (
-        <div className="smsa-modal-backdrop" onClick={() => setBuyCreditsOpen(false)}>
-          <div className="smsa-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <div className="smsa-modal-head">
-              <h3>Buy SMS Credits</h3>
-              <button type="button" className="smsa-modal-close" onClick={() => setBuyCreditsOpen(false)}>×</button>
-            </div>
-            <div className="smsa-modal-body">
-              <p className="smsa-modal-lead">
-                Current balance: <strong>{fmtCredits(creditsRemaining)}</strong> credits
-              </p>
-              <div className="smsa-credit-packs">
-                {[
-                  { credits: 2500, price: '$49' },
-                  { credits: 10000, price: '$159' },
-                  { credits: 25000, price: '$349' },
-                ].map((pack) => (
-                  <button
-                    key={pack.credits}
-                    type="button"
-                    className="smsa-credit-pack"
-                    onClick={() => {
-                      setCreditBoost((n) => n + pack.credits)
-                      setBuyCreditsOpen(false)
-                      showToast(`Added ${pack.credits.toLocaleString()} SMS credits (${pack.price})`)
-                    }}
-                  >
-                    <strong>{pack.credits.toLocaleString()} credits</strong>
-                    <em>{pack.price}</em>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {manageSmsOpen && (
         <div className="smsa-modal-backdrop" onClick={() => setManageSmsOpen(false)}>
           <div className="smsa-modal smsa-modal-wide" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
@@ -1950,37 +1790,15 @@ const AdminSmsReport = () => {
                 <strong>{ghlConnected ? 'Connected' : 'Not connected'}</strong>
                 <em>
                   {ghlConnected
-                    ? `Location ${smsLive.locationId || ghlSettings.locationId || 'configured'}. Sync pulls SMS from Conversations export; webhooks persist at /webhooks/ghl.`
+                    ? `Location ${smsLive.locationId || 'configured'}. Sync pulls SMS from Conversations export; webhooks persist at /webhooks/ghl.`
                     : 'Set GHL_TOKEN + GHL_LOCATION_ID on the server, then Sync from GHL.'}
                 </em>
               </div>
-              <label>GHL Location ID
-                <input
-                  value={ghlSettings.locationId || smsLive.locationId || ''}
-                  onChange={(e) => setGhlSettings((s) => ({ ...s, locationId: e.target.value }))}
-                  placeholder="Location ID"
-                />
-              </label>
-              <label>From number
-                <input
-                  value={ghlSettings.fromNumber || ''}
-                  onChange={(e) => setGhlSettings((s) => ({ ...s, fromNumber: e.target.value }))}
-                  placeholder="+1 (216) 555-0100"
-                />
-              </label>
-              <label className="smsa-checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={Boolean(ghlSettings.autoSync)}
-                  onChange={(e) => setGhlSettings((s) => ({ ...s, autoSync: e.target.checked }))}
-                />
-                Auto-sync campaign results from GHL
-              </label>
               <div className="smsa-health-stats smsa-manage-stats">
                 <div><em>Budget remaining</em><strong>{fmtCredits(creditsRemaining)}</strong></div>
                 <div><em>Used this month</em><strong>{Number(creditsUsedMonth).toLocaleString()}</strong></div>
                 <div><em>Monthly budget (config)</em><strong>{smsLive.creditBudget != null ? Number(smsLive.creditBudget).toLocaleString() : 'N/A'}</strong></div>
-                <div><em>Failed rate</em><strong>{deliverability.failedRate}%</strong></div>
+                <div><em>Failed rate</em><strong>{deliverability.known ? `${deliverability.failedRate}%` : '—'}</strong></div>
               </div>
             </div>
             <div className="smsa-modal-foot">
@@ -2029,23 +1847,6 @@ const AdminSmsReport = () => {
                 onClick={() => setSuppressionOpen(true)}
               >
                 Open Suppression
-              </button>
-              <button
-                type="button"
-                className="um-btn primary sm"
-                onClick={() => {
-                  const next = {
-                    ...ghlSettings,
-                    connected: Boolean(ghlSettings.locationId) || ghlConnected,
-                    savedAt: new Date().toISOString(),
-                  }
-                  setGhlSettings(next)
-                  try { localStorage.setItem('smsa-ghl', JSON.stringify(next)) } catch { /* ignore */ }
-                  setManageSmsOpen(false)
-                  showToast('SMS settings saved')
-                }}
-              >
-                Save Settings
               </button>
             </div>
           </div>

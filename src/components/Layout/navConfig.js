@@ -49,27 +49,6 @@ export const NAV_SECTIONS = [
       { path: '/admin/sms', label: 'SMS Logs', icon: 'sms' },
     ],
   },
-  {
-    id: 'financial',
-    label: 'Financial',
-    icon: 'dollar',
-    items: [
-      { path: '/admin/payments', label: 'Payments', icon: 'dollar', comingSoon: true },
-      { path: '/admin/subscriptions', label: 'Subscriptions', icon: 'star', comingSoon: true },
-      { path: '/admin/invoices', label: 'Invoices', icon: 'invoice', comingSoon: true },
-      { path: '/admin/reports', label: 'Reports', icon: 'reports', comingSoon: true },
-    ],
-  },
-  {
-    id: 'system',
-    label: 'System',
-    icon: 'settings',
-    items: [
-      { path: '/admin/integrations', label: 'Integrations', icon: 'plug', comingSoon: true },
-      { path: '/admin/automation', label: 'Automation', icon: 'zap', comingSoon: true },
-      { path: '/admin/settings', label: 'Settings', icon: 'settings', comingSoon: true },
-    ],
-  },
 ]
 
 export const itemTo = (item) =>

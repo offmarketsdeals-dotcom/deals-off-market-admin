@@ -685,7 +685,6 @@ const Dashboard = () => {
                   <span className="ds-alert-icon"><Icon name="alert" size={14} /></span>
                   <span className="ds-alert-copy">
                     <strong>{a.text}</strong>
-                    {a.sample && <em>sample data</em>}
                   </span>
                 </button>
               ))}

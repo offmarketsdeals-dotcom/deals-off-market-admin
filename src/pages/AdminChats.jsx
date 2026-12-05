@@ -809,9 +809,7 @@ const AdminChats = () => {
           <button type="button" className="um-btn sm" onClick={() => document.getElementById('chm-filters')?.scrollIntoView({ behavior: 'smooth' })}>
             Filters
           </button>
-          <button type="button" className="um-btn sm" onClick={() => showToast('Export started')}>Export</button>
           <button type="button" className="um-btn sm" onClick={openAllChats}>Open All Chats</button>
-          <button type="button" className="um-btn primary sm" onClick={() => showToast('New chat form coming soon')}>+ New Chat</button>
         </div>
       </header>
 
@@ -951,8 +949,6 @@ const AdminChats = () => {
               <strong>{selected.size} selected</strong>
               <div className="um-bulk-actions">
                 <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
-                <button type="button" className="um-btn sm" onClick={() => showToast('Assigned')}>Assign</button>
-                <button type="button" className="um-btn sm" onClick={() => showToast('Resolved')}>Resolve</button>
               </div>
             </div>
           )}
@@ -1107,11 +1103,6 @@ const AdminChats = () => {
             <h3>Quick Actions</h3>
             <div className="chm-qa">
               <button type="button" onClick={openAllChats}>Open All User Chats</button>
-              <button type="button" onClick={() => showToast('CSV export started')}>Export All Chats (CSV)</button>
-              <button type="button" onClick={() => showToast('PDF report started')}>Export Report (PDF)</button>
-              <button type="button" onClick={() => showToast('Select chats to assign')}>Assign Chats</button>
-              <button type="button" onClick={() => showToast('Auto-replies coming soon')}>Manage Auto-Replies</button>
-              <button type="button" onClick={() => showToast('Chat settings coming soon')}>Chat Settings</button>
             </div>
           </section>
         </aside>

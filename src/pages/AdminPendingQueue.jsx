@@ -590,8 +590,6 @@ export default function AdminPendingQueue() {
           <button type="button" className="um-btn sm" onClick={() => document.getElementById('paq-filters')?.scrollIntoView({ behavior: 'smooth' })}>
             Filters
           </button>
-          <button type="button" className="um-btn sm" onClick={() => showToast('Export started')}>Export</button>
-          <button type="button" className="um-btn primary sm" onClick={() => showToast('New conversation form coming soon')}>+ New Conversation</button>
         </div>
       </header>
 
@@ -648,7 +646,6 @@ export default function AdminPendingQueue() {
             <strong>{selected.size} selected</strong>
             <div className="um-bulk-actions">
               <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
-              <button type="button" className="um-btn sm" onClick={() => showToast('Assigned')}>Assign</button>
               <button
                 type="button"
                 className="um-btn sm"
@@ -924,13 +921,7 @@ export default function AdminPendingQueue() {
                     View Property
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    className="paq-link-btn"
-                    onClick={() => showToast('Link property coming soon')}
-                  >
-                    + Link Property
-                  </button>
+<span className="um-muted">No property linked</span>
                 )}
               </div>
 
@@ -946,13 +937,11 @@ export default function AdminPendingQueue() {
                   <HelpScore score={drawer.matchScore} size={52} />
                   <span>Match Score</span>
                 </div>
-                {(!drawer.buyBox || drawer.buyBox === '—') && (
+                {(!drawer.buyBox || drawer.buyBox === '—') && buyer?._id && (
                   <button
                     type="button"
                     className="paq-link-btn"
-                    onClick={() => buyer?._id
-                      ? navigate(`/admin/users/${buyer._id}`)
-                      : showToast('Add buy box coming soon')}
+                    onClick={() => navigate(`/admin/users/${buyer._id}`)}
                   >
                     + Add Buy Box
                   </button>
@@ -1202,9 +1191,6 @@ export default function AdminPendingQueue() {
           ) : (
             <div className="paq-empty-link">
               <p>No property linked to this conversation.</p>
-              <button type="button" className="paq-link-btn" onClick={() => showToast('Link property coming soon')}>
-                + Link Property
-              </button>
             </div>
           )
         )}

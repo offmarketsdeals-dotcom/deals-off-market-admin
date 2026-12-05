@@ -758,7 +758,6 @@ export default function AdminPropertyInsights() {
               >
                 ✉ Notify Seller
               </button>
-              <button type="button" onClick={() => showToast('Export started')}>⬇ Export Analytics Report</button>
               <button
                 type="button"
                 className="danger"
