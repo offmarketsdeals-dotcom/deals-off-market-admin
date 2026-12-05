@@ -1,0 +1,66 @@
+/* ------------------------------------------------------------------
+   Admin design tokens. One source of truth for color, radius, spacing
+   and shadow. Shared components (src/components/ui) read only these.
+   Page CSS should migrate to these variables over time.
+------------------------------------------------------------------- */
+:root {
+  /* Text */
+  --ui-ink: #111827;
+  --ui-ink-2: #374151;
+  --ui-muted: #6B7280;
+  --ui-faint: #9CA3AF;
+
+  /* Surfaces */
+  --ui-page: #F7F8FA;
+  --ui-card: #FFFFFF;
+  --ui-border: #ECEEF2;
+  --ui-border-strong: #DDE1E7;
+
+  /* Brand */
+  --ui-gold: #B68A37;
+  --ui-gold-dark: #9D7629;
+  --ui-gold-tint: #FBF7EC;
+  --ui-gold-edge: #F1E4C6;
+
+  /* Status */
+  --ui-success: #16A34A;
+  --ui-danger: #DC2626;
+  --ui-warning: #D97706;
+
+  /* Radius scale (use only these) */
+  --ui-r-sm: 8px;
+  --ui-r-md: 12px;
+  --ui-r-lg: 16px;
+  --ui-r-pill: 999px;
+
+  /* Spacing scale */
+  --ui-s-1: 4px;
+  --ui-s-2: 8px;
+  --ui-s-3: 12px;
+  --ui-s-4: 16px;
+  --ui-s-5: 20px;
+  --ui-s-6: 24px;
+
+  /* Elevation */
+  --ui-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --ui-shadow-md: 0 10px 24px rgba(17, 24, 39, 0.07);
+  --ui-shadow-lg: 0 24px 60px rgba(17, 24, 39, 0.22);
+
+  /* Typography */
+  --ui-font: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  /* KPI tile height: every tile in every grid is at least this tall */
+  --ui-kpi-h: 120px;
+}
+
+/* Tone palette: sets --tint (fill), --tone (accent) and --edge (border) */
+.ui-t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
+.ui-t-purple { --tint: #F5F3FF; --tone: #7C3AED; --edge: #EDE9FE; }
+.ui-t-orange { --tint: #FFF7ED; --tone: #EA580C; --edge: #FFEDD5; }
+.ui-t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
+.ui-t-teal   { --tint: #F0FDFA; --tone: #0D9488; --edge: #CCFBF1; }
+.ui-t-pink   { --tint: #FDF2F8; --tone: #DB2777; --edge: #FCE7F3; }
+.ui-t-red    { --tint: #FEF2F2; --tone: #DC2626; --edge: #FEE2E2; }
+.ui-t-indigo { --tint: #EEF2FF; --tone: #4F46E5; --edge: #E0E7FF; }
+.ui-t-gold   { --tint: #FBF7EC; --tone: #B68A37; --edge: #F1E4C6; }
+.ui-t-gray   { --tint: #F3F4F6; --tone: #4B5563; --edge: #E5E7EB; }

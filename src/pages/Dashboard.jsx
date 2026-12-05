@@ -7,6 +7,7 @@ import {
   useAdminControlCenter,
 } from '../hooks/useAdminQueries'
 import { EmailPerfLine, SmsPerfBar, StatusDoughnut } from '../components/Charts/Charts'
+import { KpiGrid, KpiCard } from '../components/ui'
 import './Dashboard.css'
 
 const I = {
@@ -100,29 +101,18 @@ const sellerBadges = (user, tier) => {
 
 /* ---------------- Presentational pieces ---------------- */
 
-const StatCard = ({ tone, icon, label, value, delta, sub, href, onClick }) => {
-  const clickable = Boolean(href || onClick)
-  return (
-    <button
-      type="button"
-      className={`ds-stat t-${tone}${clickable ? ' is-link' : ''}`}
-      onClick={onClick}
-      disabled={!clickable}
-    >
-      <span className="ds-stat-head">
-        <span className="ds-stat-icon"><Icon name={icon} size={15} /></span>
-        <span className="ds-stat-label">{label}</span>
-      </span>
-      <span className="ds-stat-value">{typeof value === 'number' ? value.toLocaleString() : value}</span>
-      {sub && <span className="ds-stat-sub">{sub}</span>}
-      {delta != null && (
-        <span className={`ds-stat-delta ${delta >= 0 ? 'up' : 'down'}`}>
-          {delta >= 0 ? '↑' : '↓'} {Math.abs(delta)}% vs last 7 days
-        </span>
-      )}
-    </button>
-  )
-}
+// Pilot of the shared design layer (components/ui): equal-height KPI tiles.
+const StatCard = ({ tone, icon, label, value, delta, sub, href, onClick }) => (
+  <KpiCard
+    tone={tone}
+    icon={<Icon name={icon} size={15} />}
+    label={label}
+    value={value}
+    sub={sub}
+    delta={delta}
+    onClick={href || onClick ? onClick : undefined}
+  />
+)
 
 const Card = ({ title, note, action, children, className = '', id, flat = false }) => (
   <section className={`${flat ? 'ds-section' : 'ds-card'} ${className}`} id={id}>
@@ -628,17 +618,17 @@ const Dashboard = () => {
       </header>
 
       {/* ---------- Primary stats ---------- */}
-      <div className="ds-stat-grid">
+      <KpiGrid cols={5}>
         {primaryStats.map((s) => (
           <StatCard key={s.label} {...s} onClick={() => navigate(s.href)} />
         ))}
-      </div>
+      </KpiGrid>
 
-      <div className="ds-stat-grid">
+      <KpiGrid cols={5}>
         {todayStats.map((s) => (
           <StatCard key={s.label} {...s} onClick={() => navigate(s.href)} />
         ))}
-      </div>
+      </KpiGrid>
 
       {/* ---------- Recent listings + insights + alerts ---------- */}
       <div className="ds-grid cols-3-1-1">
