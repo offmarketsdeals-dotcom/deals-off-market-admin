@@ -8,6 +8,13 @@ import './AdminBuyBoxes.css'
 
 const money = (n) => (n == null ? null : `$${Number(n).toLocaleString('en-US')}`)
 
+const Ico = ({ children }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+)
+const icoBox = <Ico><path d="M21 8l-9-5-9 5 9 5 9-5z" /><path d="M3 8v8l9 5 9-5V8" /></Ico>
+const icoFilter = <Ico><path d="M4 6h16M7 12h10M10 18h4" /></Ico>
+const icoHome = <Ico><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></Ico>
+
 const priceLabel = (min, max) => {
   if (min == null && max == null) return 'Any price'
   if (min != null && max != null) return `${money(min)} – ${money(max)}`
@@ -271,9 +278,9 @@ export default function AdminBuyBoxes() {
       </div>
 
       <KpiGrid cols={3}>
-        <KpiCard tone="indigo" label="Buy Boxes" value={d?.totalAll ?? '—'} />
-        <KpiCard tone="gold" label="Matching filters" value={d ? total : '—'} />
-        <KpiCard tone="green" label="Active listings in matching pool" value={d?.poolSize ?? '—'} />
+        <KpiCard tone="indigo" icon={icoBox} label="Total Buy Boxes" value={d?.totalAll ?? '—'} sub="Saved by buyers" />
+        <KpiCard tone="gold" icon={icoFilter} label="Matching filters" value={d ? total : '—'} sub="Buyers shown below" />
+        <KpiCard tone="green" icon={icoHome} label="Active listings in pool" value={d?.poolSize ?? '—'} sub="Available to match" />
       </KpiGrid>
 
       <div className="bb-filters">
