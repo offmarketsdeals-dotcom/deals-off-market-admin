@@ -27,6 +27,7 @@ import {
   cityState,
   addressLine,
 } from '../utils/propertyAdmin'
+import { Modal, KpiGrid, KpiCard, Chip, ActionButton, Avatar, ImageWithPlaceholder } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 import './AdminViews.css'
@@ -883,233 +884,206 @@ const AdminViews = () => {
         </div>
       </div>
 
-      {drawer && (
-        <>
-          <div className="um-drawer-backdrop" onClick={() => setDrawer(null)} />
-          <aside className="um-drawer" style={{ width: drawerTab === 'viewers' ? 'min(960px, 100vw)' : 'min(480px, 100vw)' }} role="dialog">
-            <div className="um-drawer-head">
-              <div className="um-drawer-head-copy">
-                <h3>{drawer.title || 'Property'}</h3>
-                <p>{drawer.cityState}</p>
-              </div>
-              <button type="button" className="um-drawer-close" onClick={() => setDrawer(null)}>×</button>
-            </div>
-
-            <div className="um-drawer-tabs">
+      <Modal
+        open={Boolean(drawer)}
+        onClose={() => setDrawer(null)}
+        title={drawer?.title || 'Property'}
+        subtitle={drawer?.cityState}
+        width={drawerTab === 'viewers' ? 1120 : 680}
+        footer={
+          <>
+            <ActionButton onClick={() => setDrawer(null)}>Close</ActionButton>
+            <ActionButton variant="primary" onClick={() => navigate(`/admin/properties/${drawer?._id}/insights`)}>
+              Open Full Insights
+            </ActionButton>
+          </>
+        }
+      >
+        {drawer && (
+          <>
+            <div className="pv-tabs" role="tablist">
               {[
                 { id: 'viewers', label: 'Who Viewed' },
                 { id: 'overview', label: 'Overview' },
               ].map((t) => (
-                <button key={t.id} type="button" className={drawerTab === t.id ? 'active' : ''} onClick={() => setDrawerTab(t.id)}>
+                <button key={t.id} type="button" role="tab" aria-selected={drawerTab === t.id} className={drawerTab === t.id ? 'active' : ''} onClick={() => setDrawerTab(t.id)}>
                   {t.label}
                 </button>
               ))}
             </div>
 
-            <div className="um-drawer-body">
-              {drawerTab === 'overview' && (
-                <>
-                  <div className="pm-drawer-media">
-                    {(propertyImage(drawer) || drawer.image)
-                      ? <img src={drawer.image || propertyImage(drawer)} alt="" />
-                      : <div className="ph">No photo</div>}
-                  </div>
+            {drawerTab === 'overview' && (
+              <div className="pv-overview">
+                <div className="pv-overview-hero">
+                  <ImageWithPlaceholder src={drawer.image || propertyImage(drawer)} width={132} height={96} radius="12px" />
                   <div>
-                    <span className={`pm-status ${drawer.displayStatus}`}>{String(drawer.displayStatus).replace(/_/g, ' ')}</span>
+                    <Chip tone="gold">{String(drawer.displayStatus).replace(/_/g, ' ')}</Chip>
                     <div className="pm-price">{formatMoney(drawer.price)}</div>
                     <p className="um-muted" style={{ margin: 0 }}>{drawer.address}</p>
                   </div>
-
-                  <div className="pm-drawer-stats">
-                    {[
-                      { tone: 'blue', label: 'Views', value: drawerEng?.views, tab: 'viewers' },
-                      { tone: 'teal', label: 'Unique Visitors', value: drawerEng?.unique, tab: 'viewers' },
-                      { tone: 'pink', label: 'Saves', value: drawerEng?.saves, insight: 'saves' },
-                      { tone: 'green', label: 'Matches', value: drawerEng?.matches, insight: 'views' },
-                      { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads, insight: 'questions' },
-                      { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
-                      { tone: 'gold', label: 'Shares', value: drawerEng?.shares ?? 0, insight: 'views' },
-                    ].map((s) => (
-                      <button
-                        key={s.label}
-                        type="button"
-                        className={`pm-drawer-stat t-${s.tone}`}
-                        title={`Open ${s.label}`}
-                        onClick={() => {
-                          if (s.tab) {
-                            setDrawerTab(s.tab)
-                            return
-                          }
-                          if (s.insight && drawer?._id) {
-                            navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)
-                          }
-                        }}
-                      >
-                        <strong>{insightsLoading && !liveStats ? '…' : Number(s.value || 0).toLocaleString()}</strong>
-                        <em>{s.label}</em>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="um-kv">
-                    <div className="um-kv-row"><span>Conversion</span><b>{conversion}</b></div>
-                    <div className="um-kv-row"><span>Listing Type</span><b>{listingTypeLabel(drawer.listingType)}</b></div>
-                    <div className="um-kv-row" title={HEAT_FORMULA}><span>Heat Score</span><b>{drawer.heat} / 100</b></div>
-                    <p className="um-muted" style={{ fontSize: 11, margin: '4px 0 0' }}>{HEAT_FORMULA}</p>
-                    <div className="um-kv-row"><span>Listed</span><b>{formatDate(drawer.createdAt)}</b></div>
-                  </div>
-
-                  {drawer.owner && (
-                    <div className="pm-seller-card">
-                      {drawer.owner.imgUrl
-                        ? <img className="um-avatar" src={drawer.owner.imgUrl} alt="" />
-                        : <span className="um-avatar">{(drawer.owner.name || '?').charAt(0).toUpperCase()}</span>}
-                      <div className="um-user-copy">
-                        <strong>{drawer.owner.name || 'Seller'}</strong>
-                        <span>{drawer.owner.email}{drawer.owner.phone ? ` · ${drawer.owner.phone}` : ''}</span>
-                      </div>
-                      <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>Profile</button>
-                    </div>
-                  )}
-
-                  <div className="um-quick-grid">
-                    <button type="button" onClick={() => handleAction('view', drawer)}>View Listing</button>
-                    <button type="button" onClick={() => handleAction('analytics', drawer)}>Full Analytics</button>
-                    <button type="button" onClick={() => handleAction('feature', drawer)}>Feature Listing</button>
-                    <button type="button" onClick={() => handleAction('pause', drawer)}>Pause Listing</button>
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'viewers' && (
-                <div className="pv-viewer">
-                  <h4 className="um-section-title">Who is interested in this property?</h4>
-                  <div className="pv-vsummary">
-                    <div><strong>{(viewerSummary?.totalViews ?? drawer.engagement.views).toLocaleString()}</strong><span>Total views</span></div>
-                    <div><strong>{(viewerSummary?.uniqueVisitors ?? 0).toLocaleString()}</strong><span>Unique visitors</span></div>
-                    <div><strong>{(viewerSummary?.registeredViewers ?? 0).toLocaleString()}</strong><span>Registered users</span></div>
-                    <div><strong>{(viewerSummary?.anonymousVisitors ?? 0).toLocaleString()}</strong><span>Anonymous visitors</span></div>
-                    <div><strong>{(viewerSummary?.interestedNoView ?? 0).toLocaleString()}</strong><span>Saved / chatted, no tracked view</span></div>
-                  </div>
-                  <p className="pv-vnote">
-                    Total views counts every page view. Unique visitors are distinct people (logged-in users by account, anonymous visitors by browser).
-                    {untrackedViews > 0 ? ` ${untrackedViews.toLocaleString()} older views were recorded before visitor identity was tracked, so they cannot be attributed to a person.` : ''}
-                  </p>
-
-                  <div className="pv-vtoolbar">
-                    <select className="um-select" value={viewerFilter} onChange={(e) => setViewerFilter(e.target.value)}>
-                      <option value="all">Everyone ({viewers.length})</option>
-                      <option value="registered">Registered users</option>
-                      <option value="anonymous">Anonymous visitors</option>
-                      <option value="saved">Saved the property</option>
-                      <option value="match">Matches their Buy Box</option>
-                      <option value="messaged">Sent a message</option>
-                      <option value="offered">Submitted an offer</option>
-                    </select>
-                    <div className="pv-vbulk">
-                      <button
-                        type="button"
-                        className="um-btn sm"
-                        disabled={pickedViewers.size === 0}
-                        onClick={() => setCompose({ kind: 'email', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
-                      >
-                        Email selected ({pickedViewers.size})
-                      </button>
-                      <button
-                        type="button"
-                        className="um-btn sm"
-                        disabled={pickedViewers.size === 0}
-                        onClick={() => setCompose({ kind: 'sms', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
-                      >
-                        Text selected ({pickedViewers.size})
-                      </button>
-                    </div>
-                  </div>
-
-                  {viewersLoading ? (
-                    <div className="um-empty">Loading viewers…</div>
-                  ) : viewersShown.length === 0 ? (
-                    <div className="um-empty">
-                      <strong>{viewers.length === 0 ? 'No identified viewers yet' : 'No one matches this filter'}</strong>
-                      {viewers.length === 0 ? 'People who view, save or message about this listing appear here.' : ''}
-                    </div>
-                  ) : (
-                    <div className="pv-vtable-wrap">
-                      <table className="pv-vtable">
-                        <thead>
-                          <tr>
-                            <th />
-                            <th>Buyer</th>
-                            <th>Location</th>
-                            <th title="Number of tracked page views">Visits</th>
-                            <th>Last viewed</th>
-                            <th>Saved</th>
-                            <th title="Whether this listing matches the buyer's Buy Box">Buy Box</th>
-                            <th>Message</th>
-                            <th>Offer</th>
-                            <th title="Interest score 0-100: visits 10 each (max 30) + saved 15 + Buy Box match 15 + message 15 + offer 25 + viewed within 7 days 5 (+5 within 24h)">Interest</th>
-                            <th>Contact</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {viewersShown.map((v, i) => {
-                            const key = v._id || i
-                            const yn = (b) => <span className={`pv-yn ${b ? 'yes' : 'no'}`}>{b ? 'Yes' : 'No'}</span>
-                            return (
-                              <tr key={key}>
-                                <td>
-                                  {v.userId && <input type="checkbox" className="um-check" checked={pickedViewers.has(v.userId)} onChange={() => togglePick(v.userId)} />}
-                                </td>
-                                <td>
-                                  <div className="um-user-cell">
-                                    {v.user?.imgUrl
-                                      ? <img className="um-avatar" src={v.user.imgUrl} alt="" />
-                                      : <span className="um-avatar">{v.isAnon ? '?' : (v.name || '?').charAt(0).toUpperCase()}</span>}
-                                    <div className="um-user-copy">
-                                      <strong>{v.name} <span className={`pv-badge ${v.isAnon ? 'anon' : 'reg'}`}>{v.isAnon ? 'Anonymous' : 'Registered'}</span></strong>
-                                      {v.email && <span>{v.email}</span>}
-                                      {v.phone && <span>{v.phone}</span>}
-                                      {v.isAnon && <span title={v.visitorId || ''}>{(() => { const id = String(v.visitorId || v._id || '').replace('anon:', '').replace('unknown', '').slice(0, 8); return id ? 'Visitor ' + id : 'Browser not identified' })()}</span>}
-                                    </div>
-                                  </div>
-                                </td>
-                                <td>{v.location || '—'}</td>
-                                <td><b>{v.viewCount}</b></td>
-                                <td title={v.lastViewedAt ? formatDate(v.lastViewedAt, true) : ''}>{v.lastViewedAt ? formatDate(v.lastViewedAt, true) : '—'}</td>
-                                <td>{yn(v.saved)}</td>
-                                <td>{v.hasBuyBox ? yn(v.buyBoxMatch) : <span className="pv-yn no" title="No Buy Box">No Buy Box</span>}</td>
-                                <td>{yn(v.messaged)}</td>
-                                <td>{yn(v.offered)}</td>
-                                <td><span className="pv-score" title="Interest score">{v.score}</span></td>
-                                <td>
-                                  <div className="pv-vactions">
-                                    {v.userId && <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>Profile</button>}
-                                    {v.userId && v.email && <button type="button" className="um-btn sm" onClick={() => setCompose({ kind: 'email', users: [{ id: v.userId, name: v.name }] })}>Email</button>}
-                                    {v.userId && v.phone && <button type="button" className="um-btn sm" onClick={() => setCompose({ kind: 'sms', users: [{ id: v.userId, name: v.name }] })}>SMS</button>}
-                                    {v.userId && <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/chats?user=${v.userId}`)}>Chat</button>}
-                                    {v.isAnon && <span className="um-muted" style={{ fontSize: 11 }}>Not logged in — no contact info</span>}
-                                  </div>
-                                </td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
                 </div>
-              )}
-            </div>
 
-            <div className="um-drawer-foot">
-              <button type="button" className="um-btn" onClick={() => setDrawer(null)}>Close</button>
-              <button type="button" className="um-btn primary" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
-                Open Full Insights
-              </button>
-            </div>
-          </aside>
-        </>
-      )}
+                <KpiGrid cols={4}>
+                  {[
+                    { tone: 'blue', label: 'Views', value: drawerEng?.views, tab: 'viewers' },
+                    { tone: 'teal', label: 'Unique Visitors', value: drawerEng?.unique, tab: 'viewers' },
+                    { tone: 'pink', label: 'Saves', value: drawerEng?.saves, insight: 'saves' },
+                    { tone: 'green', label: 'Matches', value: drawerEng?.matches, insight: 'views' },
+                    { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads, insight: 'questions' },
+                    { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
+                    { tone: 'gold', label: 'Shares', value: drawerEng?.shares ?? 0, insight: 'views' },
+                  ].map((s) => (
+                    <KpiCard
+                      key={s.label}
+                      tone={s.tone}
+                      label={s.label}
+                      value={insightsLoading && !liveStats ? '…' : Number(s.value || 0)}
+                      title={`Open ${s.label}`}
+                      onClick={() => {
+                        if (s.tab) { setDrawerTab(s.tab); return }
+                        if (s.insight && drawer?._id) navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)
+                      }}
+                    />
+                  ))}
+                </KpiGrid>
+
+                <div className="um-kv">
+                  <div className="um-kv-row"><span>Conversion</span><b>{conversion}</b></div>
+                  <div className="um-kv-row"><span>Listing Type</span><b>{listingTypeLabel(drawer.listingType)}</b></div>
+                  <div className="um-kv-row" title={HEAT_FORMULA}><span>Heat Score</span><b>{drawer.heat} / 100</b></div>
+                  <div className="um-kv-row"><span>Listed</span><b>{formatDate(drawer.createdAt)}</b></div>
+                </div>
+                <p className="um-muted" style={{ fontSize: 11, margin: 0 }}>{HEAT_FORMULA}</p>
+
+                {drawer.owner && (
+                  <div className="pm-seller-card">
+                    <Avatar src={drawer.owner.imgUrl} name={drawer.owner.name} size={40} />
+                    <div className="um-user-copy">
+                      <strong>{drawer.owner.name || 'Seller'}</strong>
+                      <span>{drawer.owner.email}{drawer.owner.phone ? ` · ${drawer.owner.phone}` : ''}</span>
+                    </div>
+                    <ActionButton size="sm" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>Profile</ActionButton>
+                  </div>
+                )}
+
+                <div className="pv-quick">
+                  <ActionButton onClick={() => handleAction('view', drawer)}>View Listing</ActionButton>
+                  <ActionButton onClick={() => handleAction('analytics', drawer)}>Full Analytics</ActionButton>
+                  <ActionButton onClick={() => handleAction('feature', drawer)}>Feature Listing</ActionButton>
+                  <ActionButton onClick={() => handleAction('pause', drawer)}>Pause Listing</ActionButton>
+                </div>
+              </div>
+            )}
+
+            {drawerTab === 'viewers' && (
+              <div className="pv-viewer">
+                <KpiGrid cols={5}>
+                  <KpiCard tone="blue" icon={<Icon name="views" size={15} />} label="Total views" value={viewerSummary?.totalViews ?? drawer.engagement.views} />
+                  <KpiCard tone="teal" icon={<Icon name="users" size={15} />} label="Unique visitors" value={viewerSummary?.uniqueVisitors ?? 0} />
+                  <KpiCard tone="indigo" icon={<Icon name="target" size={15} />} label="Registered users" value={viewerSummary?.registeredViewers ?? 0} />
+                  <KpiCard tone="orange" icon={<Icon name="users" size={15} />} label="Anonymous visitors" value={viewerSummary?.anonymousVisitors ?? 0} />
+                  <KpiCard tone="gold" icon={<Icon name="heart" size={15} />} label="Saved / chatted" value={viewerSummary?.interestedNoView ?? 0} sub="No tracked view" />
+                </KpiGrid>
+                <p className="pv-vnote">
+                  Total views counts every page view. Unique visitors are distinct people (logged-in users by account, anonymous visitors by browser).
+                  {untrackedViews > 0 ? ` ${untrackedViews.toLocaleString()} older views were recorded before visitor identity was tracked, so they cannot be attributed to a person.` : ''}
+                </p>
+
+                <div className="pv-vtoolbar">
+                  <select className="um-select" value={viewerFilter} onChange={(e) => setViewerFilter(e.target.value)}>
+                    <option value="all">Everyone ({viewers.length})</option>
+                    <option value="registered">Registered users</option>
+                    <option value="anonymous">Anonymous visitors</option>
+                    <option value="saved">Saved the property</option>
+                    <option value="match">Matches their Buy Box</option>
+                    <option value="messaged">Sent a message</option>
+                    <option value="offered">Submitted an offer</option>
+                  </select>
+                  <div className="pv-vbulk">
+                    <ActionButton
+                      size="sm"
+                      disabled={pickedViewers.size === 0}
+                      onClick={() => setCompose({ kind: 'email', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
+                    >
+                      Email selected ({pickedViewers.size})
+                    </ActionButton>
+                    <ActionButton
+                      size="sm"
+                      disabled={pickedViewers.size === 0}
+                      onClick={() => setCompose({ kind: 'sms', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
+                    >
+                      Text selected ({pickedViewers.size})
+                    </ActionButton>
+                  </div>
+                </div>
+
+                {viewersLoading ? (
+                  <div className="um-empty">Loading viewers…</div>
+                ) : viewersShown.length === 0 ? (
+                  <div className="um-empty">
+                    <strong>{viewers.length === 0 ? 'No identified viewers yet' : 'No one matches this filter'}</strong>
+                    {viewers.length === 0 ? 'People who view, save or message about this listing appear here.' : ''}
+                  </div>
+                ) : (
+                  <div className="pv-vlist">
+                    <div className="pv-vrow pv-vhead">
+                      <span />
+                      <span>Buyer</span>
+                      <span title="Number of tracked page views">Visits</span>
+                      <span>Last viewed</span>
+                      <span title="Saved the listing, listing matches their Buy Box, sent a message, submitted an offer">Signals</span>
+                      <span title="Interest score 0-100: visits 10 each (max 30) + saved 15 + Buy Box match 15 + message 15 + offer 25 + viewed within 7 days 5 (+5 within 24h)">Interest</span>
+                      <span>Contact</span>
+                    </div>
+                    {viewersShown.map((v, i) => {
+                      const key = v._id || i
+                      const anonId = v.isAnon
+                        ? (() => { const id = String(v.visitorId || v._id || '').replace('anon:', '').replace('unknown', '').slice(0, 8); return id ? 'Visitor ' + id : 'Browser not identified' })()
+                        : null
+                      return (
+                        <div className="pv-vrow" key={key}>
+                          <span>
+                            {v.userId && <input type="checkbox" className="um-check" checked={pickedViewers.has(v.userId)} onChange={() => togglePick(v.userId)} aria-label={`Select ${v.name}`} />}
+                          </span>
+                          <div className="pv-vbuyer">
+                            <Avatar src={v.user?.imgUrl} name={v.isAnon ? '?' : v.name} size={38} />
+                            <div className="pv-vbuyer-copy">
+                              <strong>
+                                <span className="pv-vname">{v.name}</span>
+                                <Chip tone={v.isAnon ? 'gray' : 'blue'}>{v.isAnon ? 'Anonymous' : 'Registered'}</Chip>
+                              </strong>
+                              {v.email && <span>{v.email}</span>}
+                              {v.phone && <span>{v.phone}</span>}
+                              {anonId && <span title={v.visitorId || ''}>{anonId}</span>}
+                              {v.location && <span className="pv-vloc">{v.location}</span>}
+                            </div>
+                          </div>
+                          <span className="pv-vnum">{v.viewCount}</span>
+                          <span className="pv-vdate" title={v.lastViewedAt ? formatDate(v.lastViewedAt, true) : ''}>{v.lastViewedAt ? formatDate(v.lastViewedAt, true) : '—'}</span>
+                          <span className="pv-vsignals">
+                            <Chip tone={v.saved ? 'green' : 'gray'}>Saved</Chip>
+                            <Chip tone={v.hasBuyBox ? (v.buyBoxMatch ? 'green' : 'gray') : 'gray'} title={v.hasBuyBox ? '' : 'No Buy Box'}>{v.hasBuyBox ? (v.buyBoxMatch ? 'Matches' : 'No match') : 'No Buy Box'}</Chip>
+                            <Chip tone={v.messaged ? 'green' : 'gray'}>Message</Chip>
+                            <Chip tone={v.offered ? 'green' : 'gray'}>Offer</Chip>
+                          </span>
+                          <span className="pv-ring" style={{ '--p': Math.max(0, Math.min(100, Number(v.score) || 0)) }} title="Interest score"><b>{v.score}</b></span>
+                          <span className="pv-vactions">
+                            {v.userId && <ActionButton size="sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>Profile</ActionButton>}
+                            {v.userId && v.email && <ActionButton size="sm" onClick={() => setCompose({ kind: 'email', users: [{ id: v.userId, name: v.name }] })}>Email</ActionButton>}
+                            {v.userId && v.phone && <ActionButton size="sm" onClick={() => setCompose({ kind: 'sms', users: [{ id: v.userId, name: v.name }] })}>SMS</ActionButton>}
+                            {v.userId && <ActionButton size="sm" onClick={() => navigate(`/admin/chats?user=${v.userId}`)}>Chat</ActionButton>}
+                            {v.isAnon && <span className="um-muted" style={{ fontSize: 11.5 }}>Not logged in, no contact info</span>}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </Modal>
 
       {compose && (
         <ContactModal
