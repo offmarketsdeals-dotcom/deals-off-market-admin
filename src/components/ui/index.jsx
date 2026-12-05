@@ -12,12 +12,13 @@ export const KpiGrid = ({ cols = 4, className, children }) => (
 )
 
 /** One KPI tile. icon is a ReactNode. tone: blue|purple|orange|green|teal|pink|red|indigo|gold|gray. */
-export const KpiCard = ({ tone = 'gray', icon, label, value, sub, delta, deltaLabel = 'vs last 7 days', onClick, title }) => {
+export const KpiCard = ({ tone = 'gray', icon, label, value, sub, delta, deltaLabel = 'vs last 7 days', onClick, title, active }) => {
   const clickable = typeof onClick === 'function'
   return (
     <button
       type="button"
-      className={cx('ui-kpi', `ui-t-${tone}`, clickable && 'is-link')}
+      className={cx('ui-kpi', `ui-t-${tone}`, clickable && 'is-link', active && 'is-active')}
+      aria-pressed={active == null ? undefined : active}
       onClick={onClick}
       disabled={!clickable}
       title={title}

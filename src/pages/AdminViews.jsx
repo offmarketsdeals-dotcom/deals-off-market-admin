@@ -567,27 +567,21 @@ const AdminViews = () => {
         </div>
       </header>
 
-      <div className="um-kpis">
+      <KpiGrid cols={kpis.length}>
         {kpis.map((k) => (
-          <button
+          <KpiCard
             key={k.id}
-            type="button"
-            className={`um-kpi t-${k.tone} is-link${activeKpi === k.id ? ' is-active' : ''}`}
-            onClick={() => onKpiClick(k)}
-            aria-pressed={activeKpi === k.id}
+            tone={k.tone}
+            icon={<Icon name={k.icon} size={15} />}
+            label={k.label}
+            value={isLoading ? '…' : k.value}
+            sub={k.sub}
             title={k.hint}
-          >
-            <div className="um-kpi-top">
-              <span className="um-kpi-icon"><Icon name={k.icon} size={14} /></span>
-              <span className="um-kpi-label">{k.label}</span>
-            </div>
-            <div className="um-kpi-value">
-              {isLoading ? '…' : (typeof k.value === 'number' ? Number(k.value).toLocaleString() : k.value)}
-            </div>
-            <span className="um-kpi-delta">{k.sub}</span>
-          </button>
+            active={activeKpi === k.id}
+            onClick={() => onKpiClick(k)}
+          />
         ))}
-      </div>
+      </KpiGrid>
 
       <div className="pv-analytics">
         <div className="pv-chart-card">

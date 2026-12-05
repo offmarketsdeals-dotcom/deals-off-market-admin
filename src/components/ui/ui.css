@@ -194,3 +194,5 @@
 @media (max-width: 700px) {
   .ui-modal-head, .ui-modal-body, .ui-modal-foot { padding-left: var(--ui-s-4); padding-right: var(--ui-s-4); }
 }
+
+.ui-kpi.is-active { border-color: var(--tone); box-shadow: 0 0 0 2px var(--edge); }

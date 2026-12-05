@@ -26,6 +26,7 @@ import {
   formatDate,
   timeAgo,
 } from '../utils/userAdmin'
+import { KpiGrid, KpiCard } from '../components/ui'
 import './AdminUsers.css'
 
 const ICONS = {
@@ -606,31 +607,22 @@ const AdminUsers = () => {
         </div>
       </header>
 
-      <div className="um-kpis">
+      <KpiGrid cols={kpis.length}>
         {kpis.map((k) => (
-          <button
+          <KpiCard
             key={k.id}
-            type="button"
-            className={`um-kpi t-${k.tone} is-link${activeKpi === k.id ? ' is-active' : ''}`}
-            onClick={() => onKpiClick(k)}
-            aria-pressed={activeKpi === k.id}
+            tone={k.tone}
+            icon={<Icon name={k.icon} size={15} />}
+            label={k.label}
+            value={isLoading ? '…' : k.value}
+            delta={k.delta}
+            deltaLabel="new additions vs prior 7 days"
             title={k.hint}
-          >
-            <div className="um-kpi-top">
-              <span className="um-kpi-icon"><Icon name={k.icon} size={14} /></span>
-              <span className="um-kpi-label">{k.label}</span>
-            </div>
-            <div className="um-kpi-value">
-              {isLoading ? <span className="um-skel" style={{ width: 56, height: 26 }} /> : (typeof k.value === 'number' ? k.value.toLocaleString() : k.value)}
-            </div>
-            {k.delta != null && (
-              <span className={`um-kpi-delta ${k.delta >= 0 ? 'up' : 'down'}`}>
-                {k.delta >= 0 ? '+' : ''}{k.delta}% new additions vs prior 7 days
-              </span>
-            )}
-          </button>
+            active={activeKpi === k.id}
+            onClick={() => onKpiClick(k)}
+          />
         ))}
-      </div>
+      </KpiGrid>
 
       <div className="um-toolbar">
         <div className="um-search">

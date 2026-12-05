@@ -13,6 +13,7 @@ import {
   useSendAdminSms,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
+import { KpiGrid, KpiCard } from '../components/ui'
 import './AdminUsers.css'
 import './AdminSmsReport.css'
 
@@ -977,27 +978,25 @@ const AdminSmsReport = () => {
       </div>
 
       {showOverview && (
-        <div className="smsa-kpis">
+        <KpiGrid cols={kpis.length}>
           {kpis.map((k) => {
-            const clickable = Boolean(k.filter || k.action)
             const active = (k.filter && statusFilter === k.filter)
               || (k.action === 'optouts' && statusFilter === 'optouts')
               || (k.action === 'credits' && searchParams.get('metric') === 'credits')
             return (
-              <button
+              <KpiCard
                 key={k.label}
-                type="button"
-                className={`smsa-kpi t-${k.tone} clickable${active ? ' active' : ''}`}
-                onClick={() => openKpi(k)}
+                tone={k.tone}
+                label={k.label}
+                value={k.value}
+                sub={/^(Live|This month)$/.test(k.delta) ? k.delta : undefined}
                 title={`View ${k.label.toLowerCase()}`}
-              >
-                <em>{k.label}</em>
-                <strong>{k.value}</strong>
-                <span className={k.up ? 'up' : 'down'}>{k.delta}</span>
-              </button>
+                active={Boolean(active)}
+                onClick={() => openKpi(k)}
+              />
             )
           })}
-        </div>
+        </KpiGrid>
       )}
 
       <div className="smsa-layout">
