@@ -104,3 +104,5 @@
 .bb-price { font-size: 12px; padding: 4px 9px; }
 .bb-view { padding: 7px 12px; }
 @media (max-width: 1100px) { .bb-table { min-width: 1000px; } }
+.bb-chips { max-width: 170px; }
+.bb-table th, .bb-table td { padding-left: 8px; padding-right: 8px; }
