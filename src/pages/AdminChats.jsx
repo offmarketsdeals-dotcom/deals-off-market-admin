@@ -805,7 +805,7 @@ const AdminChats = () => {
           <p>Monitor and manage all user conversations and inquiries.</p>
         </div>
         <div className="chm-head-actions">
-          <span className="chm-daterange">Last 7 days</span>
+          <span className="chm-daterange" title="The overview chart covers the last 7 days; counts are all-time">Chart: last 7 days</span>
           <button type="button" className="um-btn sm" onClick={() => document.getElementById('chm-filters')?.scrollIntoView({ behavior: 'smooth' })}>
             Filters
           </button>

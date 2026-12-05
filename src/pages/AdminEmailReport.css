@@ -1344,3 +1344,9 @@
   .emc-rail { grid-template-columns: 1fr; }
   .emc-search input { width: 100%; }
 }
+
+/* Campaign panel: 4 + 3 tiles fill both rows evenly */
+.emc-camp-stats { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.emc-camp-stats .emc-camp-stat { grid-column: span 3; min-height: 72px; }
+.emc-camp-stats .emc-camp-stat:nth-child(n+5) { grid-column: span 4; }
+@media (max-width: 560px) { .emc-camp-stats .emc-camp-stat, .emc-camp-stats .emc-camp-stat:nth-child(n+5) { grid-column: span 6; } .emc-camp-stats .emc-camp-stat:last-child { grid-column: 1 / -1; } }

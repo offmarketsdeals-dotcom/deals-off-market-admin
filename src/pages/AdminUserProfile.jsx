@@ -404,6 +404,16 @@ const AdminUserProfile = () => {
             </span>
           </h1>
         </div>
+        <div className="udp-top-actions">
+          {['message', 'email', 'login'].map((id) => {
+            const qa = quickActions.find((x) => x.id === id)
+            return qa ? (
+              <button key={id} type="button" className={`udp-btn sm${id === 'login' ? ' gold' : ''}`} onClick={qa.run}>
+                {qa.icon} {qa.label}
+              </button>
+            ) : null
+          })}
+        </div>
       </header>
 
       <div className="udp-layout">

@@ -1190,3 +1190,8 @@
 .udp-kpi-grid .udp-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .udp-market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .udp-market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.udp-top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.udp-top-actions .udp-btn { display: inline-flex; align-items: center; gap: 6px; }
+.udp-top-actions .udp-btn svg { width: 14px; height: 14px; }
+@media (max-width: 700px) { .udp-top { flex-direction: column; align-items: flex-start; } }

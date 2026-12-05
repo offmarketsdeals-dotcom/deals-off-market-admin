@@ -1539,3 +1539,5 @@
 
 /* No orphan tiles in the buyer panel */
 .chm-stat-grid > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.chm-daterange { background: #fff; border: 1px solid var(--ui-border-strong, #DDE1E7); border-radius: 999px; padding: 7px 14px; color: var(--ui-ink-2, #374151); display: inline-flex; align-items: center; }

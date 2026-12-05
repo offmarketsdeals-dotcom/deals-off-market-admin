@@ -586,7 +586,7 @@ export default function AdminPendingQueue() {
           <p>Manage, respond and resolve all support conversations in one place.</p>
         </div>
         <div className="paq-head-actions">
-          <span className="paq-daterange">Last 7 days</span>
+          <span className="paq-daterange" title="Counts reflect the current open queue">Live queue</span>
           <button type="button" className="um-btn sm" onClick={() => document.getElementById('paq-filters')?.scrollIntoView({ behavior: 'smooth' })}>
             Filters
           </button>
