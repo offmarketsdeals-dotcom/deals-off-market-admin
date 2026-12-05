@@ -1745,3 +1745,6 @@
 }
 @media (max-width: 1100px) { .ds-mini-list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ds-mini-list.wide { grid-template-columns: 1fr; } }
+@media (min-width: 1101px) {
+  .ds-table.listings .ds-tr { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.6fr) 56px 96px 76px; }
+}

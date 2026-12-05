@@ -62,7 +62,7 @@ const timeAgo = (date) => {
   if (mins < 60) return `${mins} mins ago`
   const hrs = Math.floor(mins / 60)
   if (hrs < 24) return `${hrs} hrs ago`
-  return `${Math.floor(hrs / 24)} days ago`
+  const dd = Math.floor(hrs / 24); return `${dd} ${dd === 1 ? "day" : "days"} ago`
 }
 
 const weekLabels = () => {
