@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApiCall } from '../hooks/useApiCall'
+import { KpiGrid, KpiCard, Chip, Avatar, ImageWithPlaceholder } from '../components/ui'
 import './AdminPages.css'
 import './AdminBuyBoxes.css'
 
@@ -103,9 +104,12 @@ function DetailPanel({ userId, onClose }) {
     <div className="bb-modal-backdrop" onClick={onClose}>
       <aside className="bb-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Buy Box details">
         <header>
-          <div>
-            <h3>{d?.name || 'Buy Box'}</h3>
-            {d && <span className="bb-hint">{d.email}{d.phone ? ` · ${d.phone}` : ''}</span>}
+          <div className="bb-buyer">
+            <Avatar name={d?.name || d?.email} size={44} />
+            <div className="bb-buyer-copy">
+              <h3>{d?.name || 'Buy Box'}</h3>
+              {d && <span className="bb-hint">{d.email}{d.phone ? ` · ${d.phone}` : ''}</span>}
+            </div>
           </div>
           <button type="button" className="bb-btn" onClick={onClose} aria-label="Close">✕</button>
         </header>
@@ -116,32 +120,20 @@ function DetailPanel({ userId, onClose }) {
             <section>
               <h4>Saved criteria</h4>
               <dl className="bb-dl">
-                <dt>Markets</dt>
-                <dd>{marketsOf(d).join(' · ') || 'Anywhere'}</dd>
-                <dt>ZIP codes</dt>
-                <dd>{d.zipCodes.length ? d.zipCodes.join(', ') : '—'}</dd>
-                <dt>Property types</dt>
-                <dd>{d.propertyType.length ? d.propertyType.join(', ') : 'Any'}</dd>
-                <dt>Price range</dt>
-                <dd>{priceLabel(d.minPrice, d.maxPrice)}</dd>
-                <dt>Bedrooms</dt>
-                <dd>{d.beds ? `${d.beds}+` : 'Any'}</dd>
-                <dt>Bathrooms</dt>
-                <dd>{d.bath ? `${d.bath}+` : 'Any'}</dd>
-                <dt>Square feet</dt>
-                <dd>{rangeLabel(d.minSqFeet, d.maxSqFeet) || 'Any'}</dd>
-                <dt>Year built</dt>
-                <dd>{rangeLabel(d.minYear, d.maxYear) || 'Any'}</dd>
-                <dt>Occupancy</dt>
-                <dd>{d.status || 'Either'}</dd>
-                <dt>Alerts</dt>
-                <dd>
+                <div className="bb-crit"><dt>Markets</dt><dd>{marketsOf(d).join(' · ') || 'Anywhere'}</dd></div>
+                <div className="bb-crit"><dt>ZIP codes</dt><dd>{d.zipCodes.length ? d.zipCodes.join(', ') : '—'}</dd></div>
+                <div className="bb-crit"><dt>Property types</dt><dd>{d.propertyType.length ? d.propertyType.join(', ') : 'Any'}</dd></div>
+                <div className="bb-crit"><dt>Price range</dt><dd>{priceLabel(d.minPrice, d.maxPrice)}</dd></div>
+                <div className="bb-crit"><dt>Bedrooms</dt><dd>{d.beds ? `${d.beds}+` : 'Any'}</dd></div>
+                <div className="bb-crit"><dt>Bathrooms</dt><dd>{d.bath ? `${d.bath}+` : 'Any'}</dd></div>
+                <div className="bb-crit"><dt>Square feet</dt><dd>{rangeLabel(d.minSqFeet, d.maxSqFeet) || 'Any'}</dd></div>
+                <div className="bb-crit"><dt>Year built</dt><dd>{rangeLabel(d.minYear, d.maxYear) || 'Any'}</dd></div>
+                <div className="bb-crit"><dt>Occupancy</dt><dd>{d.status || 'Either'}</dd></div>
+                <div className="bb-crit"><dt>Alerts</dt><dd>
                   Email {d.notificationPrefs?.email === false ? 'off' : 'on'} · SMS {d.notificationPrefs?.sms ? 'on' : 'off'} · {d.notificationPrefs?.frequency || 'instant'}
-                </dd>
-                <dt>Created</dt>
-                <dd>{dateLabel(d.createdAt)}</dd>
-                <dt>Last updated</dt>
-                <dd>{dateLabel(d.updatedAt)}</dd>
+                </dd></div>
+                <div className="bb-crit"><dt>Created</dt><dd>{dateLabel(d.createdAt)}</dd></div>
+                <div className="bb-crit"><dt>Last updated</dt><dd>{dateLabel(d.updatedAt)}</dd></div>
               </dl>
               <button type="button" className="bb-btn" onClick={() => navigate(`/admin/users/${d.userId}`)}>Open user profile</button>
             </section>
@@ -151,7 +143,7 @@ function DetailPanel({ userId, onClose }) {
               <ul className="bb-matches">
                 {d.matches.map((p) => (
                   <li key={p._id}>
-                    <div className="bb-thumb">{p.image ? <img src={p.image} alt="" loading="lazy" /> : null}</div>
+                    <ImageWithPlaceholder src={p.image} width={64} height={52} radius="10px" />
                     <div>
                       <strong>{p.title || 'Untitled'}</strong>
                       <span className="bb-hint">
@@ -278,11 +270,11 @@ export default function AdminBuyBoxes() {
         </div>
       </div>
 
-      <div className="bb-stats">
-        <div><span>Buy Boxes</span><strong>{d?.totalAll ?? '—'}</strong></div>
-        <div><span>Matching filters</span><strong>{d ? total : '—'}</strong></div>
-        <div><span>Active listings in matching pool</span><strong>{d?.poolSize ?? '—'}</strong></div>
-      </div>
+      <KpiGrid cols={3}>
+        <KpiCard tone="indigo" label="Buy Boxes" value={d?.totalAll ?? '—'} />
+        <KpiCard tone="gold" label="Matching filters" value={d ? total : '—'} />
+        <KpiCard tone="green" label="Active listings in matching pool" value={d?.poolSize ?? '—'} />
+      </KpiGrid>
 
       <div className="bb-filters">
         <input className="bb-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search city, state, ZIP, property type, name or email (e.g. New York, Cleveland, 44105)" aria-label="Search buy boxes" />
@@ -349,23 +341,40 @@ export default function AdminBuyBoxes() {
                 <tr key={r.userId} className={selected.has(r.userId) ? 'selected' : ''}>
                   <td><input type="checkbox" checked={selected.has(r.userId)} onChange={() => toggleOne(r.userId)} aria-label={`Select ${r.name}`} /></td>
                   <td>
-                    <strong>{r.name || '—'}</strong>
-                    <span className="bb-hint">{r.email}</span>
-                    {r.phone && <span className="bb-hint">{r.phone}</span>}
+                    <div className="bb-buyer">
+                      <Avatar name={r.name || r.email} size={36} />
+                      <div className="bb-buyer-copy">
+                        <strong>{r.name || '—'}</strong>
+                        <span className="bb-hint">{r.email}</span>
+                        {r.phone && <span className="bb-hint">{r.phone}</span>}
+                      </div>
+                    </div>
                   </td>
                   <td>
                     <div className="bb-chips">
                       {markets.length === 0 && r.zipCodes.length === 0 && <span className="bb-hint">Anywhere</span>}
-                      {markets.map((m) => <span key={m} className="bb-chip">{m}</span>)}
-                      {r.zipCodes.map((z) => <span key={z} className="bb-chip zip">ZIP {z}</span>)}
+                      {markets.map((m) => <Chip key={m} tone="blue">{m}</Chip>)}
+                      {r.zipCodes.map((z) => <Chip key={z} tone="green">ZIP {z}</Chip>)}
                     </div>
                   </td>
-                  <td>{r.propertyType.length ? r.propertyType.join(', ') : <span className="bb-hint">Any</span>}</td>
-                  <td>{priceLabel(r.minPrice, r.maxPrice)}</td>
-                  <td>{other.length ? other.join(' · ') : <span className="bb-hint">—</span>}</td>
-                  <td>{dateLabel(r.updatedAt)}</td>
-                  <td><button type="button" className="bb-link" onClick={() => setDetail(r.userId)}>{r.matchCount} {r.matchCount === 1 ? 'listing' : 'listings'}</button></td>
-                  <td><button type="button" className="bb-btn small" onClick={() => setDetail(r.userId)}>View</button></td>
+                  <td>
+                    <div className="bb-chips">
+                      {r.propertyType.length ? r.propertyType.map((t) => <Chip key={t} tone="purple">{t}</Chip>) : <span className="bb-hint">Any</span>}
+                    </div>
+                  </td>
+                  <td><span className="bb-price">{priceLabel(r.minPrice, r.maxPrice)}</span></td>
+                  <td>
+                    <div className="bb-chips">
+                      {other.length ? other.map((o) => <Chip key={o} tone="gray">{o}</Chip>) : <span className="bb-hint">—</span>}
+                    </div>
+                  </td>
+                  <td className="bb-nowrap">{dateLabel(r.updatedAt)}</td>
+                  <td>
+                    <button type="button" className={`bb-matchpill${r.matchCount ? ' has' : ''}`} onClick={() => setDetail(r.userId)} title="View matching listings">
+                      <b>{r.matchCount}</b> {r.matchCount === 1 ? 'listing' : 'listings'}
+                    </button>
+                  </td>
+                  <td><button type="button" className="bb-btn small bb-view" onClick={() => setDetail(r.userId)}>View</button></td>
                 </tr>
               )
             })}
