@@ -107,7 +107,7 @@
 
 .chm-kpi .up { font-size: 11px; font-weight: 700; color: #16A34A; }
 .chm-kpi .down { font-size: 11px; font-weight: 700; color: #DC2626; }
-.chm-kpi .sub { display: block; font-size: 10.5px; color: var(--faint); margin-top: 2px; }
+.chm-kpi .sub { display: block; font-size: 11px; color: var(--faint); margin-top: 2px; }
 
 .chm-kpi.t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
 .chm-kpi.t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
@@ -173,7 +173,7 @@
 }
 
 .chm-donut-center strong { font-size: 18px; font-weight: 800; }
-.chm-donut-center em { font-style: normal; font-size: 10px; color: var(--faint); font-weight: 600; }
+.chm-donut-center em { font-style: normal; font-size: 11px; color: var(--faint); font-weight: 600; }
 
 .chm-source-legend {
   list-style: none;
@@ -327,7 +327,7 @@
 }
 
 .chm-table th {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -509,7 +509,7 @@
 }
 
 .chm-buyer-badges span {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   padding: 3px 8px;
   border-radius: 999px;
@@ -690,7 +690,7 @@
 
 .chm-feed em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
 }
 
@@ -962,7 +962,7 @@
 
 .chm-thread-top em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
   flex-shrink: 0;
 }
@@ -981,7 +981,7 @@
 .chm-thread-prop {
   display: block;
   margin-top: 3px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--gold);
   font-weight: 650;
   white-space: nowrap;
@@ -1039,7 +1039,7 @@
 }
 
 .chm-vip-pill {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   color: var(--gold);
   background: #FBF7EC;
@@ -1139,7 +1139,7 @@
   display: block;
   margin-top: 4px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.7;
 }
 
@@ -1272,7 +1272,7 @@
 .chm-stat-grid em {
   display: block;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--faint);
   margin-bottom: 2px;
@@ -1290,7 +1290,7 @@
 }
 
 .chm-tag {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
@@ -1304,7 +1304,7 @@
   color: var(--muted);
   cursor: pointer;
   font: inherit;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1321,7 +1321,7 @@
   display: block;
   margin-top: 4px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--faint);
 }
 
@@ -1356,7 +1356,7 @@
 .chm-activity strong { font-weight: 700; }
 .chm-activity em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
 }
 
@@ -1450,7 +1450,7 @@
 .chm-vip-mini {
   display: inline-block;
   margin-left: 6px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--gold);
   background: #FBF7EC;
@@ -1466,7 +1466,7 @@
   border-radius: 999px;
   background: #DC2626;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -1476,7 +1476,7 @@
 }
 
 .chm-role-pill {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   color: #2563EB;
   background: #EFF6FF;

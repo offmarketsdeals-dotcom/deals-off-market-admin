@@ -376,7 +376,7 @@
 .um-table th {
   text-align: left;
   padding: 12px 14px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -576,7 +576,7 @@ button.um-user-cell.seller-cell {
 
 .um-ip {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
   margin-top: 2px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -592,7 +592,7 @@ button.um-user-cell.seller-cell {
 }
 .um-counts em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
   font-weight: 600;
 }
@@ -647,7 +647,7 @@ button.um-user-cell.seller-cell {
 
 .um-menu-label {
   margin: 6px 8px 4px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;

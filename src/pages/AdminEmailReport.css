@@ -149,7 +149,7 @@
 .emc-kpi em {
   display: block;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--tone, var(--muted));
   margin-bottom: 2px;
@@ -174,7 +174,7 @@
 }
 .emc-kpi .up { color: #16A34A; }
 .emc-kpi .down { color: #DC2626; }
-.emc-kpi .sub { display: block; font-size: 10px; color: var(--faint); margin-top: 1px; }
+.emc-kpi .sub { display: block; font-size: 11px; color: var(--faint); margin-top: 1px; }
 
 .emc-kpi.t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
 .emc-kpi.t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
@@ -288,7 +288,7 @@
 
 .emc-table th {
   text-align: left;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 750;
   color: var(--faint);
   text-transform: uppercase;
@@ -427,7 +427,7 @@
 .emc-camp em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
@@ -437,7 +437,7 @@
 .emc-aud {
   display: inline-block;
   max-width: 100%;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   background: #EFF6FF;
   color: #2563EB;
@@ -457,7 +457,7 @@
 .emc-aud-n {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--faint);
   margin-top: 2px;
   white-space: nowrap;
@@ -472,7 +472,7 @@
 
 .emc-rate i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   margin-left: 3px;
 }
 
@@ -483,7 +483,7 @@
 
 .emc-status {
   display: inline-block;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 750;
   padding: 2px 7px;
   border-radius: 999px;
@@ -614,7 +614,7 @@
 
 .emc-funnel-meta span { flex: 1; font-weight: 650; color: var(--muted); }
 .emc-funnel-meta strong { font-weight: 800; }
-.emc-funnel-meta em { font-style: normal; font-size: 10px; color: var(--faint); min-width: 36px; text-align: right; }
+.emc-funnel-meta em { font-style: normal; font-size: 11px; color: var(--faint); min-width: 36px; text-align: right; }
 
 .emc-funnel-bar {
   height: 7px;
@@ -654,7 +654,7 @@
 }
 
 .emc-donut-center strong { font-size: 13px; font-weight: 800; }
-.emc-donut-center em { font-style: normal; font-size: 9px; color: var(--faint); }
+.emc-donut-center em { font-style: normal; font-size: 11px; color: var(--faint); }
 
 .emc-legend {
   list-style: none;
@@ -671,7 +671,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .emc-legend span { flex: 1; color: var(--muted); font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -698,7 +698,7 @@
 .emc-recip em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
@@ -722,7 +722,7 @@
 
 .emc-chip {
   display: inline-block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   color: var(--muted);
   background: #F9FAFB;
@@ -751,7 +751,7 @@
 }
 
 .emc-preview-brand {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--gold);
@@ -1139,7 +1139,7 @@
 .emc-camp-stat em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--faint);
   text-transform: uppercase;
@@ -1253,7 +1253,7 @@
 }
 
 .emc-drawer-recip > span {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 750;
 }
 

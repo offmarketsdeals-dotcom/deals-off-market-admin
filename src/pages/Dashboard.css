@@ -125,7 +125,7 @@
   background: #EF4444;
   color: #fff;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -198,7 +198,7 @@
 }
 
 .ds-stat-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
   line-height: 1.4;
@@ -302,7 +302,7 @@
 .ds-table.sellers .ds-tr { grid-template-columns: minmax(0, 1fr) 70px 90px; }
 
 .ds-th {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -462,7 +462,7 @@
 
 .ds-badges em {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -587,7 +587,7 @@
 .ds-alert-copy em {
   display: block;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
   margin-top: 3px;
   text-transform: uppercase;
@@ -718,7 +718,7 @@
   position: absolute;
   bottom: 30px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
@@ -894,7 +894,7 @@
 
 .ds-health-tile-label em {
   font-style: normal;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -959,7 +959,7 @@
 
 .ds-ledger-label em {
   font-style: normal;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1115,7 +1115,7 @@
 
 .ds-metric-label em {
   font-style: normal;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1406,7 +1406,7 @@
 
 .ds-feature-stats em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--tone);
 }
@@ -1569,7 +1569,7 @@
   border-radius: 6px;
   display: grid;
   place-items: center;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   background: var(--page);
   color: var(--muted);

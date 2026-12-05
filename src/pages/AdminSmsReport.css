@@ -147,7 +147,7 @@
 .smsa-kpi em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--tone, var(--muted));
   margin-bottom: 3px;
@@ -163,8 +163,8 @@
   letter-spacing: -0.03em;
 }
 
-.smsa-kpi .up { font-size: 10px; font-weight: 700; color: #16A34A; }
-.smsa-kpi .down { font-size: 10px; font-weight: 700; color: #DC2626; }
+.smsa-kpi .up { font-size: 11px; font-weight: 700; color: #16A34A; }
+.smsa-kpi .down { font-size: 11px; font-weight: 700; color: #DC2626; }
 
 .smsa-kpi.t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
 .smsa-kpi.t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
@@ -519,7 +519,7 @@
 
 .smsa-status {
   display: inline-block;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 750;
   padding: 2px 7px;
   border-radius: 999px;
@@ -599,7 +599,7 @@
 
 .smsa-funnel-meta span { flex: 1; font-weight: 650; color: var(--muted); }
 .smsa-funnel-meta strong { font-weight: 800; }
-.smsa-funnel-meta em { font-style: normal; font-size: 10px; color: var(--faint); min-width: 36px; text-align: right; }
+.smsa-funnel-meta em { font-style: normal; font-size: 11px; color: var(--faint); min-width: 36px; text-align: right; }
 
 .smsa-funnel-bar {
   height: 7px;
@@ -668,7 +668,7 @@
 .smsa-health-stats em {
   display: block;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--faint);
   margin-bottom: 2px;
@@ -760,7 +760,7 @@
 .smsa-top em {
   display: block;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--faint);
 }
 
@@ -828,7 +828,7 @@
 
 .smsa-credits-copy em {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
   color: var(--faint);
 }
@@ -840,7 +840,7 @@
 
 .smsa-low-warn {
   color: #DC2626 !important;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -903,7 +903,7 @@
 .smsa-camp-stat em {
   display: block;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--faint);
   text-transform: uppercase;
@@ -1043,7 +1043,7 @@
 .smsa-lead-ring em {
   display: block;
   font-style: normal;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--faint);
   text-align: center;
