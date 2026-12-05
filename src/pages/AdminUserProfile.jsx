@@ -22,6 +22,7 @@ import {
   money,
   tierLabel,
 } from '../utils/userAdmin'
+import { KpiGrid, KpiCard } from '../components/ui'
 import config from '../api/config'
 import './AdminUsers.css'
 import './AdminUserProfile.css'
@@ -225,7 +226,6 @@ const AdminUserProfile = () => {
     { tone: 'blue', label: 'Buy Boxes Submitted', value: buybox ? 1 : 0 },
     { tone: 'green', label: 'Active Properties', value: stats.propertiesCount ?? properties.length },
     { tone: 'purple', label: 'Total Messages', value: stats.chatsCount ?? chats.length },
-    { tone: 'orange', label: 'Offers Submitted', value: stats.offersCount ?? 0 },
     { tone: 'gold', label: 'Sales Closed', value: stats.dealsClosed ?? 0 },
   ]
 
@@ -736,14 +736,11 @@ const AdminUserProfile = () => {
 
         {/* ── RIGHT: Insights ── */}
         <aside className="udp-right">
-          <div className="udp-kpi-grid">
+          <KpiGrid cols={2}>
             {kpiCards.map((k) => (
-              <div key={k.label} className={`udp-kpi t-${k.tone}`}>
-                <em>{k.label}</em>
-                <strong>{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</strong>
-              </div>
+              <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} />
             ))}
-          </div>
+          </KpiGrid>
 
           <section className="udp-card compact">
             <h3>Internal Notes</h3>
