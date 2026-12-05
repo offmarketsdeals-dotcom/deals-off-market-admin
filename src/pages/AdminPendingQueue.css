@@ -1222,3 +1222,36 @@ button.paq-msg-card {
 }
 
 .paq-daterange { background: #fff; border: 1px solid var(--ui-border-strong, #DDE1E7); border-radius: 999px; padding: 7px 14px; color: var(--ui-ink-2, #374151); display: inline-flex; align-items: center; }
+
+/* ── Readable list layout (replaces the cramped spreadsheet look) ── */
+.paq-table-panel { padding: 8px 16px 12px; border-radius: var(--ui-r-lg, 16px); }
+.paq-table-wrap { max-height: 640px; }
+.paq-table { font-size: 13px; }
+.paq-table th { font-size: 11.5px; letter-spacing: 0.04em; padding: 14px 10px; }
+.paq-table td { padding: 14px 10px; border-bottom: 1px solid #F1F2F5; }
+.paq-table tbody tr:last-child td { border-bottom: 0; }
+.paq-table .c-check { width: 40px; }
+.paq-table .c-conv { width: 9%; }
+.paq-table .c-user { width: 19%; }
+.paq-table .c-type { width: 10%; }
+.paq-table .c-prop { width: 17%; }
+.paq-table .c-sub { width: 21%; }
+.paq-table .c-wait { width: 7%; }
+.paq-table .c-msg { width: 6%; }
+.paq-table .c-st { width: 9%; }
+.paq-convid {
+  font-size: 12px; font-weight: 700; color: #475467; background: #F2F4F7;
+  padding: 3px 9px; border-radius: 999px; letter-spacing: 0;
+}
+.paq-email { font-size: 12px; }
+.paq-chip { font-size: 12px; padding: 4px 10px; }
+.paq-status { font-size: 12px; padding: 4px 10px; }
+.paq-muted { font-size: 12.5px; }
+.paq-user { gap: 12px; }
+.paq-user strong { font-size: 13.5px; }
+.paq-tag { font-size: 11px; }
+.paq-subject strong { font-size: 13px; }
+.paq-subject em { font-size: 12px; }
+.paq-prop { gap: 10px; }
+.paq-prop span { font-size: 12.5px; }
+.paq-prop-thumb { width: 34px; height: 34px; border-radius: 10px; }
