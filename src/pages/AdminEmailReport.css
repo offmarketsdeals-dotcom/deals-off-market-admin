@@ -1350,3 +1350,5 @@
 .emc-camp-stats .emc-camp-stat { grid-column: span 3; min-height: 72px; }
 .emc-camp-stats .emc-camp-stat:nth-child(n+5) { grid-column: span 4; }
 @media (max-width: 560px) { .emc-camp-stats .emc-camp-stat, .emc-camp-stats .emc-camp-stat:nth-child(n+5) { grid-column: span 6; } .emc-camp-stats .emc-camp-stat:last-child { grid-column: 1 / -1; } }
+
+.emc-na { color: var(--ui-faint, #9CA3AF); }

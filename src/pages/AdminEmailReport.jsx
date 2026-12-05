@@ -318,9 +318,9 @@ const AdminEmailReport = () => {
         campaign.delivered,
         `${campaign.openRate}%`,
         `${campaign.clickRate}%`,
-        campaign.replied,
-        campaign.deals,
-        campaign.revenue,
+        'N/A',
+        'N/A',
+        'N/A',
         campaign.status,
       ].join(','),
       '',
@@ -534,9 +534,9 @@ const AdminEmailReport = () => {
       { label: 'Delivered', value: delivered.toLocaleString(), tone: 'green', sub: `${pct(delivered, sent)}% rate` },
       { label: 'Open Rate', value: `${openRate}%`, tone: 'teal', sub: null },
       { label: 'Click Rate', value: `${clickRate}%`, tone: 'purple', sub: null },
-      { label: 'Replies', value: replies.toLocaleString(), tone: 'orange', sub: null },
-      { label: 'Deals Generated', value: deals.toLocaleString(), tone: 'gold', sub: null },
-      { label: 'Revenue Generated', value: `$${revenue.toLocaleString()}`, tone: 'indigo', sub: null },
+      { label: 'Replies', value: '—', tone: 'orange', sub: 'Not tracked yet' },
+      { label: 'Deals Generated', value: '—', tone: 'gold', sub: 'Not tracked yet' },
+      { label: 'Revenue Generated', value: '—', tone: 'indigo', sub: 'Not tracked yet' },
     ]
   }, [stats, logs.length, campaigns])
 
@@ -803,9 +803,9 @@ const AdminEmailReport = () => {
                             {c.clickRate}%
                           </span>
                         </td>
-                        <td>{c.replied}</td>
-                        <td>{c.deals}</td>
-                        <td className="emc-rev">${c.revenue.toLocaleString()}</td>
+                        <td className="emc-na" title="Not tracked yet">—</td>
+                        <td className="emc-na" title="Not tracked yet">—</td>
+                        <td className="emc-rev emc-na" title="Not tracked yet">—</td>
                         <td><span className="emc-status sent">{c.status}</span></td>
                         <td className="emc-actions" onClick={(e) => e.stopPropagation()}>
                           <div className="um-actions-wrap">
@@ -1157,9 +1157,9 @@ const AdminEmailReport = () => {
                 { label: 'Delivered', value: campaignDrawer.delivered },
                 { label: 'Open Rate', value: `${campaignDrawer.openRate}%` },
                 { label: 'Click Rate', value: `${campaignDrawer.clickRate}%` },
-                { label: 'Replied', value: campaignDrawer.replied },
-                { label: 'Deals', value: campaignDrawer.deals },
-                { label: 'Revenue', value: `$${Number(campaignDrawer.revenue || 0).toLocaleString()}` },
+                { label: 'Replied', value: '—' },
+                { label: 'Deals', value: '—' },
+                { label: 'Revenue', value: '—' },
               ].map((s) => (
                 <div key={s.label} className="emc-camp-stat">
                   <em>{s.label}</em>
@@ -1225,9 +1225,9 @@ const AdminEmailReport = () => {
             <dt>Delivered</dt><dd>{campaignDrawer.delivered.toLocaleString()} ({pct(campaignDrawer.delivered, campaignDrawer.sent)}%)</dd>
             <dt>Opened</dt><dd>{campaignDrawer.opened.toLocaleString()} ({campaignDrawer.openRate}%)</dd>
             <dt>Clicked</dt><dd>{campaignDrawer.clicked.toLocaleString()} ({campaignDrawer.clickRate}%)</dd>
-            <dt>Replied</dt><dd>{campaignDrawer.replied}</dd>
-            <dt>Deals</dt><dd>{campaignDrawer.deals}</dd>
-            <dt>Revenue</dt><dd>${Number(campaignDrawer.revenue || 0).toLocaleString()}</dd>
+            <dt>Replied</dt><dd>Not tracked yet</dd>
+            <dt>Deals</dt><dd>Not tracked yet</dd>
+            <dt>Revenue</dt><dd>Not tracked yet</dd>
           </dl>
         )}
 
