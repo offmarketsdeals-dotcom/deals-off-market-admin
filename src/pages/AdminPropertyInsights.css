@@ -901,3 +901,8 @@
   .ppi-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ppi-traffic { flex-direction: column; }
 }
+
+/* Three charts fill the row at equal height */
+@media (min-width: 1101px) {
+  .ppi-charts-row { grid-template-columns: 1.4fr 1fr 1fr; align-items: stretch; }
+}
