@@ -237,7 +237,7 @@ const buildTicketFromChat = (chat) => {
     channel: 'In-App',
     property: chat.property,
     subject: chat.lastMessage?.content || 'New conversation inquiry',
-    helpScore,
+    helpScore: null,
     waitingSince: chat.updatedAt || chat.createdAt,
     messages: chat.messageCount || 0,
     status,
