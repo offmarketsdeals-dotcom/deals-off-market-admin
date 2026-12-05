@@ -9,6 +9,7 @@ import {
   useSendAdminChatMessage,
 } from '../hooks/useAdminQueries'
 import config from '../api/config'
+import { KpiGrid, KpiCard } from '../components/ui'
 import './AdminUsers.css'
 import './AdminChats.css'
 
@@ -815,7 +816,7 @@ const AdminChats = () => {
       </header>
 
       {/* KPIs */}
-      <div className="chm-kpis">
+      <KpiGrid cols={6}>
         {[
           { label: 'Total Chats', value: stats.total, tone: 'blue' },
           { label: 'Active Chats', value: stats.active, tone: 'green' },
@@ -824,14 +825,9 @@ const AdminChats = () => {
           { label: 'Response Time', value: stats.response, sub: 'Not tracked yet', tone: 'teal' },
           { label: 'Messages Sent', value: stats.messages, tone: 'gold' },
         ].map((k) => (
-          <div key={k.label} className={`chm-kpi t-${k.tone}`}>
-            <em>{k.label}</em>
-            <strong>{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</strong>
-            {k.delta && <span className={k.up ? 'up' : 'down'}>{k.delta}</span>}
-            {k.sub && <span className="sub">{k.sub}</span>}
-          </div>
+          <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} sub={k.sub} />
         ))}
-      </div>
+      </KpiGrid>
 
       {/* Charts row */}
       <div className="chm-viz">

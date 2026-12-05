@@ -431,7 +431,6 @@ const AdminUserProfile = () => {
                 <span className="udp-meta-icon">{ICONS.phone}</span>
                 <em>Phone</em>
                 <b>{user.phone || '—'}</b>
-                {user.phone && <span className="udp-mini-ok">✓</span>}
               </li>
               <li>
                 <span className="udp-meta-icon">{ICONS.email}</span>
@@ -439,6 +438,7 @@ const AdminUserProfile = () => {
                 <b className="udp-truncate" title={user.email}>{user.email || '—'}</b>
                 {user.verified && <span className="udp-mini-ok">✓</span>}
               </li>
+              <li><span className="udp-meta-icon">{ICONS.calendar}</span><em>Location</em><b>{[user.city, user.country].filter(Boolean).join(', ') || '—'}</b></li>
               <li><span className="udp-meta-icon">{ICONS.calendar}</span><em>Joined</em><b>{formatDate(user.createdAt)}</b></li>
               <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Last Login</em><b>{user.lastLoginAt ? timeAgo(user.lastLoginAt) : 'Not recorded yet'}</b></li>
               <li>
@@ -528,15 +528,6 @@ const AdminUserProfile = () => {
 
           {tab === 'overview' && (
             <div className="udp-stack">
-              <section className="udp-card">
-                <h3>Contact Information</h3>
-                <div className="udp-contact-grid">
-                  <div><em>Email</em><b>{user.email || '—'}</b></div>
-                  <div><em>Phone</em><b>{user.phone || '—'}</b></div>
-                  <div><em>Address</em><b>{[user.city, user.country].filter(Boolean).join(', ') || '—'}</b></div>
-                </div>
-              </section>
-
               <section className="udp-card">
                 <h3>Social Links</h3>
                 <div className="udp-socials">
