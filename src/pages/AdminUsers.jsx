@@ -625,7 +625,7 @@ const AdminUsers = () => {
             </div>
             {k.delta != null && (
               <span className={`um-kpi-delta ${k.delta >= 0 ? 'up' : 'down'}`}>
-                {k.delta >= 0 ? '+' : ''}{k.delta}% vs last 7 days
+                {k.delta >= 0 ? '+' : ''}{k.delta}% new additions vs prior 7 days
               </span>
             )}
           </button>
