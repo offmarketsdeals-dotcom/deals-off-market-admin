@@ -1376,3 +1376,5 @@
 .emc-table:not(.recipients) th:nth-child(8), .emc-table:not(.recipients) td:nth-child(8) { width: 6%; }
 .emc-table:not(.recipients) th:nth-child(9), .emc-table:not(.recipients) td:nth-child(9) { width: 8%; }
 .emc-table:not(.recipients) th:nth-child(10), .emc-table:not(.recipients) td:nth-child(10) { width: 8%; }
+.emc-table:not(.recipients) th { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; vertical-align: bottom; word-break: normal; }
+.emc-table:not(.recipients) th:nth-child(n+3) { padding-left: 4px; padding-right: 4px; }
