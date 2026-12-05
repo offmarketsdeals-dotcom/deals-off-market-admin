@@ -469,7 +469,7 @@ const Dashboard = () => {
   ]
 
   const businessItems = [
-    { label: 'Monthly Recurring Revenue', value: money(business.mrr ?? 0), href: '/admin/users', tone: 'gold' },
+    { label: 'Est. MRR (plan value, not collected)', value: money(business.mrr ?? 0), href: '/admin/users', tone: 'gold' },
     { label: 'Revenue Today', value: moneyOrNA(business.revenueToday), href: null, tone: 'green' },
     { label: 'Revenue This Month', value: moneyOrNA(business.revenueThisMonth), href: null, tone: 'blue' },
     { label: 'Active Subscriptions', value: business.activeSubscriptions ?? 0, href: '/admin/users', tone: 'purple' },
