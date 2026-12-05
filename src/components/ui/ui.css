@@ -226,3 +226,7 @@
 .ui-select-opt.is-selected.is-active { background: #FFF1C2; }
 .ui-select-opt.is-disabled { opacity: .45; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .ui-select-chev { transition: none; } }
+
+/* Page classes written for native selects must not restyle the wrapper (double border / chevron) */
+.ui-select { border: 0 !important; background: none !important; padding: 0 !important; height: auto !important; box-shadow: none !important; appearance: none; -webkit-appearance: none; }
+.ui-select::after, .ui-select::before { content: none !important; }
