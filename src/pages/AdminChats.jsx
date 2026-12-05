@@ -723,7 +723,7 @@ const AdminChats = () => {
                     <div><em>Total Messages</em><strong>{messages.length || drawer.messageCount || 0}</strong></div>
                     <div><em>Buyer Messages</em><strong>{buyerMsgCount || '—'}</strong></div>
                     <div><em>Your Messages</em><strong>{adminMsgCount || '—'}</strong></div>
-                    <div><em>Avg. Response</em><strong>4m 12s</strong></div>
+                    <div><em>Avg. Response</em><strong title="Response time is not tracked yet">—</strong></div>
                     <div><em>First Contact</em><strong>{formatShort(drawer.createdAt || drawer.updatedAt)}</strong></div>
                   </div>
                 </div>

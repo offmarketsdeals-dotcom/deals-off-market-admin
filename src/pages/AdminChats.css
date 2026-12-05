@@ -1536,3 +1536,6 @@
 }
 
 .chm-crumb button:hover { color: var(--gold); }
+
+/* No orphan tiles in the buyer panel */
+.chm-stat-grid > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
