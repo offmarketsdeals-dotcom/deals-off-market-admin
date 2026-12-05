@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { KpiGrid, KpiCard } from '../components/ui'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -706,15 +707,11 @@ const AdminEmailReport = () => {
         </div>
       )}
 
-      <div className="emc-kpis">
+      <KpiGrid cols={7}>
         {kpis.map((k) => (
-          <div key={k.label} className={`emc-kpi t-${k.tone}`}>
-            <em>{k.label}</em>
-            <strong>{k.value}</strong>
-            {k.sub ? <span className="sub">{k.sub}</span> : null}
-          </div>
+          <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} sub={k.sub} />
         ))}
-      </div>
+      </KpiGrid>
 
       <div className="emc-layout">
         <div className="emc-main">
@@ -860,45 +857,6 @@ const AdminEmailReport = () => {
           </section>
 
           <div className="emc-charts">
-            <section className="emc-panel">
-              <h3>Performance Over Time</h3>
-              <div className="emc-chart-h">
-                <Line
-                  data={{
-                    labels: chartLabels,
-                    datasets: [
-                      {
-                        label: 'Open Rate',
-                        data: perfSeries.open,
-                        borderColor: '#2563EB',
-                        backgroundColor: 'rgba(37,99,235,0.08)',
-                        tension: 0.35,
-                        fill: true,
-                        pointRadius: 3,
-                      },
-                      {
-                        label: 'Click Rate',
-                        data: perfSeries.click,
-                        borderColor: '#B68A37',
-                        backgroundColor: 'transparent',
-                        tension: 0.35,
-                        pointRadius: 3,
-                      },
-                    ],
-                  }}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
-                    scales: {
-                      x: { grid: { display: false }, ticks: { font: { size: 9 } } },
-                      y: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 9 }, callback: (v) => `${v}%` } },
-                    },
-                  }}
-                />
-              </div>
-            </section>
-
             <section className="emc-panel">
               <h3>Campaign Funnel</h3>
               <ul className="emc-funnel">

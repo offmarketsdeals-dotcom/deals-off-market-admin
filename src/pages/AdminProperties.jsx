@@ -712,10 +712,10 @@ const AdminProperties = () => {
                       {[
                         ['Listing Type', listingTypeLabel(drawer.listingType)],
                         ['Date Listed', formatDate(drawer.createdAt)],
-                        ['Days on Market', drawer.createdAt ? `${Math.floor((Date.now() - new Date(drawer.createdAt).getTime()) / 86400000)} days` : '—'],
+                        ['Days on Market', drawer.createdAt ? `${Math.max(0, Math.floor(((drawer.displayStatus === 'sold' && drawer.updatedAt ? new Date(drawer.updatedAt).getTime() : Date.now()) - new Date(drawer.createdAt).getTime()) / 86400000))} days${drawer.displayStatus === 'sold' ? ' (until sold)' : ''}` : '—'],
                         ['Beds / Baths', `${drawer.bedrooms ?? '—'} / ${drawer.bathrooms ?? '—'}`],
-                        ['Sqft', drawer.area ? Number(drawer.area).toLocaleString() : '—'],
-                        ['Price / Sqft', drawer.area && drawer.price ? formatMoney(Math.round(drawer.price / drawer.area)) : '—'],
+                        ['Sqft', drawer.area >= 300 ? Number(drawer.area).toLocaleString() : '—'],
+                        ['Price / Sqft', drawer.area >= 300 && drawer.price ? formatMoney(Math.round(drawer.price / drawer.area)) : '—'],
                         ['Last Updated', formatDate(drawer.updatedAt, true)],
                         ['Property ID', drawer._id],
                       ].map(([k, v]) => (
@@ -745,7 +745,7 @@ const AdminProperties = () => {
                       { tone: 'blue', label: 'Total Views', value: liveStats?.totalViews },
                       { tone: 'green', label: 'Unique Visitors', value: liveStats?.uniqueViewers },
                       { tone: 'pink', label: 'Saved', value: liveStats?.saves },
-                      { tone: 'orange', label: 'Buy Box Matches', value: Math.round((liveStats?.saves || 0) * 0.45) },
+                      { tone: 'orange', label: 'Buy Box Matches', value: drawerEng?.matches },
                       { tone: 'purple', label: 'Messages', value: liveStats?.conversations },
                       { tone: 'cyan', label: 'Offers', value: liveStats?.offers },
                     ].map((s) => (

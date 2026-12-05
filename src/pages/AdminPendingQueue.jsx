@@ -10,6 +10,7 @@ import {
   useSendAdminChatMessage,
   useUpdateAdminProperty,
 } from '../hooks/useAdminQueries'
+import { KpiGrid, KpiCard } from '../components/ui'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
 import config from '../api/config'
 import './AdminUsers.css'
@@ -594,7 +595,7 @@ export default function AdminPendingQueue() {
         </div>
       </header>
 
-      <div className="paq-kpis">
+      <KpiGrid cols={4}>
         {[
           { label: 'Total Pending', value: stats.pending, tone: 'blue' },
           { label: 'Urgent Tickets', value: stats.urgent, tone: 'red' },
@@ -605,14 +606,9 @@ export default function AdminPendingQueue() {
           { label: 'Overdue Tickets', value: stats.overdue, tone: 'orange' },
           { label: 'SLA Compliance', value: stats.sla == null ? 'N/A' : `${stats.sla}%`, tone: 'indigo' },
         ].map((k) => (
-          <div key={k.label} className={`paq-kpi t-${k.tone}`}>
-            <em>{k.label}</em>
-            <strong>{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</strong>
-            {k.delta && <span className={k.up ? 'up' : 'down'}>{k.delta}</span>}
-            {k.sub && <span className="sub">{k.sub}</span>}
-          </div>
+          <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} sub={k.sub} />
         ))}
-      </div>
+      </KpiGrid>
 
       <div className="paq-filters" id="paq-filters">
         <select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
@@ -699,7 +695,6 @@ export default function AdminPendingQueue() {
                   <th className="c-prop">Property</th>
                   <th className="c-sub">Subject</th>
                   <th className="c-pri">Priority</th>
-                  <th className="c-score">Heat</th>
                   <th className="c-assign">Assigned</th>
                   <th className="c-wait">Wait</th>
                   <th className="c-msg">Msgs</th>
@@ -750,7 +745,6 @@ export default function AdminPendingQueue() {
                       <td className="c-pri">
                         <span className={`paq-priority ${t.priority.toLowerCase()}`}>{t.priority}</span>
                       </td>
-                      <td className="c-score"><HelpScore score={t.helpScore} /></td>
                       <td className="c-assign">
                         <div className="paq-assign">
                           <Avatar user={{ name: t.assignedTo.name }} size={22} />
@@ -836,39 +830,6 @@ export default function AdminPendingQueue() {
           </div>
         </section>
 
-        <section className="paq-card">
-          <h3>Response Performance</h3>
-          <div className="paq-line-chart">
-            <Line
-              data={responseChart}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } } },
-                scales: {
-                  x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 5 } },
-                  y: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 9 } }, beginAtZero: true },
-                },
-              }}
-            />
-          </div>
-        </section>
-
-        <section className="paq-card">
-          <h3>Team Workload</h3>
-          <ul className="paq-workload">
-            {teamWorkload.map((m) => (
-              <li key={m.name}>
-                <div className="paq-wl-head">
-                  <Avatar user={{ name: m.name }} size={24} />
-                  <span>{m.name}</span>
-                  <strong>{m.count}</strong>
-                </div>
-                <div className="paq-wl-bar"><i style={{ width: `${m.pct}%` }} /></div>
-              </li>
-            ))}
-          </ul>
-        </section>
       </div>
 
       <AdminDrawer
