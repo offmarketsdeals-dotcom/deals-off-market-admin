@@ -616,7 +616,7 @@ const AdminUsers = () => {
             label={k.label}
             value={isLoading ? '…' : k.value}
             delta={k.delta}
-            deltaLabel="new additions vs prior 7 days"
+            deltaLabel="new vs prior week"
             title={k.hint}
             active={activeKpi === k.id}
             onClick={() => onKpiClick(k)}

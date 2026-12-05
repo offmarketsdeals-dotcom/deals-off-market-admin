@@ -458,7 +458,7 @@ const AdminProperties = () => {
             label={k.label}
             value={isLoading ? '…' : Number(k.value)}
             delta={k.delta}
-            deltaLabel="new additions vs prior 7 days"
+            deltaLabel="new vs prior week"
           />
         ))}
       </KpiGrid>
