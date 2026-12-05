@@ -121,3 +121,4 @@
 .bb-chips .ui-chip, .bb-chip { font-size: 12px; }
 .bb-view { border-radius: 10px; }
 .bb-matchpill { padding: 6px 12px; }
+.bb-chips { max-width: 230px; }
