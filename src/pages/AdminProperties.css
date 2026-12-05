@@ -338,3 +338,7 @@ button.pm-drawer-stat:hover {
 }
 
 .pm-more-filters.is-hidden { display: none; }
+
+/* Property panel stat tiles: fixed 3 x 2 grid, equal height */
+.pm-drawer-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.pm-drawer-stat { display: flex; flex-direction: column; justify-content: center; min-height: 76px; }
