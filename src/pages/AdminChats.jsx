@@ -36,12 +36,8 @@ const seed = (str) => String(str || '').split('').reduce((a, c) => a + c.charCod
 const SOURCES = ['Website Chat', 'Property Listing', 'Email Campaign', 'Facebook/IG', 'SMS']
 const CATEGORIES = ['General Inquiry', 'Buy Home', 'Price Request', 'Booking', 'Financing']
 
-const deriveStatus = (chat) => {
-  const age = Date.now() - new Date(chat.updatedAt || chat.createdAt).getTime()
-  if (age > 7 * 86400000) return 'closed'
-  if (age > 2 * 86400000) return 'pending'
-  return 'active'
-}
+// No per-chat status is recorded on the server, so every chat is shown as active.
+const deriveStatus = () => 'active'
 
 // Every chat in this system is created inside the platform; no channel/category is recorded per chat.
 const deriveSource = () => 'Website Chat'
@@ -140,13 +136,12 @@ const AdminChats = () => {
     return (rows || []).map((c) => {
       const buyer = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
       const status = deriveStatus(c)
-      const age = Date.now() - new Date(c.updatedAt || c.createdAt).getTime()
       return {
         ...c,
         status,
         source: deriveSource(c),
         category: deriveCategory(c),
-        isUnread: status === 'active' && age < 2 * 86400000,
+        isUnread: c.lastMessage?.isRead === false,
         isVip: Boolean(buyer?.subscription === 'VIP'),
       }
     })
@@ -208,11 +203,11 @@ const AdminChats = () => {
 
   const stats = useMemo(() => {
     const total = totalChatCount
-    const active = allChats.filter((c) => c.status === 'active').length
-    const pending = allChats.filter((c) => c.status === 'pending').length
-    const closed = allChats.filter((c) => c.status === 'closed').length
+    const unread = allChats.filter((c) => c.isUnread).length
+    const withProperty = allChats.filter((c) => c.property).length
+    const vip = allChats.filter((c) => c.isVip).length
     const messages = allChats.reduce((s, c) => s + (c.messageCount || 0), 0)
-    return { total, active, pending, closed, messages, response: '—' }
+    return { total, unread, withProperty, vip, messages, response: '—' }
   }, [allChats, totalChatCount])
 
   const filtered = useMemo(() => {
@@ -334,11 +329,7 @@ const AdminChats = () => {
       const u = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
       return {
         id: c._id,
-        text: c.status === 'active'
-          ? `New chat started from ${u?.name || 'a user'}`
-          : c.status === 'pending'
-            ? `Chat pending with ${u?.name || 'user'}`
-            : `Chat closed with ${u?.name || 'user'}`,
+        text: `Chat with ${u?.name || 'a user'}`,
         at: c.updatedAt,
         chat: c,
       }
@@ -467,7 +458,7 @@ const AdminChats = () => {
     return [
       buyer.city || buyer.location?.city,
       buyer.state || buyer.location?.state,
-      buyer.country || 'USA',
+      buyer.country,
     ].filter(Boolean).join(', ') || '—'
   }, [buyer])
 
@@ -550,7 +541,7 @@ const AdminChats = () => {
                       >
                         <div className="chm-thread-av">
                           <Avatar user={u} size={42} />
-                          {chat.status === 'active' ? <i className="chm-online" /> : null}
+                          
                         </div>
                         <div className="chm-thread-body">
                           <div className="chm-thread-top">
@@ -587,7 +578,7 @@ const AdminChats = () => {
                       <strong>{buyer?.name || 'User'}</strong>
                       <div className="chm-thread-meta">
                         {drawer.isVip ? <span className="chm-vip-pill">VIP</span> : null}
-                        <span className="chm-role-pill">Premium Buyer</span>
+                        {buyer?.subscription ? <span className="chm-role-pill">{buyer.subscription}</span> : null}
                         <span>{buyer?.email || '—'}</span>
                         <span>{buyer?.phone || '—'}</span>
                         <span>{buyerLocation}</span>
@@ -694,7 +685,7 @@ const AdminChats = () => {
                   <Avatar user={buyer} size={72} />
                   <strong>{buyer.name || 'Buyer'}</strong>
                   <div className="chm-buyer-badges">
-                    <span className="role">Premium Buyer</span>
+                    {buyer?.subscription ? <span className="role">{buyer.subscription}</span> : null}
                     {drawer.isVip ? <span className="vip">VIP</span> : null}
                   </div>
                   <dl className="chm-profile-kv">
@@ -725,26 +716,6 @@ const AdminChats = () => {
                     <div><em>Your Messages</em><strong>{adminMsgCount || '—'}</strong></div>
                     <div><em>Avg. Response</em><strong title="Response time is not tracked yet">—</strong></div>
                     <div><em>First Contact</em><strong>{formatShort(drawer.createdAt || drawer.updatedAt)}</strong></div>
-                  </div>
-                </div>
-
-                <div className="chm-profile-block">
-                  <h4>Conversation Tags</h4>
-                  <div className="chm-tags">
-                    {chatTags.map((t) => (
-                      <span key={t} className="chm-tag">{t}</span>
-                    ))}
-                    <button
-                      type="button"
-                      className="chm-tag add"
-                      onClick={() => {
-                        const extras = ['Cash Buyer', 'Follow-up', 'Hot Lead']
-                        const add = extras.find((x) => !chatTags.includes(x)) || 'New Tag'
-                        setTags((prev) => ({ ...prev, [drawer._id]: [...chatTags, add] }))
-                      }}
-                    >
-                      + Add Tag
-                    </button>
                   </div>
                 </div>
 
@@ -817,9 +788,9 @@ const AdminChats = () => {
       <KpiGrid cols={6}>
         {[
           { label: 'Total Chats', value: stats.total, tone: 'blue' },
-          { label: 'Active Chats', value: stats.active, tone: 'green' },
-          { label: 'Pending Chats', value: stats.pending, tone: 'orange' },
-          { label: 'Closed Chats', value: stats.closed, tone: 'purple' },
+          { label: 'Unread', value: stats.unread, tone: 'green' },
+          { label: 'About a Property', value: stats.withProperty, tone: 'orange' },
+          { label: 'VIP Buyers', value: stats.vip, tone: 'purple' },
           { label: 'Response Time', value: stats.response, sub: 'Not tracked yet', tone: 'teal' },
           { label: 'Messages Sent', value: stats.messages, tone: 'gold' },
         ].map((k) => (
@@ -1076,13 +1047,6 @@ const AdminChats = () => {
 
           <section className="chm-card" id="chm-filters">
             <h3>Advanced Filters</h3>
-            <label>Status</label>
-            <select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
-              <option value="all">All Statuses</option>
-              <option value="active">Active</option>
-              <option value="pending">Pending</option>
-              <option value="closed">Closed</option>
-            </select>
             <label>Source</label>
             <select className="um-select" value={sourceFilter} onChange={(e) => { setSourceFilter(e.target.value); setPage(1) }}>
               <option value="all">All Sources</option>

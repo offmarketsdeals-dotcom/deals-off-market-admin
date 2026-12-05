@@ -16,19 +16,8 @@ import config from '../api/config'
 import './AdminUsers.css'
 import './AdminPendingQueue.css'
 
-const seed = (str) => String(str || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-
 const CATEGORIES = ['Buy Box Match', 'Property Info', 'Property Approval', 'General Inquiry', 'Price Request', 'Financing', 'Support']
-const CHANNELS = ['Website Chat', 'Email', 'SMS', 'Phone', 'In-App']
-const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low']
-const ASSIGNEES = [
-  { name: 'John Doe', img: null },
-  { name: 'Sarah Chen', img: null },
-  { name: 'Mike Torres', img: null },
-  { name: 'Emily Park', img: null },
-]
-const USER_TAGS = ['VIP Buyer', 'Seller', 'Investor', 'First-Time Buyer', 'Premium Buyer']
-
+const CHANNELS = ['Email', 'In-App']
 const TABS = [
   { id: 'conversation', label: 'Conversation' },
   { id: 'user', label: 'User Profile' },
@@ -226,21 +215,14 @@ const ConversationMessage = ({ message, isReceived, property, onOpenProperty }) 
 
 const buildTicketFromChat = (chat) => {
   const buyer = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
-  const h = seed(chat._id) // only used to derive a stable display number, never a metric
-  const age = Date.now() - new Date(chat.updatedAt || chat.createdAt).getTime()
-  const priority = age > 3 * 86400000 ? 'Urgent' : age > 86400000 ? 'High' : 'Medium'
-  const helpScore = null // no real engagement score exists
   const isVip = Boolean(buyer?.subscription === 'VIP')
-  const status = age > 7 * 86400000 ? 'Resolved' : chat.lastMessage?.isRead === false ? 'Unread' : age > 2 * 86400000 ? 'In Progress' : 'Read'
-  const slaHours = priority === 'Urgent' ? 4 : priority === 'High' ? 12 : 24
-  const elapsed = age / 3600000
-  const slaOverdue = elapsed > slaHours && status !== 'Resolved'
-  const convNum = `C-${String(10000 + (h % 90000)).padStart(5, '0')}`
+  const status = chat.lastMessage?.isRead === false ? 'Unread' : 'Read'
+  const convNum = `C-${String(chat._id).slice(-5).toUpperCase()}`
 
   const loc = [
     buyer?.city || buyer?.location?.city,
     buyer?.state || buyer?.location?.state,
-    buyer?.country || 'USA',
+    buyer?.country,
   ].filter(Boolean).join(', ') || '—'
 
   return {
@@ -255,27 +237,22 @@ const buildTicketFromChat = (chat) => {
     channel: 'In-App',
     property: chat.property,
     subject: chat.lastMessage?.content || 'New conversation inquiry',
-    priority,
     helpScore,
-    assignedTo: { name: 'Unassigned', initials: '—' },
     waitingSince: chat.updatedAt || chat.createdAt,
     messages: chat.messageCount || 0,
     status,
-    sla: slaOverdue ? 'Overdue' : `${Math.max(0, Math.round(slaHours - elapsed))}h left`,
-    slaOverdue,
     isVip,
     location: loc,
     buyBox: '—',
     matchScore: null,
-    online: age < 15 * 60000,
+    online: false,
     raw: chat,
   }
 }
 
 const buildTicketFromApproval = (prop) => {
-  const h = seed(prop._id)
   const user = prop.user && typeof prop.user === 'object' ? prop.user : { name: 'Seller', email: '' }
-  const convNum = `A-${String(10000 + (h % 90000)).padStart(5, '0')}`
+  const convNum = `A-${String(prop._id).slice(-5).toUpperCase()}`
   return {
     id: `approval-${prop._id}`,
     kind: 'approval',
@@ -288,14 +265,10 @@ const buildTicketFromApproval = (prop) => {
     channel: 'In-App',
     property: prop,
     subject: `Review listing: ${prop.title || 'Untitled property'}`,
-    priority: (prop.images?.length || 0) < 2 ? 'High' : 'Medium',
     helpScore: null,
-    assignedTo: { name: 'Unassigned', initials: '—' },
     waitingSince: prop.updatedAt || prop.createdAt,
     messages: 0,
     status: 'Unread',
-    sla: '—',
-    slaOverdue: false,
     isVip: false,
     location: [prop.city, prop.state].filter(Boolean).join(', ') || '—',
     buyBox: 'Listing Review',
@@ -306,9 +279,8 @@ const buildTicketFromApproval = (prop) => {
 }
 
 const buildTicketFromSupport = (msg) => {
-  const h = seed(msg._id)
   const user = msg.user && typeof msg.user === 'object' ? msg.user : { name: 'User', email: '' }
-  const convNum = `S-${String(10000 + (h % 90000)).padStart(5, '0')}`
+  const convNum = `S-${String(msg._id).slice(-5).toUpperCase()}`
   return {
     id: `support-${msg._id}`,
     kind: 'support',
@@ -321,14 +293,10 @@ const buildTicketFromSupport = (msg) => {
     channel: 'Email',
     property: null,
     subject: (msg.content || 'Support request').slice(0, 90),
-    priority: 'Medium',
     helpScore: null,
-    assignedTo: { name: 'Unassigned', initials: '—' },
     waitingSince: msg.createdAt,
     messages: 1,
     status: 'Unread',
-    sla: '—',
-    slaOverdue: false,
     isVip: false,
     location: '—',
     buyBox: 'Support Queue',
@@ -345,7 +313,6 @@ export default function AdminPendingQueue() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [channelFilter, setChannelFilter] = useState('all')
   const [vipOnly, setVipOnly] = useState(false)
-  const [assignedToMe, setAssignedToMe] = useState(false)
   const [page, setPage] = useState(1)
   const pageSize = 8
   const [selected, setSelected] = useState(() => new Set())
@@ -440,25 +407,12 @@ export default function AdminPendingQueue() {
   }, [chatsData, approvalData, supportData])
 
   const stats = useMemo(() => {
-    const pending = tickets.filter((t) => t.status !== 'Resolved').length
-    const urgent = tickets.filter((t) => t.priority === 'Urgent' && t.status !== 'Resolved').length
-    const vip = tickets.filter((t) => t.isVip && t.status !== 'Resolved').length
-    const overdue = tickets.filter((t) => t.slaOverdue).length
-    const resolvedToday = tickets.filter((t) => {
-      if (t.status !== 'Resolved') return false
-      const d = new Date(t.waitingSince)
-      return d.toDateString() === new Date().toDateString()
-    }).length
     const cc = ccData?.data?.pending || {}
     return {
-      pending: pending || cc.waitingApproval || 0,
-      urgent,
-      response: 'N/A',
-      resolution: 'N/A',
-      resolvedToday,
-      vip,
-      overdue,
-      sla: null, // no SLA targets are defined, so no compliance figure exists
+      pending: tickets.length,
+      unread: tickets.filter((t) => t.status === 'Unread').length,
+      approvals: tickets.filter((t) => t.kind === 'approval').length || cc.waitingApproval || 0,
+      vip: tickets.filter((t) => t.isVip).length,
     }
   }, [tickets, ccData])
 
@@ -469,7 +423,6 @@ export default function AdminPendingQueue() {
       if (categoryFilter !== 'all' && t.category !== categoryFilter) return false
       if (channelFilter !== 'all' && t.channel !== channelFilter) return false
       if (vipOnly && !t.isVip) return false
-      if (assignedToMe && t.assignedTo.name !== 'John Doe') return false
       if (q) {
         const hay = [
           t.user?.name, t.user?.email, t.subject, t.type, propLabel(t.property), t.convId, t.convNum,
@@ -478,7 +431,7 @@ export default function AdminPendingQueue() {
       }
       return true
     })
-  }, [tickets, search, statusFilter, categoryFilter, channelFilter, vipOnly, assignedToMe])
+  }, [tickets, search, statusFilter, categoryFilter, channelFilter, vipOnly])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
@@ -501,7 +454,7 @@ export default function AdminPendingQueue() {
   }, [tickets])
 
   const statusCounts = useMemo(() => {
-    const statuses = ['Unread', 'Read', 'In Progress', 'Resolved']
+    const statuses = ['Unread', 'Read']
     const map = Object.fromEntries(statuses.map((s) => [s, 0]))
     tickets.forEach((t) => { map[t.status] = (map[t.status] || 0) + 1 })
     return statuses.map((s) => map[s] || 0)
@@ -516,44 +469,6 @@ export default function AdminPendingQueue() {
     }
     return days
   }, [])
-
-  const responseChart = useMemo(() => ({
-    labels: overviewLabels,
-    datasets: [
-      {
-        label: 'Avg Response',
-        data: overviewLabels.map((_, i) => 2.1 + i * 0.08 + (i % 2) * 0.15),
-        borderColor: '#2563EB',
-        backgroundColor: 'rgba(37,99,235,0.08)',
-        tension: 0.35,
-        fill: true,
-        borderWidth: 2,
-        pointRadius: 2,
-      },
-      {
-        label: 'Avg Resolution',
-        data: overviewLabels.map((_, i) => 16 + i * 0.6),
-        borderColor: '#16A34A',
-        tension: 0.35,
-        fill: false,
-        borderWidth: 2,
-        pointRadius: 2,
-      },
-    ],
-  }), [overviewLabels])
-
-  const teamWorkload = useMemo(() => {
-    const map = new Map(ASSIGNEES.map((a) => [a.name, 0]))
-    tickets.filter((t) => t.status !== 'Resolved').forEach((t) => {
-      map.set(t.assignedTo.name, (map.get(t.assignedTo.name) || 0) + 1)
-    })
-    const max = Math.max(...map.values(), 1)
-    return ASSIGNEES.map((a) => ({
-      ...a,
-      count: map.get(a.name) || 0,
-      pct: Math.round(((map.get(a.name) || 0) / max) * 100),
-    }))
-  }, [tickets])
 
   const toggle = (id) => setSelected((prev) => {
     const next = new Set(prev)
@@ -596,13 +511,9 @@ export default function AdminPendingQueue() {
       <KpiGrid cols={4}>
         {[
           { label: 'Total Pending', value: stats.pending, tone: 'blue' },
-          { label: 'Urgent Tickets', value: stats.urgent, tone: 'red' },
-          { label: 'Avg. Response Time', value: stats.response, sub: 'Not tracked yet', tone: 'teal' },
-          { label: 'Avg. Resolution Time', value: stats.resolution, sub: 'Not tracked yet', tone: 'purple' },
-          { label: 'Resolved Today', value: stats.resolvedToday, tone: 'green' },
+          { label: 'Unread', value: stats.unread, tone: 'red' },
+          { label: 'Listings To Review', value: stats.approvals, tone: 'orange' },
           { label: 'VIP Pending', value: stats.vip, tone: 'gold' },
-          { label: 'Overdue Tickets', value: stats.overdue, tone: 'orange' },
-          { label: 'SLA Compliance', value: stats.sla == null ? 'N/A' : `${stats.sla}%`, tone: 'indigo' },
         ].map((k) => (
           <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} sub={k.sub} />
         ))}
@@ -613,8 +524,6 @@ export default function AdminPendingQueue() {
           <option value="all">All Statuses</option>
           <option value="unread">Unread</option>
           <option value="read">Read</option>
-          <option value="in progress">In Progress</option>
-          <option value="resolved">Resolved</option>
         </select>
         <select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
           <option value="all">All Categories</option>
@@ -628,10 +537,6 @@ export default function AdminPendingQueue() {
           <option value="all">All Users</option>
           <option value="vip">VIP Only</option>
         </select>
-        <label className="paq-toggle">
-          <input type="checkbox" checked={assignedToMe} onChange={(e) => { setAssignedToMe(e.target.checked); setPage(1) }} />
-          Assigned to Me
-        </label>
         <input
           className="paq-search"
           placeholder="Search conversations…"
@@ -691,12 +596,9 @@ export default function AdminPendingQueue() {
                   <th className="c-type">Type</th>
                   <th className="c-prop">Property</th>
                   <th className="c-sub">Subject</th>
-                  <th className="c-pri">Priority</th>
-                  <th className="c-assign">Assigned</th>
                   <th className="c-wait">Wait</th>
                   <th className="c-msg">Msgs</th>
                   <th className="c-st">Status</th>
-                  <th className="c-sla">SLA</th>
                 </tr>
               </thead>
               <tbody>
@@ -739,21 +641,9 @@ export default function AdminPendingQueue() {
                           <em>#{t.convNum} · {t.messages} msgs</em>
                         </div>
                       </td>
-                      <td className="c-pri">
-                        <span className={`paq-priority ${t.priority.toLowerCase()}`}>{t.priority}</span>
-                      </td>
-                      <td className="c-assign">
-                        <div className="paq-assign">
-                          <Avatar user={{ name: t.assignedTo.name }} size={22} />
-                          <span>{t.assignedTo.name.split(' ')[0]}</span>
-                        </div>
-                      </td>
                       <td className="c-wait"><span className="paq-muted">{waitingLabel(t.waitingSince)}</span></td>
                       <td className="c-msg"><strong>{t.messages}</strong></td>
                       <td className="c-st"><span className={`paq-status ${t.status.replace(/\s+/g, '-').toLowerCase()}`}>{t.status}</span></td>
-                      <td className="c-sla">
-                        <span className={t.slaOverdue ? 'paq-overdue' : 'paq-muted'}>{t.sla}</span>
-                      </td>
                     </tr>
                   )
                 })}
@@ -810,10 +700,10 @@ export default function AdminPendingQueue() {
           <div className="paq-donut-wrap">
             <Doughnut
               data={{
-                labels: ['Unread', 'Read', 'In Progress', 'Resolved'],
+                labels: ['Unread', 'Read'],
                 datasets: [{
                   data: statusCounts,
-                  backgroundColor: ['#2563EB', '#16A34A', '#F59E0B', '#94A3B8'],
+                  backgroundColor: ['#2563EB', '#16A34A'],
                   borderWidth: 0,
                 }],
               }}
@@ -841,9 +731,6 @@ export default function AdminPendingQueue() {
             </span>
           ) : null
         }
-        badge={drawer ? (
-          <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority}</span>
-        ) : null}
         avatar={buyer ? { src: buyer.imgUrl || buyer.profileImage, fallback: (buyer.name || '?').charAt(0) } : undefined}
         tabs={TABS}
         activeTab={drawerTab}
@@ -878,17 +765,13 @@ export default function AdminPendingQueue() {
                   <div className="paq-drawer-name-row">
                     <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
                     <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
-                    <span className={`paq-priority ${drawer.priority.toLowerCase()}`}>{drawer.priority} Priority</span>
                   </div>
                   <div className="paq-drawer-contacts">
                     <span>{buyer?.email || '—'}</span>
                     {buyer?.phone ? <span>{buyer.phone}</span> : null}
                   </div>
                   <div className="paq-drawer-active">
-                    <i className={drawer.online ? 'on' : ''} />
-                    {drawer.online ? <em>Online</em> : <span>Offline</span>}
-                    <span className="paq-dot">·</span>
-                    Last Active: {timeAgo(drawer.waitingSince)}
+                                        Last Active: {timeAgo(drawer.waitingSince)}
                   </div>
                 </div>
               </div>
@@ -1105,17 +988,7 @@ export default function AdminPendingQueue() {
                       ✕ Reject Listing
                     </button>
                   </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDrawer((d) => (d ? { ...d, status: 'Resolved' } : d))
-                      showToast('Marked resolved')
-                    }}
-                  >
-                    ✅ Mark Resolved
-                  </button>
-                )}
+                ) : null}
               </div>
             </div>
 
@@ -1154,8 +1027,6 @@ export default function AdminPendingQueue() {
             <dl className="adrawer-kv">
               <dt>Help Score</dt><dd>{drawer?.helpScore ?? '—'}</dd>
               <dt>Status</dt><dd>{drawer?.status}</dd>
-              <dt>Priority</dt><dd>{drawer?.priority}</dd>
-              <dt>Assigned</dt><dd>{drawer?.assignedTo?.name || '—'}</dd>
               <dt>Wait time</dt><dd>{waitingLabel(drawer?.waitingSince)}</dd>
             </dl>
             {buyer._id && (

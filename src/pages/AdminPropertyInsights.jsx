@@ -524,8 +524,8 @@ export default function AdminPropertyInsights() {
 
         <div className="ppi-card ppi-ai">
           <div className="ppi-card-h">
-            <h3>AI Insights <span className="beta">BETA</span></h3>
-            <span className="hint">{engine.provider === 'rules' ? 'Rules engine' : engine.provider}</span>
+            <h3>Suggestions</h3>
+            <span className="hint">Based on this listing's numbers</span>
           </div>
           <div className="ppi-ai-badge">
             {(stats.totalViews || 0) >= 50 ? '🔥 High Interest Property' : '📊 Listing Performance'}
@@ -534,7 +534,7 @@ export default function AdminPropertyInsights() {
             {(insights.length ? insights : [{
               id: 'fallback',
               title: 'Collecting signal',
-              body: 'More viewer activity will unlock richer AI recommendations.',
+              body: 'No suggestions yet. They appear once this listing has enough views and activity.',
             }]).slice(0, 4).map((r) => (
               <li key={r.id}>
                 <strong>{r.title}</strong>

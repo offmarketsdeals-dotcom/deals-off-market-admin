@@ -107,12 +107,12 @@ export const displayIp = () => '—'
  */
 export const enrichBuyer = (viewer, ctx = {}) => {
   const user = viewer.user || null
-  const id = String(viewer._id || user?._id || viewer.visitorId || Math.random())
+  const id = String(viewer._id || user?._id || viewer.visitorId || 'unknown')
   const saved = Boolean(ctx.savedIds?.has?.(String(user?._id)) || viewer.saved)
   const offered = Boolean(ctx.offerIds?.has?.(String(user?._id)) || viewer.offered)
   const messaged = Boolean(ctx.messageIds?.has?.(String(user?._id)) || viewer.messaged || viewer.contacted)
   const buyBox = Boolean(user?.buyBoxCompleted || viewer.buyBox)
-  const viewCount = Number(viewer.viewCount || 1)
+  const viewCount = Number(viewer.viewCount || 0)
   const totalDurationSec = Number(viewer.totalDurationSec || 0)
   const scrollDepth = Number(viewer.scrollDepth || 0)
   const source = (viewer.sources && viewer.sources[0]) || '—'

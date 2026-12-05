@@ -39,7 +39,7 @@ export function runRuleEngine(ctx = {}) {
   const messages = Number(s.conversations ?? s.questions ?? 0)
   const offers = Number(s.offers || 0)
   const closed = Number(s.closedDeals || 0)
-  const matches = Number(s.matches ?? Math.round(saves * 0.45) ?? 0)
+  const matches = Number(s.matches || 0)
   const avgTimeSec = Number(s.avgTimeSec || 0)
   const scrollDepth = Number(s.scrollDepth || 0)
   const photoEngagement = Number(s.photoEngagement || 0) // 0-1
@@ -54,7 +54,7 @@ export function runRuleEngine(ctx = {}) {
   const offerRate = views > 0 ? offers / views : 0
   const conversion = views > 0 ? (offers + messages) / views : 0
 
-  const avgViews = Number(b.avgViews || Math.max(80, views * 0.67))
+  const avgViews = Number(b.avgViews || 0) // no marketplace benchmark is recorded
   const trafficDelta = avgViews > 0 ? (views - avgViews) / avgViews : 0
 
   const photoCount = Array.isArray(property.images) ? property.images.length : 0
