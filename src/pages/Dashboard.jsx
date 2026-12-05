@@ -122,8 +122,8 @@ const Empty = ({ icon = 'image', title, sub }) => (
   </div>
 )
 
-const MiniList = ({ items, onNavigate }) => (
-  <div className="ds-mini-list">
+const MiniList = ({ items, onNavigate, wide }) => (
+  <div className={`ds-mini-list${wide ? ' wide' : ''}`}>
     {items.map((it) => (
       <button
         key={it.label}
@@ -697,7 +697,7 @@ const Dashboard = () => {
 
       {/* ---------- Today's KPIs ---------- */}
       <Card title="Today's KPIs" note="Live executive snapshot">
-        <MiniList items={execItems} onNavigate={navigate} />
+        <MiniList items={execItems} onNavigate={navigate} wide />
       </Card>
 
       {/* ---------- Transactions + Top Sellers ---------- */}

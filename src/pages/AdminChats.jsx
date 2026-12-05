@@ -821,38 +821,6 @@ const AdminChats = () => {
           </div>
         </section>
 
-        <section className="chm-card chm-source">
-          <div className="chm-card-head">
-            <h3>Chats by Source</h3>
-          </div>
-          <div className="chm-source-body">
-            <div className="chm-donut">
-              <Doughnut
-                data={sourceData}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  cutout: '68%',
-                  plugins: { legend: { display: false } },
-                }}
-              />
-              <div className="chm-donut-center">
-                <strong>{stats.total}</strong>
-                <em>Total</em>
-              </div>
-            </div>
-            <ul className="chm-source-legend">
-              {SOURCES.map((s, i) => (
-                <li key={s}>
-                  <i style={{ background: sourceData.datasets[0].backgroundColor[i] }} />
-                  <span>{s}</span>
-                  <b>{sourceCounts[i]}</b>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
         <section className="chm-card chm-top-props">
           <div className="chm-card-head">
             <h3>Top Properties by Chats</h3>
@@ -937,9 +905,6 @@ const AdminChats = () => {
                     <th className="c-user">User</th>
                     <th className="c-prop">Property</th>
                     <th className="c-msg">Last Message</th>
-                    <th className="c-status">Status</th>
-                    <th className="c-source">Source</th>
-                    <th className="c-cat">Category</th>
                     <th className="c-num">Msgs</th>
                     <th className="c-date">Activity</th>
                     <th className="c-act" />
@@ -976,9 +941,6 @@ const AdminChats = () => {
                           ) : <span className="chm-muted">—</span>}
                         </td>
                         <td className="c-msg"><span className="chm-trunc">{chat.lastMessage?.content || '—'}</span></td>
-                        <td className="c-status"><span className={`chm-status ${chat.status}`}>{chat.status}</span></td>
-                        <td className="c-source"><span className="chm-chip">{chat.source}</span></td>
-                        <td className="c-cat"><span className="chm-chip">{chat.category}</span></td>
                         <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
                         <td className="c-date"><span className="chm-muted">{timeAgo(chat.updatedAt)}</span></td>
                         <td className="c-act" onClick={(e) => e.stopPropagation()}>
@@ -1043,24 +1005,6 @@ const AdminChats = () => {
                 ))}
               </ul>
             )}
-          </section>
-
-          <section className="chm-card" id="chm-filters">
-            <h3>Advanced Filters</h3>
-            <label>Source</label>
-            <select className="um-select" value={sourceFilter} onChange={(e) => { setSourceFilter(e.target.value); setPage(1) }}>
-              <option value="all">All Sources</option>
-              {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <label>Category</label>
-            <select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
-              <option value="all">All Categories</option>
-              {CATEGORIES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <button type="button" className="um-btn primary sm" style={{ width: '100%', marginTop: 10 }} onClick={() => setPage(1)}>
-              Apply Filters
-            </button>
-            <button type="button" className="chm-clear" onClick={clearFilters}>Clear Filters</button>
           </section>
 
           <section className="chm-card">

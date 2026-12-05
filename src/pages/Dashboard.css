@@ -1729,3 +1729,19 @@
   .ds-metrics-row,
   .ds-metrics-row.seven { grid-template-columns: 1fr; }
 }
+
+/* Wide variant: equal-size tiles in a grid instead of one long column */
+.ds-mini-list.wide {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+.ds-mini-list.wide .ds-mini-row {
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: 12px;
+  padding: 14px;
+  min-height: 64px;
+}
+@media (max-width: 1100px) { .ds-mini-list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ds-mini-list.wide { grid-template-columns: 1fr; } }

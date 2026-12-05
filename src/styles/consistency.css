@@ -1,0 +1,33 @@
+/*
+ * Design-system consistency layer.
+ * One rule per level, applied to every page:
+ *   - Panel / card container ......... 16px radius, 1px --ui-border, white
+ *   - Tile inside a panel ............ 12px radius
+ * Selectors are doubled so they win over each page's own stylesheet
+ * without touching layout (padding, grid, spacing stay with the page).
+ */
+.ds-board.ds-board,
+.ds-stage.ds-stage,
+.ds-card.ds-card,
+.chm-card.chm-card,
+.chm-table-panel.chm-table-panel,
+.emc-panel.emc-panel,
+.emc-ai.emc-ai,
+.smsa-panel.smsa-panel,
+.pv-list-card.pv-list-card,
+.um-card.um-card,
+.paq-card.paq-card,
+.udp-card.udp-card,
+.ppi-card.ppi-card {
+  border-radius: var(--ui-r-lg);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-card);
+  box-shadow: none;
+}
+
+.ds-health-tile.ds-health-tile,
+.ds-queue-card.ds-queue-card,
+.pv-insight.pv-insight,
+.ds-chart.ds-chart {
+  border-radius: var(--ui-r-md);
+}
