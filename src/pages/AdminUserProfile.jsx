@@ -24,6 +24,7 @@ import {
 } from '../utils/userAdmin'
 import { KpiGrid, KpiCard } from '../components/ui'
 import config from '../api/config'
+import { capitalizeWords } from '../utils/formatName'
 import './AdminUsers.css'
 import './AdminUserProfile.css'
 
@@ -800,7 +801,7 @@ const AdminUserProfile = () => {
                 <label>Full name</label>
                 <input
                   value={editDraft.name}
-                  onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
+                  onChange={(e) => setEditDraft((d) => ({ ...d, name: capitalizeWords(e.target.value) }))}
                   placeholder="Full name"
                   autoFocus
                 />

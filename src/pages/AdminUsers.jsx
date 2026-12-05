@@ -27,6 +27,7 @@ import {
   timeAgo,
 } from '../utils/userAdmin'
 import { KpiGrid, KpiCard } from '../components/ui'
+import { capitalizeWords } from '../utils/formatName'
 import './AdminUsers.css'
 
 const ICONS = {
@@ -1163,7 +1164,7 @@ const AdminUsers = () => {
                 <label>Full name</label>
                 <input
                   value={addUserDraft.name}
-                  onChange={(e) => setAddUserDraft((d) => ({ ...d, name: e.target.value }))}
+                  onChange={(e) => setAddUserDraft((d) => ({ ...d, name: capitalizeWords(e.target.value) }))}
                   placeholder="Jane Buyer"
                   autoFocus
                 />
