@@ -38,8 +38,8 @@ createRoot(document.getElementById('root')).render(
 
 // Broken-image fallback for the whole admin panel (e.g. the retired listing photo host).
 // `error` does not bubble, so listen in the capture phase and swap in a neutral placeholder once.
-const PH_HOUSE = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#F3F4F6"/><path d="M14 32 32 17l18 15v17H38V38H26v11H14z" fill="#CBD0D8"/></svg>')
-const PH_USER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#F3F4F6"/><circle cx="32" cy="25" r="10" fill="#CBD0D8"/><path d="M12 54c2-11 10-17 20-17s18 6 20 17z" fill="#CBD0D8"/></svg>')
+const PH_HOUSE = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#F4F5F7"/><g fill="none" stroke="#98A2B3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 31 32 18l16 13"/><path d="M20 28v18h24V28"/><path d="M28 46V35h8v11"/></g></svg>')
+const PH_USER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#F4F5F7"/><g fill="none" stroke="#98A2B3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="25" r="8"/><path d="M16 50c1.5-9 8-14 16-14s14.5 5 16 14"/></g></svg>')
 window.addEventListener('error', (e) => {
   const el = e.target
   if (!el || el.tagName !== 'IMG' || el.dataset.fallback) return

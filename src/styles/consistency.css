@@ -39,3 +39,12 @@
 
 /* Whole checkbox cell is clickable */
 td:has(> input[type="checkbox"]), th:has(> input[type="checkbox"]) { cursor: pointer; }
+
+/* Row action menus: only the open row may stack above its siblings */
+.um-actions-wrap { z-index: auto !important; }
+tr:has(.um-menu) { position: relative; z-index: 40 !important; }
+tr:has(.um-menu) .um-actions-wrap { z-index: 41 !important; }
+
+/* Checkboxes sit dead-centre in their cells */
+td:has(> input[type="checkbox"]), th:has(> input[type="checkbox"]) { text-align: center !important; vertical-align: middle !important; padding-left: 0 !important; padding-right: 0 !important; }
+td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margin: 0 auto; vertical-align: middle; }
