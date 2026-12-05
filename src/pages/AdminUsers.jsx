@@ -26,7 +26,7 @@ import {
   formatDate,
   timeAgo,
 } from '../utils/userAdmin'
-import { KpiGrid, KpiCard } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import { capitalizeWords } from '../utils/formatName'
 import './AdminUsers.css'
 
@@ -636,55 +636,55 @@ const AdminUsers = () => {
           />
         </div>
         <div className="um-filters">
-          <select className="um-select" value={filters.role} onChange={(e) => setFilter('role', e.target.value)}>
+          <Select className="um-select" value={filters.role} onChange={(e) => setFilter('role', e.target.value)}>
             <option value="all">All Roles</option>
             <option value="Buyer">Buyer</option>
             <option value="Seller">Seller</option>
             <option value="Investor">Investor</option>
             <option value="Admin">Admin</option>
-          </select>
-          <select className="um-select" value={filters.subscription} onChange={(e) => setFilter('subscription', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.subscription} onChange={(e) => setFilter('subscription', e.target.value)}>
             <option value="all">All Subscriptions</option>
             <option value="paid">Subscribers</option>
             <option value="Free">Free</option>
             <option value="Premium">Premium</option>
             <option value="Pro">Pro</option>
             <option value="VIP">VIP</option>
-          </select>
-          <select className="um-select" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
             <option value="paused">Paused</option>
             <option value="suspended">Suspended</option>
             <option value="inactive">Inactive</option>
-          </select>
-          <select className="um-select" value={filters.verification} onChange={(e) => setFilter('verification', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.verification} onChange={(e) => setFilter('verification', e.target.value)}>
             <option value="all">All Verified</option>
             <option value="verified">Verified</option>
             <option value="unverified">Unverified</option>
-          </select>
-          <select className="um-select" value={filters.buyBox} onChange={(e) => setFilter('buyBox', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.buyBox} onChange={(e) => setFilter('buyBox', e.target.value)}>
             <option value="all">Buy Box</option>
             <option value="yes">Has Buy Box</option>
             <option value="no">No Buy Box</option>
-          </select>
-          <select className="um-select" value={filters.registered} onChange={(e) => setFilter('registered', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.registered} onChange={(e) => setFilter('registered', e.target.value)}>
             <option value="all">Registration</option>
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
-          </select>
-          <select className="um-select" value={filters.lastActive} onChange={(e) => setFilter('lastActive', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.lastActive} onChange={(e) => setFilter('lastActive', e.target.value)}>
             <option value="all">Last Active</option>
             <option value="7d">Active 7 days</option>
             <option value="30d">Active 30 days</option>
             <option value="inactive">Inactive 30+</option>
-          </select>
+          </Select>
           {countries.length > 0 && (
-            <select className="um-select" value={filters.country} onChange={(e) => setFilter('country', e.target.value)}>
+            <Select className="um-select" value={filters.country} onChange={(e) => setFilter('country', e.target.value)}>
               <option value="all">All Countries</option>
               {countries.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </Select>
           )}
         </div>
       </div>
@@ -913,7 +913,7 @@ const AdminUsers = () => {
                     : `Change plan for ${modal.user?.name || modal.user?.email}.`}
                 </p>
                 <label>New plan</label>
-                <select
+                <Select
                   id="um-plan"
                   defaultValue={modal.user?.subscription || modal.users?.[0]?.subscription || 'Premium'}
                 >
@@ -921,7 +921,7 @@ const AdminUsers = () => {
                   <option value="Premium">Premium</option>
                   <option value="Pro">Pro</option>
                   <option value="VIP">VIP</option>
-                </select>
+                </Select>
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
@@ -1189,7 +1189,7 @@ const AdminUsers = () => {
                   placeholder="Leave blank to use email as password"
                 />
                 <label>Plan</label>
-                <select
+                <Select
                   value={addUserDraft.plan}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, plan: e.target.value }))}
                 >
@@ -1197,7 +1197,7 @@ const AdminUsers = () => {
                   <option value="Premium">Premium</option>
                   <option value="Pro">Pro</option>
                   <option value="VIP">VIP</option>
-                </select>
+                </Select>
                 <label className="um-check-row">
                   <input
                     type="checkbox"

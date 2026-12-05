@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApiCall } from '../hooks/useApiCall'
-import { KpiGrid, KpiCard, Chip, Avatar, ImageWithPlaceholder } from '../components/ui'
+import { KpiGrid, KpiCard, Chip, Avatar, ImageWithPlaceholder, Select } from '../components/ui'
 import './AdminPages.css'
 import './AdminBuyBoxes.css'
 
@@ -285,25 +285,25 @@ export default function AdminBuyBoxes() {
 
       <div className="bb-filters">
         <input className="bb-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search city, state, ZIP, property type, name or email (e.g. New York, Cleveland, 44105)" aria-label="Search buy boxes" />
-        <select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+        <Select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
           <option value="">All states</option>
           {(d?.facets?.states || []).map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </Select>
         <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" aria-label="City" list="bb-cities" />
         <datalist id="bb-cities">{(d?.facets?.cities || []).map((c) => <option key={c} value={c} />)}</datalist>
         <input value={zip} onChange={(e) => setZip(e.target.value)} placeholder="ZIP code" aria-label="ZIP code" inputMode="numeric" />
-        <select value={propertyType} onChange={(e) => setPropertyType(e.target.value)} aria-label="Property type">
+        <Select value={propertyType} onChange={(e) => setPropertyType(e.target.value)} aria-label="Property type">
           <option value="">All property types</option>
           {(d?.facets?.propertyTypes || []).map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
+        </Select>
         <input type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Min $" aria-label="Minimum price" />
         <input type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Max $" aria-label="Maximum price" />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Occupancy">
+        <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Occupancy">
           <option value="">Any occupancy</option>
           <option value="vacant">Vacant</option>
           <option value="occupied">Occupied</option>
           <option value="either">Either</option>
-        </select>
+        </Select>
         {hasFilters && <button type="button" className="bb-btn" onClick={resetFilters}>Reset</button>}
       </div>
 

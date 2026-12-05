@@ -13,7 +13,7 @@ import {
   useSendAdminSms,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
-import { KpiGrid, KpiCard } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import './AdminUsers.css'
 import './AdminSmsReport.css'
 
@@ -848,15 +848,15 @@ const AdminSmsReport = () => {
 
       <div className="smsa-filters">
         <span className="smsa-daterange">{hasLiveLogs ? 'Live GHL data' : 'No SMS activity recorded'} · {range}</span>
-        <select className="um-select sm" value={campaignFilter} onChange={(e) => { setCampaignFilter(e.target.value); setLogPage(1) }}>
+        <Select className="um-select sm" value={campaignFilter} onChange={(e) => { setCampaignFilter(e.target.value); setLogPage(1) }}>
           <option value="all">All Campaigns</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <select className="um-select sm" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setLogPage(1) }}>
+        </Select>
+        <Select className="um-select sm" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setLogPage(1) }}>
           <option value="all">All Message Types</option>
           {MSG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-        <select
+        </Select>
+        <Select
           className="um-select sm"
           value={statusFilter}
           onChange={(e) => {
@@ -883,7 +883,7 @@ const AdminSmsReport = () => {
           <option value="clicks">Link Clicks</option>
           <option value="optouts">Opt-Outs</option>
           <option value="rate">Delivery Rate</option>
-        </select>
+        </Select>
         {statusFilter !== 'all' && (
           <button type="button" className="um-btn sm" onClick={clearStatusFilter}>
             Clear status
@@ -1342,9 +1342,9 @@ const AdminSmsReport = () => {
                   <input value={editDraft.name} onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))} />
                 </label>
                 <label>Type
-                  <select value={editDraft.type} onChange={(e) => setEditDraft((d) => ({ ...d, type: e.target.value }))}>
+                  <Select value={editDraft.type} onChange={(e) => setEditDraft((d) => ({ ...d, type: e.target.value }))}>
                     {MSG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label>Audience
                   <input value={editDraft.audience} onChange={(e) => setEditDraft((d) => ({ ...d, audience: e.target.value }))} />
@@ -1353,9 +1353,9 @@ const AdminSmsReport = () => {
                   <textarea rows={3} value={editDraft.message} onChange={(e) => setEditDraft((d) => ({ ...d, message: e.target.value }))} />
                 </label>
                 <label>Status
-                  <select value={editDraft.status} onChange={(e) => setEditDraft((d) => ({ ...d, status: e.target.value }))}>
+                  <Select value={editDraft.status} onChange={(e) => setEditDraft((d) => ({ ...d, status: e.target.value }))}>
                     {['Sent', 'Draft', 'Scheduled', 'Paused'].map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <div className="smsa-edit-actions">
                   <button type="button" className="um-btn sm" onClick={() => setEditDraft(null)}>Cancel</button>
@@ -1667,9 +1667,9 @@ const AdminSmsReport = () => {
                 />
               </label>
               <label>Type
-                <select value={createDraft.type} onChange={(e) => setCreateDraft((d) => ({ ...d, type: e.target.value }))}>
+                <Select value={createDraft.type} onChange={(e) => setCreateDraft((d) => ({ ...d, type: e.target.value }))}>
                   {MSG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                </Select>
               </label>
               <label>Message
                 <textarea

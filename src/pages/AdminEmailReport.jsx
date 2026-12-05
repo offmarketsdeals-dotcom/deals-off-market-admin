@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KpiGrid, KpiCard } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -635,7 +635,7 @@ const AdminEmailReport = () => {
           <p>Track, analyze and optimize your email campaigns.</p>
         </div>
         <div className="emc-head-actions">
-          <select
+          <Select
             className="emc-daterange emc-daterange-select"
             value={dateRange}
             onChange={(e) => { setDateRange(e.target.value); setPage(1) }}
@@ -645,7 +645,7 @@ const AdminEmailReport = () => {
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
             <option value="all">All time</option>
-          </select>
+          </Select>
           <button
             type="button"
             className={`um-btn sm${filtersOpen || filterAudience !== 'all' || filterStatus !== 'all' ? ' active-filter' : ''}`}
@@ -677,17 +677,17 @@ const AdminEmailReport = () => {
         <div className="emc-filter-bar" onClick={(e) => e.stopPropagation()}>
           <label>
             Audience
-            <select value={filterAudience} onChange={(e) => { setFilterAudience(e.target.value); setPage(1) }}>
+            <Select value={filterAudience} onChange={(e) => { setFilterAudience(e.target.value); setPage(1) }}>
               <option value="all">All audiences</option>
               {AUDIENCES.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </Select>
           </label>
           <label>
             Status
-            <select value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setPage(1) }}>
+            <Select value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setPage(1) }}>
               <option value="all">All statuses</option>
               {['Sent', 'Draft', 'Scheduled', 'Paused'].map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Select>
           </label>
           <button
             type="button"
@@ -1179,21 +1179,21 @@ const AdminEmailReport = () => {
                 </label>
                 <label>
                   Audience
-                  <select
+                  <Select
                     value={editDraft.audience}
                     onChange={(e) => setEditDraft((d) => ({ ...d, audience: e.target.value }))}
                   >
                     {AUDIENCES.map((a) => <option key={a} value={a}>{a}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Status
-                  <select
+                  <Select
                     value={editDraft.status}
                     onChange={(e) => setEditDraft((d) => ({ ...d, status: e.target.value }))}
                   >
                     {['Sent', 'Draft', 'Scheduled', 'Paused'].map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <div className="emc-edit-actions">
                   <button type="button" className="um-btn sm" onClick={() => setEditDraft(null)}>Cancel</button>
@@ -1400,12 +1400,12 @@ const AdminEmailReport = () => {
               </label>
               <label>
                 Audience
-                <select
+                <Select
                   value={createDraft.audience}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, audience: e.target.value }))}
                 >
                   {AUDIENCES.map((a) => <option key={a} value={a}>{a}</option>)}
-                </select>
+                </Select>
               </label>
               <label>
                 Email body

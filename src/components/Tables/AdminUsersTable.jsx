@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, timeAgo } from '../../utils/userAdmin'
+import { Select } from '../ui'
 
 const MENU = [
   {
@@ -293,7 +294,7 @@ const AdminUsersTable = ({
             ›
           </button>
         </div>
-        <select
+        <Select
           className="um-select"
           value={pageSize}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -302,7 +303,7 @@ const AdminUsersTable = ({
           {[5, 8, 10, 25].map((n) => (
             <option key={n} value={n}>{n} per page</option>
           ))}
-        </select>
+        </Select>
       </div>
     </div>
   )

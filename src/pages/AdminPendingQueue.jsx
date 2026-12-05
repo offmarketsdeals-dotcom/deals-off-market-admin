@@ -10,7 +10,7 @@ import {
   useSendAdminChatMessage,
   useUpdateAdminProperty,
 } from '../hooks/useAdminQueries'
-import { KpiGrid, KpiCard } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
 import config from '../api/config'
 import './AdminUsers.css'
@@ -520,23 +520,23 @@ export default function AdminPendingQueue() {
       </KpiGrid>
 
       <div className="paq-filters" id="paq-filters">
-        <select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
+        <Select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
           <option value="all">All Statuses</option>
           <option value="unread">Unread</option>
           <option value="read">Read</option>
-        </select>
-        <select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
+        </Select>
+        <Select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
           <option value="all">All Categories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className="um-select" value={channelFilter} onChange={(e) => { setChannelFilter(e.target.value); setPage(1) }}>
+        </Select>
+        <Select className="um-select" value={channelFilter} onChange={(e) => { setChannelFilter(e.target.value); setPage(1) }}>
           <option value="all">All Channels</option>
           {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className="um-select" value={vipOnly ? 'vip' : 'all'} onChange={(e) => { setVipOnly(e.target.value === 'vip'); setPage(1) }}>
+        </Select>
+        <Select className="um-select" value={vipOnly ? 'vip' : 'all'} onChange={(e) => { setVipOnly(e.target.value === 'vip'); setPage(1) }}>
           <option value="all">All Users</option>
           <option value="vip">VIP Only</option>
-        </select>
+        </Select>
         <input
           className="paq-search"
           placeholder="Search conversations…"
@@ -657,9 +657,9 @@ export default function AdminPendingQueue() {
             Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} conversations
           </span>
           <div>
-            <select className="um-select sm" value={pageSize} disabled aria-label="Rows per page">
+            <Select className="um-select sm" value={pageSize} disabled aria-label="Rows per page">
               <option value={8}>8 / page</option>
-            </select>
+            </Select>
             <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
             <em>{page} / {pages}</em>
             <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>

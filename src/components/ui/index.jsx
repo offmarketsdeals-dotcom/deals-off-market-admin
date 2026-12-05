@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './ui.css'
+export { default as Select } from './Select.jsx'
 
 export { default as Drawer } from '../Drawer/AdminDrawer'
 

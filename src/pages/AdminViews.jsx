@@ -27,7 +27,7 @@ import {
   cityState,
   addressLine,
 } from '../utils/propertyAdmin'
-import { Modal, KpiGrid, KpiCard, Chip, ActionButton, Avatar, ImageWithPlaceholder } from '../components/ui'
+import { Modal, KpiGrid, KpiCard, Chip, ActionButton, Avatar, ImageWithPlaceholder, Select } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 import './AdminViews.css'
@@ -670,42 +670,42 @@ const AdminViews = () => {
           </button>
         )}
         <div className="um-filters">
-          <select className="um-select" value={filters.city} onChange={(e) => setFilter('city', e.target.value)}>
+          <Select className="um-select" value={filters.city} onChange={(e) => setFilter('city', e.target.value)}>
             <option value="all">All Cities</option>
             {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select className="um-select" value={filters.seller} onChange={(e) => setFilter('seller', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.seller} onChange={(e) => setFilter('seller', e.target.value)}>
             <option value="all">All Sellers</option>
             {sellers.map((s) => <option key={s._id} value={s._id}>{s.name || s.email}</option>)}
-          </select>
-          <select className="um-select" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
             <option value="under_contract">Under Contract</option>
             <option value="sold">Sold</option>
             <option value="paused">Paused</option>
-          </select>
-          <select className="um-select" value={filters.featured} onChange={(e) => setFilter('featured', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.featured} onChange={(e) => setFilter('featured', e.target.value)}>
             <option value="all">Featured</option>
             <option value="yes">Featured only</option>
             <option value="no">Not featured</option>
-          </select>
-          <select className="um-select" value={filters.propertyType} onChange={(e) => setFilter('propertyType', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.propertyType} onChange={(e) => setFilter('propertyType', e.target.value)}>
             <option value="all">Property Type</option>
             {propertyTypes.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-          <select className="um-select" value={filters.hasMatches} onChange={(e) => setFilter('hasMatches', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.hasMatches} onChange={(e) => setFilter('hasMatches', e.target.value)}>
             <option value="all">Has Matches</option>
             <option value="yes">With matches</option>
-          </select>
-          <select className="um-select" value={filters.hasOffers} onChange={(e) => setFilter('hasOffers', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.hasOffers} onChange={(e) => setFilter('hasOffers', e.target.value)}>
             <option value="all">Has Offers</option>
             <option value="yes">With offers</option>
-          </select>
-          <select className="um-select" value={filters.hasMessages} onChange={(e) => setFilter('hasMessages', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.hasMessages} onChange={(e) => setFilter('hasMessages', e.target.value)}>
             <option value="all">Has Messages</option>
             <option value="yes">With messages</option>
-          </select>
+          </Select>
           <input className="um-select" style={{ width: 100 }} type="number" placeholder="Min views" value={filters.minViews} onChange={(e) => setFilter('minViews', e.target.value)} />
           <input className="um-select" style={{ width: 100 }} type="number" placeholder="Max views" value={filters.maxViews} onChange={(e) => setFilter('maxViews', e.target.value)} />
         </div>
@@ -872,9 +872,9 @@ const AdminViews = () => {
             <span className="um-muted">Page {page} of {pages}</span>
             <button type="button" className="um-page-btn" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>
           </div>
-          <select className="um-select" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+          <Select className="um-select" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
             {[5, 8, 10, 25].map((n) => <option key={n} value={n}>{n} per page</option>)}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -984,7 +984,7 @@ const AdminViews = () => {
                 </p>
 
                 <div className="pv-vtoolbar">
-                  <select className="um-select" value={viewerFilter} onChange={(e) => setViewerFilter(e.target.value)}>
+                  <Select className="um-select" value={viewerFilter} onChange={(e) => setViewerFilter(e.target.value)}>
                     <option value="all">Everyone ({viewers.length})</option>
                     <option value="registered">Registered users</option>
                     <option value="anonymous">Anonymous visitors</option>
@@ -992,7 +992,7 @@ const AdminViews = () => {
                     <option value="match">Matches their Buy Box</option>
                     <option value="messaged">Sent a message</option>
                     <option value="offered">Submitted an offer</option>
-                  </select>
+                  </Select>
                   <div className="pv-vbulk">
                     <ActionButton
                       size="sm"

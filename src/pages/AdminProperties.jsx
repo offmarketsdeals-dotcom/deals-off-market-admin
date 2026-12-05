@@ -26,7 +26,7 @@ import {
   publicPropertyUrl,
   trend7d,
 } from '../utils/propertyAdmin'
-import { KpiGrid, KpiCard } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 
@@ -494,40 +494,40 @@ const AdminProperties = () => {
         </div>
 
         <div className={`pm-more-filters${showMore ? '' : ' is-hidden'}`}>
-          <select className="um-select" value={filters.listingType} onChange={(e) => setFilter('listingType', e.target.value)}>
+          <Select className="um-select" value={filters.listingType} onChange={(e) => setFilter('listingType', e.target.value)}>
             <option value="all">All Listing Types</option>
             <option value="featured">Featured</option>
             <option value="premium">Premium</option>
             <option value="exclusive">Exclusive Off-Market</option>
             <option value="standard">Standard</option>
-          </select>
-          <select className="um-select" value={filters.featured} onChange={(e) => setFilter('featured', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.featured} onChange={(e) => setFilter('featured', e.target.value)}>
             <option value="all">Featured</option>
             <option value="yes">Featured only</option>
             <option value="no">Not featured</option>
-          </select>
-          <select className="um-select" value={filters.beds} onChange={(e) => setFilter('beds', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.beds} onChange={(e) => setFilter('beds', e.target.value)}>
             <option value="all">Bedrooms</option>
             {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}+ beds</option>)}
-          </select>
-          <select className="um-select" value={filters.baths} onChange={(e) => setFilter('baths', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.baths} onChange={(e) => setFilter('baths', e.target.value)}>
             <option value="all">Bathrooms</option>
             {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+ baths</option>)}
-          </select>
-          <select className="um-select" value={filters.state} onChange={(e) => setFilter('state', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.state} onChange={(e) => setFilter('state', e.target.value)}>
             <option value="all">All States</option>
             {states.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-          <select className="um-select" value={filters.seller} onChange={(e) => setFilter('seller', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.seller} onChange={(e) => setFilter('seller', e.target.value)}>
             <option value="all">All Sellers</option>
             {sellers.map((s) => <option key={s._id} value={s._id}>{s.name || s.email}</option>)}
-          </select>
-          <select className="um-select" value={filters.listed} onChange={(e) => setFilter('listed', e.target.value)}>
+          </Select>
+          <Select className="um-select" value={filters.listed} onChange={(e) => setFilter('listed', e.target.value)}>
             <option value="all">Date Listed</option>
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
-          </select>
+          </Select>
           <input className="um-select" style={{ width: 110 }} type="number" placeholder="Min $" value={filters.priceMin} onChange={(e) => setFilter('priceMin', e.target.value)} />
           <input className="um-select" style={{ width: 110 }} type="number" placeholder="Max $" value={filters.priceMax} onChange={(e) => setFilter('priceMax', e.target.value)} />
         </div>

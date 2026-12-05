@@ -196,3 +196,33 @@
 }
 
 .ui-kpi.is-active { border-color: var(--tone); box-shadow: 0 0 0 2px var(--edge); }
+
+/* ── Select (custom accessible dropdown) ── */
+.ui-select { display: inline-block; position: relative; min-width: 0; vertical-align: middle; }
+.ui-select-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  min-height: 38px; padding: 0 12px; border: 1px solid #E1E4EA; border-radius: 10px; background: #fff;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ui-ink, #111827); cursor: pointer; text-align: left;
+}
+.ui-select-btn:hover:not(:disabled) { border-color: #D0D5DD; }
+.ui-select-btn:focus-visible { outline: 2px solid var(--ui-gold, #C49A00); outline-offset: 2px; }
+.ui-select-btn[aria-expanded="true"] { border-color: var(--ui-gold, #C49A00); box-shadow: 0 0 0 3px rgba(196, 154, 0, .15); }
+.ui-select-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ui-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select-value.is-placeholder { color: #8b95a7; font-weight: 500; }
+.ui-select-chev { flex-shrink: 0; color: #667085; transition: transform .15s; }
+.ui-select-btn[aria-expanded="true"] .ui-select-chev { transform: rotate(180deg); }
+.ui-select-list {
+  position: fixed; z-index: 3000; margin: 0; padding: 5px; list-style: none; overflow-y: auto;
+  background: #fff; border: 1px solid #ECEEF2; border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, .14), 0 2px 6px rgba(16, 24, 40, .06);
+}
+.ui-select-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px;
+  border-radius: 8px; font-size: 13px; font-weight: 500; color: #1F2937; cursor: pointer; white-space: nowrap;
+}
+.ui-select-opt.is-active { background: #F5F6F8; }
+.ui-select-opt.is-selected { color: #8A6A00; font-weight: 700; background: #FFF8E1; }
+.ui-select-opt.is-selected.is-active { background: #FFF1C2; }
+.ui-select-opt.is-disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .ui-select-chev { transition: none; } }

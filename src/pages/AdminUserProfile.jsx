@@ -22,7 +22,7 @@ import {
   money,
   tierLabel,
 } from '../utils/userAdmin'
-import { KpiGrid, KpiCard } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import config from '../api/config'
 import { capitalizeWords } from '../utils/formatName'
 import './AdminUsers.css'
@@ -819,7 +819,7 @@ const AdminUserProfile = () => {
                   placeholder="+1…"
                 />
                 <label>Role</label>
-                <select
+                <Select
                   value={editDraft.role}
                   onChange={(e) => setEditDraft((d) => ({ ...d, role: e.target.value }))}
                 >
@@ -827,7 +827,7 @@ const AdminUserProfile = () => {
                   <option value="Seller">Seller</option>
                   <option value="Investor">Investor</option>
                   <option value="Admin">Admin</option>
-                </select>
+                </Select>
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
@@ -882,12 +882,12 @@ const AdminUserProfile = () => {
                 <h3>Upgrade / Change Plan</h3>
                 <p>Set the subscription plan for {user.name || user.email}.</p>
                 <label>New plan</label>
-                <select value={planDraft} onChange={(e) => setPlanDraft(e.target.value)}>
+                <Select value={planDraft} onChange={(e) => setPlanDraft(e.target.value)}>
                   <option value="Free">Free</option>
                   <option value="Premium">Premium</option>
                   <option value="Pro">Pro</option>
                   <option value="VIP">VIP</option>
-                </select>
+                </Select>
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
