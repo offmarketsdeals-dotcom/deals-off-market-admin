@@ -48,3 +48,31 @@ tr:has(.um-menu) .um-actions-wrap { z-index: 41 !important; }
 /* Checkboxes sit dead-centre in their cells */
 td:has(> input[type="checkbox"]), th:has(> input[type="checkbox"]) { text-align: center !important; vertical-align: middle !important; padding-left: 0 !important; padding-right: 0 !important; }
 td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margin: 0 auto; vertical-align: middle; }
+
+/* Bulk-action bars float above the page instead of sitting in the layout flow.
+   Before, selecting a row inserted the bar above the table and pushed every row
+   down, which caused mis-clicks. Now nothing moves when a selection is made. */
+.um-bulk, .bb-bulk {
+  position: fixed !important;
+  left: calc(var(--sidebar-w, 0px) + (100vw - var(--sidebar-w, 0px)) / 2) !important;
+  bottom: 24px !important;
+  top: auto !important;
+  margin: 0 !important;
+  width: max-content;
+  max-width: min(980px, calc(100vw - var(--sidebar-w, 0px) - 32px));
+  z-index: 800 !important;
+  transform: translateX(-50%);
+  box-shadow: 0 12px 32px -8px rgba(16, 24, 40, 0.28), 0 2px 8px rgba(16, 24, 40, 0.08);
+  animation: bulk-rise 0.18s ease-out !important;
+}
+.um-bulk strong, .bb-bulk strong { white-space: nowrap; }
+@keyframes bulk-rise {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@media (max-width: 900px) {
+  .um-bulk, .bb-bulk { left: 50% !important; max-width: calc(100vw - 24px); bottom: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-bulk, .bb-bulk { animation: none !important; }
+}
