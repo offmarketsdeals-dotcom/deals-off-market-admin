@@ -79,3 +79,30 @@ td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margi
 @media (prefers-reduced-motion: reduce) {
   .um-bulk, .bb-bulk { animation: none !important; }
 }
+
+/* Phones & tablets: tables scroll sideways at readable widths.
+   The admin tables use table-layout: fixed with min-width: 0, so on a narrow
+   screen every column was squeezed (some to 0px, hiding names entirely). Give
+   each table a sensible minimum width and let its wrapper scroll instead. */
+@media (max-width: 900px) {
+  .um-users-table-wrap, .pm-table-wrap, .pv-table-wrap, .paq-table-wrap,
+  .chm-table-wrap, .emc-table-wrap, .smsa-table-wrap, .bb-card {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .um-users-table-wrap .um-table.um-users-table { min-width: 940px !important; }
+  .pm-table-wrap .um-table.pm-table { min-width: 960px !important; }
+  .pv-table-wrap .um-table.pv-table { min-width: 1020px !important; }
+  .paq-table-wrap table.paq-table { min-width: 920px !important; }
+  .chm-table-wrap table.chm-table { min-width: 880px !important; }
+  .emc-table-wrap table.emc-table { min-width: 1000px !important; }
+  .smsa-table-wrap table.smsa-table { min-width: 900px !important; }
+  .smsa-table-wrap table.smsa-table.logs { min-width: 820px !important; }
+}
+
+/* Phones: stat cards in two columns instead of one tall stack. */
+@media (max-width: 420px) {
+  .ui-kpis, .ui-kpis[data-cols] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ui-kpi { padding: 12px; }
+}
