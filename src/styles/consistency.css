@@ -106,3 +106,12 @@ td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margi
   .ui-kpis, .ui-kpis[data-cols] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .ui-kpi { padding: 12px; }
 }
+
+/* Ultra-wide screens: keep content a readable width, centred, instead of
+   stretching columns across 2,400px+. */
+@media (min-width: 1700px) {
+  .admin-content, .admin-topbar {
+    padding-left: max(28px, calc((100% - 1640px) / 2)) !important;
+    padding-right: max(28px, calc((100% - 1640px) / 2)) !important;
+  }
+}
