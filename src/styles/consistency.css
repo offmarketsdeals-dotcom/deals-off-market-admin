@@ -58,6 +58,7 @@ td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margi
   bottom: 24px !important;
   top: auto !important;
   margin: 0 !important;
+  box-sizing: border-box;
   width: max-content;
   max-width: min(980px, calc(100vw - var(--sidebar-w, 0px) - 32px));
   z-index: 800 !important;
@@ -72,6 +73,8 @@ td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margi
 }
 @media (max-width: 900px) {
   .um-bulk, .bb-bulk { left: 50% !important; max-width: calc(100vw - 24px); bottom: 16px !important; }
+  /* The sidebar is an overlay on small screens; keep the bar from covering it. */
+  .admin-shell.sidebar-open .um-bulk, .admin-shell.sidebar-open .bb-bulk { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .um-bulk, .bb-bulk { animation: none !important; }
