@@ -26,25 +26,31 @@ import {
   publicPropertyUrl,
   trend7d,
 } from '../utils/propertyAdmin'
-import { KpiGrid, KpiCard, Select } from '../components/ui'
+import { Select } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 
 const ICONS = {
-  home: <path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5z" />,
-  active: <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3" />,
-  contract: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></>,
-  sold: <><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></>,
-  views: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
-  leads: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
-  search: <><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>,
-  download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>,
-  plus: <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>,
-  refresh: <><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></>,
+  home: <><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" /><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" /><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" /><path d="M10 6h4" /><path d="M10 10h4" /><path d="M10 14h4" /><path d="M10 18h4" /></>,
+  active: <><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /><path d="m9 12 2 2 4-4" /></>,
+  contract: <><path d="M20 19.5v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8.5L18 5.5" /><path d="M8 18h1" /><path d="M18.42 9.61a2.1 2.1 0 1 1 2.97 2.97L16.95 17 13 18l.99-3.95 4.43-4.44Z" /></>,
+  sold: <><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></>,
+  views: <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>,
+  leads: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+  search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
+  download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></>,
+  plus: <><path d="M5 12h14" /><path d="M12 5v14" /></>,
+  refresh: <><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></>,
+  sliders: <><line x1="21" x2="14" y1="4" y2="4" /><line x1="10" x2="3" y1="4" y2="4" /><line x1="21" x2="12" y1="12" y2="12" /><line x1="8" x2="3" y1="12" y2="12" /><line x1="21" x2="16" y1="20" y2="20" /><line x1="12" x2="3" y1="20" y2="20" /><line x1="14" x2="14" y1="2" y2="6" /><line x1="8" x2="8" y1="10" y2="14" /><line x1="16" x2="16" y1="18" y2="22" /></>,
+  arrowLeft: <><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></>,
+  arrowRight: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
+  x: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
+  chart: <><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></>,
+  house: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /><path d="M9 20v-6h6v6" /></>,
 }
 
 const Icon = ({ name, size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {ICONS[name]}
   </svg>
 )
@@ -250,6 +256,15 @@ const AdminProperties = () => {
     if (fresh) setDrawer(fresh)
   }, [enriched]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const resetFilters = () => {
+    setSearch('')
+    setFilters({
+      type: 'all', listingType: 'all', featured: 'all', beds: 'all', baths: 'all',
+      state: 'all', seller: 'all', priceMin: '', priceMax: '', listed: 'all',
+    })
+    selectStatus('all')
+  }
+
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
   const toggle = (id) => {
@@ -392,6 +407,7 @@ const AdminProperties = () => {
     }
   }
 
+  const drawerIdx = drawer ? filtered.findIndex((p) => p._id === drawer._id) : -1
   const liveStats = insightsData?.data?.stats
   const drawerEng = liveStats
     ? {
@@ -405,12 +421,12 @@ const AdminProperties = () => {
     : drawer?.engagement
 
   const kpis = [
-    { tone: 'blue', icon: 'home', label: 'Total Properties', value: stats.total, delta: stats.totalDelta },
-    { tone: 'purple', icon: 'active', label: 'Active Properties', value: stats.active, delta: stats.activeDelta },
-    { tone: 'green', icon: 'contract', label: 'Under Contract', value: stats.under, delta: stats.underDelta },
-    { tone: 'orange', icon: 'sold', label: 'Sold Properties', value: stats.sold, delta: stats.soldDelta },
-    { tone: 'cyan', icon: 'views', label: 'Total Views', value: stats.totalViews, delta: stats.viewsDelta },
-    { tone: 'pink', icon: 'leads', label: 'Total Inquiries', value: stats.totalLeads, delta: stats.leadsDelta },
+    { tone: 'sky', icon: 'home', label: 'Total Properties', value: stats.total, delta: stats.totalDelta, status: 'all' },
+    { tone: 'violet', icon: 'active', label: 'Active Properties', value: stats.active, sub: 'Live on marketplace', status: 'active' },
+    { tone: 'emerald', icon: 'contract', label: 'Under Contract', value: stats.under, sub: 'Escrow in progress', status: 'under_contract' },
+    { tone: 'amber', icon: 'sold', label: 'Sold Properties', value: stats.sold, sub: 'Closed deals', status: 'sold', emphasize: true },
+    { tone: 'cyan', icon: 'views', label: 'Total Views', value: stats.totalViews, sub: 'Across all listings' },
+    { tone: 'rose', icon: 'leads', label: 'Total Inquiries', value: stats.totalLeads, sub: 'Buyer messages' },
   ]
 
   const pillCounts = {
@@ -425,72 +441,71 @@ const AdminProperties = () => {
   void ccData
 
   return (
-    <div className="um">
-      <header className="um-head">
+    <div className="um pm-page">
+      <header className="pm-head">
         <div>
-          <h2>All Properties</h2>
+          <h1>All Properties</h1>
           <p>Manage marketplace listings, sellers, and performance.</p>
         </div>
-        <div className="um-head-actions">
+        <div className="pm-head-actions">
           <button
             type="button"
-            className={`um-btn${isFetching || isLoading ? ' spinning' : ''}`}
+            className={`pm-btn${isFetching || isLoading ? ' spinning' : ''}`}
             onClick={() => { refetch(); refetchAll() }}
             disabled={isFetching || isLoading}
           >
-            <Icon name="refresh" size={14} /> Refresh
+            <Icon name="refresh" size={14} />
+            Refresh
           </button>
-          <button type="button" className="um-btn" onClick={() => exportCsv(filtered)}>
+          <button type="button" className="pm-btn" onClick={() => exportCsv(filtered)}>
             <Icon name="download" size={14} /> Export
           </button>
-          <button type="button" className="um-btn primary" onClick={() => showToast('Add Property — sellers create listings from the main app')}>
+          <button type="button" className="pm-btn gold" onClick={() => showToast('Add Property — sellers create listings from the main app')}>
             <Icon name="plus" size={14} /> Add Property
           </button>
         </div>
       </header>
 
-      <KpiGrid cols={kpis.length}>
+      <section className="pm-kpis" aria-label="Properties Summary Metrics">
         {kpis.map((k) => (
-          <KpiCard
+          <button
             key={k.label}
-            tone={k.tone}
-            icon={<Icon name={k.icon} size={15} />}
-            label={k.label}
-            value={isLoading ? '…' : Number(k.value)}
-            delta={k.delta}
-            deltaLabel="new vs prior week"
-          />
+            type="button"
+            className={`pm-kpi k-${k.tone}${k.emphasize ? ' emphasize' : ''}${k.status && statusPill === k.status ? ' active' : ''}${k.status ? ' is-link' : ''}`}
+            onClick={k.status ? () => selectStatus(k.status) : undefined}
+            disabled={!k.status}
+          >
+            <span className="pm-kpi-head">
+              <span className="pm-kpi-label">{k.label}</span>
+              <span className="pm-kpi-icon"><Icon name={k.icon} size={14} /></span>
+            </span>
+            <span className="pm-kpi-value">{isLoading ? '…' : Number(k.value).toLocaleString()}</span>
+            {k.delta != null ? (
+              <span className={`pm-kpi-delta${k.delta >= 0 ? ' up' : ' down'}`}>
+                {k.delta >= 0 ? '+' : ''}{k.delta}% vs last 7 days
+              </span>
+            ) : k.sub ? (
+              <span className="pm-kpi-sub">{k.sub}</span>
+            ) : null}
+          </button>
         ))}
-      </KpiGrid>
+      </section>
 
-      <div className="um-toolbar" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div className="um-search">
-            <Icon name="search" size={15} />
+      <section className="pm-toolbar pm-surface-card" aria-label="Search and Status Filters">
+        <div className="pm-search-row">
+          <div className="pm-search">
+            <Icon name="search" size={16} />
             <input
               type="search"
-              placeholder="Search by address, property ID, seller, city, or ZIP…"
+              placeholder="Search by address, property ID, seller, city, or ZIP.."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <button type="button" className="um-btn sm" onClick={() => setShowMore((v) => !v)}>
-            {showMore ? 'Hide Filters' : 'More Filters'}
+          <button type="button" className="pm-btn pm-more-btn" onClick={() => setShowMore((v) => !v)} aria-expanded={showMore}>
+            <Icon name="sliders" size={14} />
+            More Filters
           </button>
-        </div>
-
-        <div className="pm-pills" style={{ marginTop: 10 }}>
-          {STATUS_PILLS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`pm-pill${statusPill === s.id ? ' active' : ''}`}
-              onClick={() => selectStatus(s.id)}
-            >
-              {s.label}
-              <span className="count">{pillCounts[s.id] ?? 0}</span>
-            </button>
-          ))}
         </div>
 
         <div className={`pm-more-filters${showMore ? '' : ' is-hidden'}`}>
@@ -528,10 +543,25 @@ const AdminProperties = () => {
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
           </Select>
-          <input className="um-select" style={{ width: 110 }} type="number" placeholder="Min $" value={filters.priceMin} onChange={(e) => setFilter('priceMin', e.target.value)} />
-          <input className="um-select" style={{ width: 110 }} type="number" placeholder="Max $" value={filters.priceMax} onChange={(e) => setFilter('priceMax', e.target.value)} />
+          <input className="um-select pm-price-input" type="number" placeholder="Min $" value={filters.priceMin} onChange={(e) => setFilter('priceMin', e.target.value)} />
+          <input className="um-select pm-price-input" type="number" placeholder="Max $" value={filters.priceMax} onChange={(e) => setFilter('priceMax', e.target.value)} />
+          <button type="button" className="pm-reset" onClick={resetFilters}>Reset Filters</button>
         </div>
-      </div>
+
+        <div className="pm-pills">
+          {STATUS_PILLS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`pm-pill${statusPill === s.id ? ' active' : ''}`}
+              onClick={() => selectStatus(s.id)}
+            >
+              {s.label}
+              <span className="count">{pillCounts[s.id] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {selected.size > 0 && (
         <div className="um-bulk">
@@ -594,23 +624,26 @@ const AdminProperties = () => {
             <div className="um-drawer-nav">
               <button
                 type="button"
-                disabled={filtered.findIndex((p) => p._id === drawer._id) <= 0}
+                disabled={drawerIdx <= 0}
                 onClick={() => {
-                  const idx = filtered.findIndex((p) => p._id === drawer._id)
-                  if (idx > 0) { setDrawer(filtered[idx - 1]); setDrawerTab('overview') }
+                  if (drawerIdx > 0) { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('overview') }
                 }}
               >
-                ← Prev
+                <Icon name="arrowLeft" size={14} /> Prev
               </button>
+              <span className="pm-drawer-index">
+                {drawerIdx >= 0
+                  ? `${statusPill === 'sold' ? 'Sold Listing' : 'Listing'} ${drawerIdx + 1} of ${filtered.length}`
+                  : 'Listing'}
+              </span>
               <button
                 type="button"
-                disabled={filtered.findIndex((p) => p._id === drawer._id) >= filtered.length - 1}
+                disabled={drawerIdx < 0 || drawerIdx >= filtered.length - 1}
                 onClick={() => {
-                  const idx = filtered.findIndex((p) => p._id === drawer._id)
-                  if (idx >= 0 && idx < filtered.length - 1) { setDrawer(filtered[idx + 1]); setDrawerTab('overview') }
+                  if (drawerIdx >= 0 && drawerIdx < filtered.length - 1) { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('overview') }
                 }}
               >
-                Next →
+                Next <Icon name="arrowRight" size={14} />
               </button>
             </div>
 
@@ -619,7 +652,9 @@ const AdminProperties = () => {
                 <h3>Property Details</h3>
                 <p>{drawer.cityState || drawer.address}</p>
               </div>
-              <button type="button" className="um-drawer-close" onClick={() => setDrawer(null)}>×</button>
+              <button type="button" className="um-drawer-close" onClick={() => setDrawer(null)} aria-label="Close property details">
+                <Icon name="x" size={20} />
+              </button>
             </div>
 
             <div className="um-drawer-tabs um-drawer-tabs-line">
@@ -646,18 +681,19 @@ const AdminProperties = () => {
             <div className="um-drawer-body">
               {drawerTab === 'overview' && (
                 <>
-                  <div className="pm-drawer-media">
-                    {drawer.image ? <img src={drawer.image} alt="" /> : <div className="ph">No photo</div>}
-                  </div>
-
-                  <div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                      <span className={`pm-status ${drawer.displayStatus}`}>{String(drawer.displayStatus).replace(/_/g, ' ')}</span>
-                      <span className={`pm-type ${drawer.listingType}`}>{listingTypeLabel(drawer.listingType)}</span>
+                  <div className={`pm-hero st-${drawer.displayStatus}`}>
+                    <div className="pm-hero-icon">
+                      {drawer.image ? <img src={drawer.image} alt="" /> : <Icon name="house" size={26} />}
                     </div>
-                    <strong style={{ fontSize: 17 }}>{drawer.title || 'Untitled'}</strong>
-                    <div className="pm-price">{formatMoney(drawer.price)}</div>
-                    <p className="um-muted" style={{ margin: 0 }}>{drawer.cityState || drawer.address}</p>
+                    <div className="pm-hero-copy">
+                      <div className="pm-hero-chips">
+                        <span className={`pm-hero-status ${drawer.displayStatus}`}>{String(drawer.displayStatus).replace(/_/g, ' ')}</span>
+                        <span className="pm-hero-type">{listingTypeLabel(drawer.listingType)}</span>
+                      </div>
+                      <h3>{drawer.title || 'Untitled'}</h3>
+                      <div className="pm-price">{formatMoney(drawer.price)}</div>
+                      <div className="pm-hero-loc">{drawer.cityState || drawer.address}</div>
+                    </div>
                   </div>
 
                   <div className="pm-drawer-stats">
@@ -683,7 +719,7 @@ const AdminProperties = () => {
                   </div>
 
                   {drawer.owner && (
-                    <div>
+                    <div className="pm-section">
                       <h4 className="um-section-title">Seller</h4>
                       <div className="pm-seller-card">
                         {drawer.owner.imgUrl ? (
@@ -702,7 +738,7 @@ const AdminProperties = () => {
                     </div>
                   )}
 
-                  <div>
+                  <div className="pm-section">
                     <h4 className="um-section-title">Listing Info</h4>
                     <div className="um-kv">
                       {[
@@ -715,12 +751,12 @@ const AdminProperties = () => {
                         ['Last Updated', formatDate(drawer.updatedAt, true)],
                         ['Property ID', drawer._id],
                       ].map(([k, v]) => (
-                        <div className="um-kv-row" key={k}><span>{k}</span><b>{v}</b></div>
+                        <div className="um-kv-row" key={k}><span>{k}</span><b className={k === 'Property ID' ? 'mono' : undefined}>{v}</b></div>
                       ))}
                     </div>
                   </div>
 
-                  <div>
+                  <div className="pm-section">
                     <h4 className="um-section-title">Admin Quick Actions</h4>
                     <div className="um-quick-grid">
                       <button type="button" onClick={() => handleAction('approve', drawer)}>Approve</button>
@@ -751,7 +787,7 @@ const AdminProperties = () => {
                       </div>
                     ))}
                   </div>
-                  <button type="button" className="um-btn primary" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
+                  <button type="button" className="pm-btn gold" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
                     Open Full Analytics
                   </button>
                 </>
@@ -879,9 +915,10 @@ const AdminProperties = () => {
               )}
             </div>
 
-            <div className="um-drawer-foot">
-              <button type="button" className="um-btn" onClick={() => setDrawer(null)}>Close</button>
-              <button type="button" className="um-btn primary" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
+            <div className="pm-drawer-foot">
+              <button type="button" className="pm-btn" onClick={() => setDrawer(null)}>Close</button>
+              <button type="button" className="pm-btn gold" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
+                <Icon name="chart" size={14} />
                 Open Insights
               </button>
             </div>
@@ -889,7 +926,12 @@ const AdminProperties = () => {
         </>
       )}
 
-      {toast && <div className="um-toast" role="status">{toast}</div>}
+      {toast && (
+        <div className="um-toast pm-toast" role="status" aria-live="polite">
+          <span className="pm-toast-dot" />
+          <span>{toast}</span>
+        </div>
+      )}
     </div>
   )
 }

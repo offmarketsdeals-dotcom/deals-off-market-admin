@@ -15,6 +15,12 @@ const MENU = [
   { id: 'delete', label: 'Delete Listing', danger: true },
 ]
 
+const Svg = ({ children, size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+)
+
 const statusLabel = (s) => String(s || 'active').replace(/_/g, ' ')
 
 const AdminPropertiesTable = ({
@@ -62,8 +68,8 @@ const AdminPropertiesTable = ({
 
   if (error) {
     return (
-      <div className="um-table-card">
-        <div className="um-empty">
+      <div className="um-table-card pm-table-card pm-surface-card">
+        <div className="um-empty pm-empty">
           <strong>Couldn&apos;t load properties</strong>
           {error.message || 'Please try again'}
         </div>
@@ -72,7 +78,7 @@ const AdminPropertiesTable = ({
   }
 
   return (
-    <div className="um-table-card pm-table-card">
+    <div className="um-table-card pm-table-card pm-surface-card">
       <div className="pm-table-wrap">
         <table className="um-table pm-table">
           <thead>
@@ -107,10 +113,7 @@ const AdminPropertiesTable = ({
             ) : properties.length === 0 ? (
               <tr>
                 <td colSpan={10}>
-                  <div className="um-empty">
-                    <strong>No properties match your filters</strong>
-                    Try adjusting search or status pills
-                  </div>
+                  <div className="um-empty pm-empty">No properties match the active filters.</div>
                 </td>
               </tr>
             ) : (
@@ -132,8 +135,12 @@ const AdminPropertiesTable = ({
                     </td>
                     <td className="pm-col-prop">
                       <div className="pm-prop">
-                        <div className="pm-thumb">
-                          {p.image ? <img src={p.image} alt="" /> : <span>🏠</span>}
+                        <div className={`pm-thumb st-${p.displayStatus}`}>
+                          {p.image ? (
+                            <img src={p.image} alt="" />
+                          ) : (
+                            <Svg size={18}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></Svg>
+                          )}
                         </div>
                         <div className="pm-prop-copy">
                           <strong>{p.title || 'Untitled listing'}</strong>
@@ -177,10 +184,10 @@ const AdminPropertiesTable = ({
                         <button
                           type="button"
                           className={`um-more${menuId === p._id ? ' open' : ''}`}
-                          aria-label="Actions"
+                          aria-label={`More actions for ${p.title || 'listing'}`}
                           onClick={() => setMenuId(menuId === p._id ? null : p._id)}
                         >
-                          ⋮
+                          <Svg size={16}><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></Svg>
                         </button>
                         {menuId === p._id && (
                           <div className="um-menu">
@@ -209,20 +216,26 @@ const AdminPropertiesTable = ({
         </table>
       </div>
 
-      <div className="um-pager">
+      <div className="um-pager pm-pager">
         <div className="um-pager-info">
           Showing {from}–{to} of {total.toLocaleString()}
         </div>
-        <div className="um-pager-controls">
-          <button type="button" className="um-page-btn" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>‹</button>
-          {pageButtons().map((n) => (
-            <button key={n} type="button" className={`um-page-btn${n === page ? ' active' : ''}`} onClick={() => onPageChange(n)}>{n}</button>
-          ))}
-          <button type="button" className="um-page-btn" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>›</button>
+        <div className="pm-pager-right">
+          <div className="um-pager-controls">
+            <button type="button" className="um-page-btn" aria-label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+              <Svg><path d="m15 18-6-6 6-6" /></Svg>
+            </button>
+            {pageButtons().map((n) => (
+              <button key={n} type="button" className={`um-page-btn${n === page ? ' active' : ''}`} onClick={() => onPageChange(n)}>{n}</button>
+            ))}
+            <button type="button" className="um-page-btn" aria-label="Next page" disabled={page >= pages} onClick={() => onPageChange(page + 1)}>
+              <Svg><path d="m9 18 6-6-6-6" /></Svg>
+            </button>
+          </div>
+          <Select className="um-select" value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
+            {[5, 8, 10, 25].map((n) => <option key={n} value={n}>{n} per page</option>)}
+          </Select>
         </div>
-        <Select className="um-select" value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
-          {[5, 8, 10, 25].map((n) => <option key={n} value={n}>{n} per page</option>)}
-        </Select>
       </div>
     </div>
   )

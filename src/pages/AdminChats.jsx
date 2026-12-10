@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Line, Doughnut } from 'react-chartjs-2'
+import { Line } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
 import {
   useAdminAllChats,
@@ -9,8 +9,6 @@ import {
   useSendAdminChatMessage,
 } from '../hooks/useAdminQueries'
 import config from '../api/config'
-import { KpiGrid, KpiCard } from '../components/ui'
-import './AdminUsers.css'
 import './AdminChats.css'
 
 const timeAgo = (d) => {
@@ -31,23 +29,108 @@ const formatShort = (d) => {
   })
 }
 
-const seed = (str) => String(str || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-
-const SOURCES = ['Website Chat', 'Property Listing', 'Email Campaign', 'Facebook/IG', 'SMS']
-const CATEGORIES = ['General Inquiry', 'Buy Home', 'Price Request', 'Booking', 'Financing']
-
-// No per-chat status is recorded on the server, so every chat is shown as active.
-const deriveStatus = () => 'active'
-
-// Every chat in this system is created inside the platform; no channel/category is recorded per chat.
-const deriveSource = () => 'Website Chat'
-const deriveCategory = () => '—'
-
 const CHAT_ROW_MENU = [
   { id: 'open', label: 'Open Chat' },
   { id: 'view', label: 'View Conversation' },
   { id: 'delete', label: 'Delete Chat', danger: true },
 ]
+
+/* Inline SVG equivalents of the lucide icons used by the design reference. */
+const ICONS = {
+  'message-square': <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  radio: (
+    <>
+      <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+      <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+      <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <polyline points="9 22 9 12 15 12 15 22" />
+    </>
+  ),
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
+  timer: (
+    <>
+      <line x1="10" x2="14" y1="2" y2="2" />
+      <line x1="12" x2="15" y1="14" y2="11" />
+      <circle cx="12" cy="14" r="8" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </>
+  ),
+  'messages-square': (
+    <>
+      <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" />
+      <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </>
+  ),
+  'list-filter': (
+    <>
+      <path d="M3 6h18" />
+      <path d="M7 12h10" />
+      <path d="M10 18h4" />
+    </>
+  ),
+  'chevron-right': <path d="m9 18 6-6-6-6" />,
+  'arrow-left': (
+    <>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
+    </>
+  ),
+  'more-horizontal': (
+    <>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </>
+  ),
+  'more-vertical': (
+    <>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="19" r="1" />
+    </>
+  ),
+  'rotate-cw': (
+    <>
+      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+      <path d="M21 3v5h-5" />
+    </>
+  ),
+}
+
+const Icon = ({ name, size = 14, className = '' }) => (
+  <svg
+    className={`chm-ico ${className}`}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {ICONS[name]}
+  </svg>
+)
 
 const Avatar = ({ user, size = 32 }) => {
   const name = user?.name || '?'
@@ -64,44 +147,47 @@ const Avatar = ({ user, size = 32 }) => {
     )
   }
   return (
-    <span className="chm-av fallback" style={{ width: size, height: size, fontSize: size * 0.38 }}>
+    <span className="chm-av fallback" style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>
       {name.charAt(0).toUpperCase()}
     </span>
   )
 }
 
+const KPI_TONES = ['sky', 'emerald', 'amber', 'slate', 'violet', 'orange']
+
 const AdminChats = () => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [sourceFilter, setSourceFilter] = useState('all')
-  const [categoryFilter, setCategoryFilter] = useState('all')
   const sentinelRef = useRef(null)
-  const setPage = () => {} // the list scrolls and lazy-loads; there is no paging
+  const streamRef = useRef(null)
   const [selected, setSelected] = useState(() => new Set())
   const [drawer, setDrawer] = useState(null)
   const [notes, setNotes] = useState({})
   const [noteDraft, setNoteDraft] = useState('')
   const [toast, setToast] = useState('')
-  const [inboxScope, setInboxScope] = useState('all') // all | unread | vip
+  const [inboxScope, setInboxScope] = useState('all') // all | unread | vip (table)
   const [viewMode, setViewMode] = useState('dashboard') // dashboard | inbox
-  const [listScope, setListScope] = useState('all') // all | unread | vip
+  const [listScope, setListScope] = useState('all') // all | unread | vip (thread list)
   const [inboxSearch, setInboxSearch] = useState('')
   const [replyDraft, setReplyDraft] = useState('')
   const [tags, setTags] = useState({})
+  const [tagDraft, setTagDraft] = useState(null) // null = closed, string = adding
   const [menuId, setMenuId] = useState(null)
+  const [spinning, setSpinning] = useState(false)
   const menuRef = useRef(null)
   const deepLinkHandled = useRef('')
+  const deepLinkStarted = useRef('')
 
   // Summary cards / charts use the most recent 200 chats; the list below loads 40 at a time on scroll.
-  const { data: chatsData } = useAdminAllChats(1, 200)
+  const { data: chatsData, refetch: refetchAll } = useAdminAllChats(1, 200)
   const {
     data: listData,
     isLoading,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
+    refetch: refetchList,
   } = useAdminChatsInfinite(40)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
   const sendChatMutation = useSendAdminChatMessage()
@@ -109,7 +195,19 @@ const AdminChats = () => {
   const showToast = (msg) => {
     setToast(msg)
     window.clearTimeout(showToast._t)
-    showToast._t = window.setTimeout(() => setToast(''), 2200)
+    showToast._t = window.setTimeout(() => setToast(''), 2800)
+  }
+
+  const refresh = async () => {
+    setSpinning(true)
+    try {
+      await Promise.all([refetchAll?.(), refetchList?.()])
+      showToast('User chats synchronized')
+    } catch (e) {
+      showToast('Could not refresh chats')
+    } finally {
+      setSpinning(false)
+    }
   }
 
   const sendReply = async () => {
@@ -132,15 +230,12 @@ const AdminChats = () => {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
+  // No per-chat status/source/category is recorded on the server, so only real flags are derived.
   const decorateChats = (rows) => {
     return (rows || []).map((c) => {
       const buyer = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
-      const status = deriveStatus(c)
       return {
         ...c,
-        status,
-        source: deriveSource(c),
-        category: deriveCategory(c),
         isUnread: c.lastMessage?.isRead === false,
         isVip: Boolean(buyer?.subscription === 'VIP'),
       }
@@ -160,8 +255,11 @@ const AdminChats = () => {
     if (!userId && !chatId) return
 
     const key = `${userId || ''}:${chatId || ''}`
-    setViewMode('inbox')
-    if (userId) setInboxSearch(userId)
+    if (deepLinkStarted.current !== key) {
+      deepLinkStarted.current = key
+      setViewMode('inbox')
+      if (userId) setInboxSearch(userId)
+    }
 
     if (!allChats.length) return
     if (deepLinkHandled.current === key) return
@@ -207,7 +305,7 @@ const AdminChats = () => {
     const withProperty = allChats.filter((c) => c.property).length
     const vip = allChats.filter((c) => c.isVip).length
     const messages = allChats.reduce((s, c) => s + (c.messageCount || 0), 0)
-    return { total, unread, withProperty, vip, messages, response: '—' }
+    return { total, unread, withProperty, vip, messages }
   }, [allChats, totalChatCount])
 
   const filtered = useMemo(() => {
@@ -215,24 +313,19 @@ const AdminChats = () => {
     return listChats.filter((c) => {
       if (inboxScope === 'unread' && !c.isUnread) return false
       if (inboxScope === 'vip' && !c.isVip) return false
-      if (statusFilter !== 'all' && c.status !== statusFilter) return false
-      if (sourceFilter !== 'all' && c.source !== sourceFilter) return false
-      if (categoryFilter !== 'all' && c.category !== categoryFilter) return false
       if (q) {
         const hay = (c.participantDocs || []).map((p) => `${p.name} ${p.email}`).join(' ').toLowerCase()
         if (!hay.includes(q) && !(c.property?.title || '').toLowerCase().includes(q)) return false
       }
       return true
     })
-  }, [listChats, search, statusFilter, sourceFilter, categoryFilter, inboxScope])
+  }, [listChats, search, inboxScope])
 
   const scopeCounts = useMemo(() => ({
     all: totalChatCount,
     unread: listChats.filter((c) => c.isUnread).length,
     vip: listChats.filter((c) => c.isVip).length,
   }), [listChats, totalChatCount])
-
-  const pageItems = filtered
 
   // Lazy-load the next 40 chats whenever the bottom marker scrolls into view.
   useEffect(() => {
@@ -243,7 +336,7 @@ const AdminChats = () => {
     }, { rootMargin: '400px' })
     io.observe(node)
     return () => io.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, filtered.length])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, filtered.length, viewMode])
 
   const buyer = useMemo(() => {
     if (!drawer) return null
@@ -277,47 +370,34 @@ const AdminChats = () => {
           label: 'New chats',
           data: overviewLabels.map((l) => created[l]),
           borderColor: '#2563EB',
-          backgroundColor: 'rgba(37,99,235,0.08)',
-          tension: 0.4,
-          fill: true,
-          borderWidth: 2,
+          backgroundColor: '#2563EB',
+          pointBackgroundColor: '#2563EB',
+          tension: 0,
+          fill: false,
+          borderWidth: 2.2,
           pointRadius: 3,
         },
         {
           label: 'Chats with activity',
           data: overviewLabels.map((l) => touched[l]),
-          borderColor: '#16A34A',
-          tension: 0.4,
+          borderColor: '#10B981',
+          backgroundColor: '#10B981',
+          pointBackgroundColor: '#10B981',
+          tension: 0,
           fill: false,
-          borderWidth: 2,
-          pointRadius: 2,
+          borderWidth: 2.2,
+          pointRadius: 3,
         },
       ],
     }
   }, [overviewLabels, allChats])
-
-  const sourceCounts = useMemo(() => {
-    const map = Object.fromEntries(SOURCES.map((s) => [s, 0]))
-    allChats.forEach((c) => { map[c.source] = (map[c.source] || 0) + 1 })
-    return SOURCES.map((s) => map[s])
-  }, [allChats])
-
-  const sourceData = {
-    labels: SOURCES,
-    datasets: [{
-      data: sourceCounts,
-      backgroundColor: ['#2563EB', '#16A34A', '#EA580C', '#7C3AED', '#0D9488'],
-      borderWidth: 0,
-      hoverOffset: 4,
-    }],
-  }
 
   const topProperties = useMemo(() => {
     const map = new Map()
     allChats.forEach((c) => {
       if (!c.property?._id) return
       const id = String(c.property._id)
-      const cur = map.get(id) || { prop: c.property, count: 0 }
+      const cur = map.get(id) || { prop: c.property, count: 0, chat: c }
       cur.count += 1
       map.set(id, cur)
     })
@@ -358,21 +438,28 @@ const AdminChats = () => {
   })
 
   const saveNote = () => {
-    if (!drawer || !noteDraft.trim()) return
+    if (!drawer) return
+    if (!noteDraft.trim()) {
+      showToast('Write a note first')
+      return
+    }
     setNotes((prev) => ({
       ...prev,
-      [drawer._id]: [...(prev[drawer._id] || []), { text: noteDraft.trim(), at: new Date().toISOString() }],
+      [drawer._id]: [{ text: noteDraft.trim(), at: new Date().toISOString() }, ...(prev[drawer._id] || [])],
     }))
     setNoteDraft('')
+    showToast('Saved private note')
   }
 
-  const clearFilters = () => {
-    setStatusFilter('all')
-    setSourceFilter('all')
-    setCategoryFilter('all')
-    setSearch('')
-    setInboxScope('all')
-    setPage(1)
+  const addTag = () => {
+    const t = (tagDraft || '').trim()
+    if (!drawer || !t) { setTagDraft(null); return }
+    setTags((prev) => {
+      const cur = prev[drawer._id] || []
+      return cur.includes(t) ? prev : { ...prev, [drawer._id]: [...cur, t] }
+    })
+    setTagDraft(null)
+    showToast(`Added tag: ${t}`)
   }
 
   const openChat = (chat) => {
@@ -380,6 +467,7 @@ const AdminChats = () => {
     setDrawer(chat)
     setViewMode('inbox')
     setReplyDraft('')
+    setTagDraft(null)
   }
 
   const handleChatRowAction = (actionId, chat) => {
@@ -397,21 +485,29 @@ const AdminChats = () => {
     }
   }
 
+  const backToOverview = () => {
+    setViewMode('dashboard')
+    setDrawer(null)
+  }
+
   const openAllChats = () => {
-    setStatusFilter('all')
-    setSourceFilter('all')
-    setCategoryFilter('all')
     setSearch('')
     setInboxScope('all')
     setListScope('all')
     setInboxSearch('')
-    setPage(1)
-    const list = allChats
-    if (list.length) {
-      openChat(list[0])
-      showToast(`Opened inbox — ${list.length} user chats`)
+    if (allChats.length) {
+      openChat(allChats[0])
+      showToast(`Opened inbox — ${allChats.length} user chats`)
     } else {
       showToast('No chats to open')
+    }
+  }
+
+  const focusSearch = () => {
+    const el = document.getElementById('chm-search-input') || document.getElementById('chm-thread-search')
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.focus()
     }
   }
 
@@ -449,9 +545,19 @@ const AdminChats = () => {
     setDrawer(inboxList[0])
   }, [viewMode, drawer, inboxList])
 
-  const chatTags = drawer ? (tags[drawer._id] || (
-    drawer.isVip ? ['VIP', 'Active Buyer', 'Cash Buyer'] : ['Active Buyer']
-  )) : []
+  const orderedMessages = useMemo(() => [...messages].reverse(), [messages])
+
+  // Keep the stream pinned to the newest message
+  useEffect(() => {
+    const el = streamRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [orderedMessages.length, drawer?._id, viewMode])
+
+  const chatTags = drawer ? [
+    ...(drawer.isVip ? ['VIP'] : []),
+    ...(buyer?.subscription && buyer.subscription !== 'VIP' ? [buyer.subscription] : []),
+    ...(tags[drawer._id] || []),
+  ] : []
 
   const buyerLocation = useMemo(() => {
     if (!buyer) return '—'
@@ -462,561 +568,671 @@ const AdminChats = () => {
     ].filter(Boolean).join(', ') || '—'
   }, [buyer])
 
-  const buyerStats = useMemo(() => {
-    // Only values we really have; per-buyer offer/save totals are not loaded in this view.
-    return {
-      buyBoxes: buyer?.buyBoxCompleted ? 1 : 0,
-      offers: 0,
-      deals: 0,
-      saved: 0,
-      messages: Math.max(messages.length, drawer?.messageCount || 0),
-    }
-  }, [buyer, drawer, messages.length])
+  const buyerBadge = buyer?.subscription || (drawer?.isVip ? 'VIP' : '')
 
   const buyerMsgCount = messages.filter((m) => String(m.user) === String(buyer?._id)).length
   const adminMsgCount = messages.filter((m) => String(m.user) !== String(buyer?._id)).length
 
-  if (viewMode === 'inbox') {
-    return (
-      <div className="chm chm-inbox-page">
-        <div className="chm-inbox">
-          {/* Left: conversation list */}
-          <aside className="chm-inbox-list">
-            <div className="chm-inbox-list-head">
-              <div className="chm-inbox-list-title">
-                <div>
-                  <h2>User Chats</h2>
-                  <p>Manage and monitor all user conversations.</p>
-                </div>
-                <button
-                  type="button"
-                  className="um-btn sm"
-                  onClick={() => { setViewMode('dashboard'); setDrawer(null) }}
-                >
-                  ← Back
-                </button>
-              </div>
-              <div className="chm-inbox-search-wrap">
-                <span className="chm-search-ico" aria-hidden>⌕</span>
-                <input
-                  className="chm-inbox-search"
-                  placeholder="Search conversations…"
-                  value={inboxSearch}
-                  onChange={(e) => setInboxSearch(e.target.value)}
-                />
-              </div>
-              <div className="chm-inbox-scopes">
-                {[
-                  { id: 'all', label: 'All', count: listCounts.all },
-                  { id: 'unread', label: 'Unread', count: listCounts.unread },
-                  { id: 'vip', label: 'VIP', count: listCounts.vip },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={listScope === t.id ? 'active' : ''}
-                    onClick={() => setListScope(t.id)}
-                  >
-                    {t.label} <em>({t.count})</em>
-                  </button>
-                ))}
-              </div>
-            </div>
+  const kpis = [
+    { label: 'Total Chats', value: stats.total, sub: 'All logged conversations', icon: 'message-square' },
+    { label: 'Unread', value: stats.unread, sub: 'Awaiting a reply', icon: 'radio' },
+    { label: 'About a Property', value: stats.withProperty, sub: 'Linked to a listing', icon: 'home' },
+    { label: 'VIP Buyers', value: stats.vip, sub: 'VIP subscription', icon: 'star' },
+    { label: 'Response Time', value: '—', sub: 'Not tracked yet', icon: 'timer' },
+    { label: 'Total Messages', value: stats.messages, sub: 'Across recent chats', icon: 'send' },
+  ]
 
-            <ul className="chm-inbox-threads">
-              {isLoading ? (
-                <li className="chm-empty">Loading conversations…</li>
-              ) : inboxList.length === 0 ? (
-                <li className="chm-empty">No conversations found</li>
-              ) : (
-                inboxList.map((chat) => {
-                  const u = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
-                  const unreadN = chat.isUnread ? Math.max(1, (chat.messageCount || 1) % 4 || 1) : 0
-                  return (
-                    <li key={chat._id}>
-                      <button
-                        type="button"
-                        className={`chm-thread ${drawer?._id === chat._id ? 'active' : ''} ${chat.isUnread ? 'unread' : ''}`}
-                        onClick={() => openChat(chat)}
-                      >
-                        <div className="chm-thread-av">
-                          <Avatar user={u} size={42} />
-                          
-                        </div>
-                        <div className="chm-thread-body">
-                          <div className="chm-thread-top">
-                            <strong>
-                              {u?.name || 'Unknown'}
-                              {chat.isVip ? <span className="chm-vip-mini">VIP</span> : null}
-                            </strong>
-                            <em>{timeAgo(chat.updatedAt)}</em>
-                          </div>
-                          <p>{chat.lastMessage?.content || 'No messages yet'}</p>
-                          {chat.property ? (
-                            <span className="chm-thread-prop">Property: {propLabel(chat.property)}</span>
-                          ) : null}
-                        </div>
-                        {unreadN > 0 ? <span className="chm-unread-badge">{unreadN}</span> : null}
-                      </button>
-                    </li>
-                  )
-                })
-              )}
-            </ul>
-          </aside>
-
-          {/* Center: conversation */}
-          <section className="chm-inbox-thread">
-            {!drawer ? (
-              <div className="chm-empty tall">Select a conversation to start messaging</div>
-            ) : (
-              <>
-                <header className="chm-thread-head">
-                  <div className="chm-thread-user">
-                    <Avatar user={buyer} size={46} />
-                    <div>
-                      <strong>{buyer?.name || 'User'}</strong>
-                      <div className="chm-thread-meta">
-                        {drawer.isVip ? <span className="chm-vip-pill">VIP</span> : null}
-                        {buyer?.subscription ? <span className="chm-role-pill">{buyer.subscription}</span> : null}
-                        <span>{buyer?.email || '—'}</span>
-                        <span>{buyer?.phone || '—'}</span>
-                        <span>{buyerLocation}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="chm-thread-actions">
-                    <button type="button" className="um-btn sm" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Email</button>
-                    <button type="button" className="um-btn sm" onClick={() => buyer?.phone && window.open(`tel:${buyer.phone}`)}>Call</button>
-                    <button type="button" className="um-btn sm" onClick={() => showToast('More actions')}>⋯</button>
-                  </div>
-                </header>
-
-                {drawer.property ? (
-                  <div className="chm-prop-banner">
-                    {propImage(drawer.property) ? (
-                      <img src={propImage(drawer.property)} alt="" />
-                    ) : (
-                      <span className="ph">🏠</span>
-                    )}
-                    <div>
-                      <strong>{propLabel(drawer.property)}</strong>
-                      <em>${Number(drawer.property.price || 0).toLocaleString()}</em>
-                    </div>
-                    {drawer.property._id && (
-                      <button
-                        type="button"
-                        className="um-btn sm"
-                        onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}
-                      >
-                        View Property
-                      </button>
-                    )}
-                  </div>
-                ) : null}
-
-                <div className="chm-messages">
-                  {messagesLoading ? (
-                    <div className="chm-empty">Loading messages…</div>
-                  ) : messages.length === 0 ? (
-                    <div className="chm-empty">No messages in this chat yet</div>
-                  ) : (
-                    [...messages].reverse().map((m) => {
-                      const fromBuyer = String(m.user) === String(buyer?._id)
-                      return (
-                        <div key={m._id} className={`chm-bubble-row ${fromBuyer ? 'in' : 'out'}`}>
-                          {fromBuyer ? <Avatar user={buyer} size={28} /> : null}
-                          <div className={`chm-bubble ${fromBuyer ? 'in' : 'out'}`}>
-                            <div>{m.content}</div>
-                            <em>{formatShort(m.createdAt)}</em>
-                          </div>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-
-                <div className="chm-composer">
-                  <div className="chm-composer-tools">
-                    <button type="button" title="Attach" onClick={() => showToast('Attach file')}>📎</button>
-                    <button type="button" title="Emoji" onClick={() => showToast('Emoji picker')}>😊</button>
-                  </div>
-                  <textarea
-                    placeholder="Type your message…"
-                    value={replyDraft}
-                    onChange={(e) => setReplyDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault()
-                        sendReply()
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="um-btn primary sm"
-                    disabled={sendChatMutation.isPending || !replyDraft.trim()}
-                    onClick={sendReply}
-                  >
-                    {sendChatMutation.isPending ? 'Sending…' : 'Send'}
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
-
-          {/* Right: buyer profile */}
-          <aside className="chm-inbox-profile">
-            {!drawer || !buyer ? (
-              <div className="chm-empty">Select a chat to view buyer details</div>
-            ) : (
-              <>
-                <div className="chm-profile-hero">
-                  <div className="chm-profile-hero-bar">
-                    <span>Buyer Profile</span>
-                    <button
-                      type="button"
-                      className="chm-profile-link"
-                      onClick={() => navigate(`/admin/users/${buyer._id}`)}
-                    >
-                      View Full Profile
-                    </button>
-                  </div>
-                  <Avatar user={buyer} size={72} />
-                  <strong>{buyer.name || 'Buyer'}</strong>
-                  <div className="chm-buyer-badges">
-                    {buyer?.subscription ? <span className="role">{buyer.subscription}</span> : null}
-                    {drawer.isVip ? <span className="vip">VIP</span> : null}
-                  </div>
-                  <dl className="chm-profile-kv">
-                    <div><dt>Joined</dt><dd>{buyer.createdAt ? formatShort(buyer.createdAt) : '—'}</dd></div>
-                    <div><dt>Last Seen</dt><dd>{timeAgo(drawer.updatedAt)}</dd></div>
-                    <div><dt>Phone</dt><dd>{buyer.phone || '—'}</dd></div>
-                    <div><dt>Email</dt><dd>{buyer.email || '—'}</dd></div>
-                    <div><dt>Location</dt><dd>{buyerLocation}</dd></div>
-                  </dl>
-                </div>
-
-                <div className="chm-profile-block">
-                  <h4>Buyer Stats</h4>
-                  <div className="chm-stat-grid five">
-                    <div><em>Buy Boxes</em><strong>{buyerStats.buyBoxes}</strong></div>
-                    <div><em>Offers Submitted</em><strong>{buyerStats.offers}</strong></div>
-                    <div><em>Deals Closed</em><strong>{buyerStats.deals}</strong></div>
-                    <div><em>Saved Properties</em><strong>{buyerStats.saved}</strong></div>
-                    <div><em>Messages</em><strong>{buyerStats.messages}</strong></div>
-                  </div>
-                </div>
-
-                <div className="chm-profile-block">
-                  <h4>Conversation Analytics</h4>
-                  <div className="chm-stat-grid">
-                    <div><em>Total Messages</em><strong>{messages.length || drawer.messageCount || 0}</strong></div>
-                    <div><em>Buyer Messages</em><strong>{buyerMsgCount || '—'}</strong></div>
-                    <div><em>Your Messages</em><strong>{adminMsgCount || '—'}</strong></div>
-                    <div><em>Avg. Response</em><strong title="Response time is not tracked yet">—</strong></div>
-                    <div><em>First Contact</em><strong>{formatShort(drawer.createdAt || drawer.updatedAt)}</strong></div>
-                  </div>
-                </div>
-
-                <div className="chm-profile-block">
-                  <h4>Internal Notes</h4>
-                  {(notes[drawer._id] || []).map((n, i) => (
-                    <div key={i} className="chm-note-card">{n.text}<em>{timeAgo(n.at)}</em></div>
-                  ))}
-                  <textarea
-                    className="chm-note-area"
-                    placeholder="Add a private note…"
-                    value={noteDraft}
-                    onChange={(e) => setNoteDraft(e.target.value)}
-                  />
-                  <button type="button" className="um-btn primary sm" onClick={saveNote}>Save Note</button>
-                </div>
-
-                <div className="chm-profile-block">
-                  <h4>Related Activity</h4>
-                  <ul className="chm-activity">
-                    {drawer.property && (
-                      <li>
-                        <strong>Interested in {propLabel(drawer.property)}</strong>
-                        <em>{timeAgo(drawer.updatedAt)}</em>
-                      </li>
-                    )}
-                    {[...messages].reverse().slice(0, 4).map((m, i) => (
-                      <li key={m._id || i}>
-                        <strong>{String(m.user) === String(buyer._id) ? 'Buyer sent a message' : 'You replied'}</strong>
-                        <em>{formatShort(m.createdAt)}</em>
-                      </li>
-                    ))}
-                    {messages.length === 0 && (
-                      <li><strong>Chat opened</strong><em>{timeAgo(drawer.createdAt || drawer.updatedAt)}</em></li>
-                    )}
-                  </ul>
-                </div>
-              </>
-            )}
-          </aside>
-        </div>
-
-        {toast && <div className="um-toast" role="status">{toast}</div>}
-      </div>
-    )
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 9 }, color: '#94A3B8' } },
+      y: {
+        beginAtZero: true,
+        grid: { color: '#F1F5F9' },
+        ticks: { font: { size: 9 }, color: '#94A3B8', precision: 0 },
+      },
+    },
   }
+
+  const scopeTabs = (counts, current, set) => [
+    { id: 'all', label: 'All', count: counts.all },
+    { id: 'unread', label: 'Unread', count: counts.unread },
+    { id: 'vip', label: 'VIP', count: counts.vip },
+  ].map((t) => (
+    <button
+      key={t.id}
+      type="button"
+      className={current === t.id ? 'active' : ''}
+      onClick={() => set(t.id)}
+    >
+      {t.label} <em>{t.count}</em>
+    </button>
+  ))
 
   return (
     <div className="chm">
-      <header className="chm-head">
+      {/* Breadcrumb, title, mode toggle, actions */}
+      <div className="chm-head">
         <div>
           <nav className="chm-crumb">
             <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
             <span>/</span>
             <em>User Chats Management</em>
           </nav>
-          <h1>User Chats Management</h1>
+          <div className="chm-title-row">
+            <h1>User Chats Management</h1>
+            <div className="chm-mode">
+              <button type="button" className={viewMode === 'dashboard' ? 'active' : ''} onClick={backToOverview}>
+                Full Overview
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'inbox' ? 'active' : ''}
+                onClick={() => { if (viewMode !== 'inbox') setViewMode('inbox') }}
+              >
+                Active Chat Thread{buyer?.name ? ` (${buyer.name})` : ''}
+              </button>
+            </div>
+          </div>
           <p>Monitor and manage all user conversations and inquiries.</p>
         </div>
         <div className="chm-head-actions">
-          <span className="chm-daterange" title="The overview chart covers the last 7 days; counts are all-time">Chart: last 7 days</span>
-          <button type="button" className="um-btn sm" onClick={() => document.getElementById('chm-filters')?.scrollIntoView({ behavior: 'smooth' })}>
+          <span className="chm-daterange" title="The overview chart covers the last 7 days; counts are all-time">
+            Chart: last 7 days
+          </span>
+          <button type="button" className="chm-btn" onClick={refresh} aria-label="Refresh chats">
+            <Icon name="rotate-cw" className={`chm-ico-slate ${spinning ? 'chm-spin' : ''}`} />
+            Refresh
+          </button>
+          <button type="button" className="chm-btn" onClick={focusSearch}>
+            <Icon name="list-filter" className="chm-ico-slate" />
             Filters
           </button>
-          <button type="button" className="um-btn sm" onClick={openAllChats}>Open All Chats</button>
+          <button type="button" className="chm-btn" onClick={openAllChats}>
+            <Icon name="messages-square" className="chm-ico-amber" />
+            Open All User Chats
+          </button>
         </div>
-      </header>
-
-      {/* KPIs */}
-      <KpiGrid cols={6}>
-        {[
-          { label: 'Total Chats', value: stats.total, tone: 'blue' },
-          { label: 'Unread', value: stats.unread, tone: 'green' },
-          { label: 'About a Property', value: stats.withProperty, tone: 'orange' },
-          { label: 'VIP Buyers', value: stats.vip, tone: 'purple' },
-          { label: 'Response Time', value: stats.response, sub: 'Not tracked yet', tone: 'teal' },
-          { label: 'Messages Sent', value: stats.messages, tone: 'gold' },
-        ].map((k) => (
-          <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} sub={k.sub} />
-        ))}
-      </KpiGrid>
-
-      {/* Charts row */}
-      <div className="chm-viz">
-        <section className="chm-card chm-chart">
-          <div className="chm-card-head">
-            <h3>Chats Overview</h3>
-            <span className="chm-muted">Last 7 Days</span>
-          </div>
-          <div className="chm-chart-body">
-            <Line
-              data={overviewData}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
-                scales: {
-                  x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-                  y: { beginAtZero: true, grid: { color: '#F3F4F6' }, ticks: { font: { size: 10 } } },
-                },
-              }}
-            />
-          </div>
-        </section>
-
-        <section className="chm-card chm-top-props">
-          <div className="chm-card-head">
-            <h3>Top Properties by Chats</h3>
-          </div>
-          {topProperties.length === 0 ? (
-            <div className="chm-empty">No property-linked chats yet</div>
-          ) : (
-            <ul className="chm-top-list">
-              {topProperties.map(({ prop, count }) => (
-                <li key={prop._id}>
-                  {propImage(prop) ? (
-                    <img src={propImage(prop)} alt="" className="chm-prop-thumb" />
-                  ) : (
-                    <span className="chm-prop-thumb ph">🏠</span>
-                  )}
-                  <div>
-                    <strong>{propLabel(prop)}</strong>
-                    <em>{count} chats</em>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
 
-      {/* Table + right rail */}
-      <div className="chm-main">
-        <div className="chm-table-panel" id="chm-chats-table">
-          <div className="chm-sticky">
-          <div className="chm-table-head">
-            <h3>All User Chats <em>({totalChatCount.toLocaleString()})</em></h3>
-            <div className="chm-search">
-              <input
-                placeholder="Search by name, email, property…"
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-              />
+      {/* KPI row */}
+      <section aria-label="User Chats KPI Metrics" className="chm-kpis">
+        {kpis.map((k, i) => (
+          <div key={k.label} className={`chm-kpi t-${KPI_TONES[i]}`}>
+            <div className="chm-kpi-top">
+              <span className="chm-kpi-label">{k.label}</span>
+              <span className="chm-kpi-ico"><Icon name={k.icon} /></span>
             </div>
+            <div className="chm-kpi-value">{typeof k.value === 'number' ? k.value.toLocaleString() : k.value}</div>
+            <div className="chm-kpi-sub">{k.sub}</div>
           </div>
+        ))}
+      </section>
 
-          <div className="chm-inbox-tabs">
-            {[
-              { id: 'all', label: 'All', count: scopeCounts.all },
-              { id: 'unread', label: 'Unread', count: scopeCounts.unread },
-              { id: 'vip', label: 'VIP', count: scopeCounts.vip },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={inboxScope === t.id ? 'active' : ''}
-                onClick={() => { setInboxScope(t.id); setPage(1) }}
-              >
-                {t.label} <em>({t.count})</em>
+      {viewMode === 'inbox' ? (
+        <div className="chm-workspace">
+          <div className="chm-card chm-switch">
+            <div className="chm-switch-l">
+              <button type="button" className="chm-back" onClick={backToOverview}>
+                <Icon name="arrow-left" />
+                Back
               </button>
-            ))}
-            <button type="button" className="chm-open-all" onClick={openAllChats}>
-              Open All User Chats
-            </button>
-          </div>
-          </div>
-
-          {selected.size > 0 && (
-            <div className="um-bulk" style={{ margin: '0 0 8px' }}>
-              <strong>{selected.size} selected</strong>
-              <div className="um-bulk-actions">
-                <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
+              <div>
+                <span className="chm-switch-title">Active Chat Conversation</span>
+                <span className="chm-switch-sub">Manage and monitor user conversations</span>
               </div>
             </div>
-          )}
+            <button type="button" className="chm-amber-btn" onClick={backToOverview}>
+              Switch to Full Overview Table
+            </button>
+          </div>
 
-          <div className="chm-table-wrap">
-            {isLoading ? (
-              <div className="chm-empty">Loading chats…</div>
-            ) : pageItems.length === 0 ? (
-              <div className="chm-empty">No conversations found</div>
-            ) : (
-              <table className="chm-table">
-                <thead>
-                  <tr>
-                    <th className="c-check" />
-                    <th className="c-user">User</th>
-                    <th className="c-prop">Property</th>
-                    <th className="c-msg">Last Message</th>
-                    <th className="c-num">Msgs</th>
-                    <th className="c-date">Activity</th>
-                    <th className="c-act" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageItems.map((chat) => {
-                    const p1 = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
-                    const thumb = propImage(chat.property)
+          <section aria-label="3-Column Active Chat Workspace" className="chm-cols">
+            {/* Column 1: thread list */}
+            <div className="chm-card chm-col-list">
+              <div className="chm-list-head">
+                <div className="chm-list-title">
+                  <h3>User Chats</h3>
+                  <button type="button" className="chm-back sm" onClick={backToOverview}>
+                    <Icon name="arrow-left" size={12} /> Back
+                  </button>
+                </div>
+                <div className="chm-field sm">
+                  <Icon name="search" className="chm-field-ico" />
+                  <input
+                    id="chm-thread-search"
+                    type="text"
+                    placeholder="Search conversations..."
+                    value={inboxSearch}
+                    onChange={(e) => setInboxSearch(e.target.value)}
+                  />
+                </div>
+                <div className="chm-pills sm">
+                  {scopeTabs(listCounts, listScope, setListScope)}
+                </div>
+              </div>
+
+              <ul className="chm-threads">
+                {isLoading ? (
+                  <li className="chm-empty">Loading conversations…</li>
+                ) : inboxList.length === 0 ? (
+                  <li className="chm-empty">No conversations found</li>
+                ) : (
+                  inboxList.map((chat) => {
+                    const u = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
                     return (
-                      <tr
-                        key={chat._id}
-                        className={drawer?._id === chat._id ? 'is-active' : ''}
-                        onClick={() => openChat(chat)}
-                      >
-                        <td className="c-check" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" className="um-check" checked={selected.has(chat._id)} onChange={() => toggle(chat._id)} />
-                        </td>
-                        <td className="c-user">
-                          <div className="chm-user chm-user-link">
-                            <Avatar user={p1} size={32} />
-                            <div>
-                              <strong>{p1?.name || 'Unknown'}</strong>
-                              <span>{p1?.email || ''}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="c-prop">
-                          {chat.property ? (
-                            <div className="chm-prop">
-                              {thumb ? <img src={thumb} alt="" className="chm-prop-thumb" /> : <span className="chm-prop-thumb ph">🏠</span>}
-                              <span>{propLabel(chat.property)}</span>
-                            </div>
-                          ) : <span className="chm-muted">—</span>}
-                        </td>
-                        <td className="c-msg"><span className="chm-trunc">{chat.lastMessage?.content || '—'}</span></td>
-                        <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
-                        <td className="c-date"><span className="chm-muted">{timeAgo(chat.updatedAt)}</span></td>
-                        <td className="c-act" onClick={(e) => e.stopPropagation()}>
-                          <div className="um-actions-wrap" ref={menuId === chat._id ? menuRef : null}>
-                            <button
-                              type="button"
-                              className={`um-more${menuId === chat._id ? ' open' : ''}`}
-                              aria-label="Actions"
-                              onClick={() => setMenuId(menuId === chat._id ? null : chat._id)}
-                            >
-                              ⋮
-                            </button>
-                            {menuId === chat._id && (
-                              <div className="um-menu">
-                                {CHAT_ROW_MENU.map((item) => (
-                                  <button
-                                    key={item.id}
-                                    type="button"
-                                    className={item.danger ? 'danger' : ''}
-                                    onClick={() => handleChatRowAction(item.id, chat)}
-                                  >
-                                    {item.label}
-                                  </button>
-                                ))}
+                      <li key={chat._id}>
+                        <button
+                          type="button"
+                          className={`chm-thread ${drawer?._id === chat._id ? 'active' : ''} ${chat.isUnread ? 'unread' : ''}`}
+                          onClick={() => openChat(chat)}
+                        >
+                          <div className="chm-thread-l">
+                            <Avatar user={u} size={32} />
+                            <div className="chm-thread-body">
+                              <div className="chm-thread-name">
+                                {u?.name || 'Unknown'}
+                                {chat.isVip ? <span className="chm-vip-mini">VIP</span> : null}
                               </div>
-                            )}
+                              <div className="chm-thread-last">{chat.lastMessage?.content || 'No messages yet'}</div>
+                              {chat.property ? (
+                                <div className="chm-thread-prop">Property: {propLabel(chat.property)}</div>
+                              ) : null}
+                            </div>
                           </div>
-                        </td>
-                      </tr>
+                          <span className="chm-thread-time">
+                            {chat.isUnread ? <i className="chm-unread-dot" title="Unread" /> : null}
+                            {timeAgo(chat.updatedAt)}
+                          </span>
+                        </button>
+                      </li>
                     )
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="chm-pager" ref={sentinelRef}>
-            <span>
-              Showing {filtered.length.toLocaleString()} of {totalChatCount.toLocaleString()} conversations
-              {isFetchingNextPage ? ' · loading more…' : hasNextPage ? ' · scroll for more' : ' · all loaded'}
-            </span>
-            {hasNextPage && !isFetchingNextPage && (
-              <button type="button" className="chm-more" onClick={() => fetchNextPage()}>Load more</button>
-            )}
-          </div>
-        </div>
-
-        <aside className="chm-rail">
-          <section className="chm-card">
-            <h3>Live Activity Feed</h3>
-            {liveFeed.length === 0 ? (
-              <div className="chm-empty sm">No recent activity</div>
-            ) : (
-              <ul className="chm-feed">
-                {liveFeed.map((f) => (
-                  <li key={f.id}>
-                    <button type="button" onClick={() => openChat(f.chat)}>
-                      <strong>{f.text}</strong>
-                      <em>{timeAgo(f.at)}</em>
-                    </button>
-                  </li>
-                ))}
+                  })
+                )}
               </ul>
-            )}
-          </section>
+            </div>
 
-          <section className="chm-card">
-            <h3>Quick Actions</h3>
-            <div className="chm-qa">
-              <button type="button" onClick={openAllChats}>Open All User Chats</button>
+            {/* Column 2: conversation */}
+            <div className="chm-card chm-col-thread">
+              {!drawer ? (
+                <div className="chm-empty tall">Select a conversation to start messaging</div>
+              ) : (
+                <>
+                  <div className="chm-thread-head">
+                    <div className="chm-thread-user">
+                      <Avatar user={buyer} size={40} />
+                      <div className="chm-thread-user-txt">
+                        <div className="chm-thread-user-row">
+                          <h3>{buyer?.name || 'User'}</h3>
+                          {buyerBadge ? <span className="chm-badge">{buyerBadge}</span> : null}
+                        </div>
+                        <div className="chm-thread-meta">
+                          {[buyer?.email, buyer?.phone, buyerLocation !== '—' ? buyerLocation : null]
+                            .filter(Boolean)
+                            .join(' · ') || '—'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="chm-thread-actions">
+                      <button type="button" className="chm-soft-btn" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>Email</button>
+                      <button type="button" className="chm-soft-btn" onClick={() => buyer?.phone && window.open(`tel:${buyer.phone}`)}>Call</button>
+                      <button type="button" className="chm-icon-btn" aria-label="More thread options" onClick={() => showToast('More thread actions')}>
+                        <Icon name="more-horizontal" size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {drawer.property ? (
+                    <div className="chm-prop-banner">
+                      <div className="chm-prop-banner-l">
+                        {propImage(drawer.property) ? (
+                          <img src={propImage(drawer.property)} alt="" />
+                        ) : (
+                          <span className="ph"><Icon name="home" size={16} /></span>
+                        )}
+                        <div>
+                          <div className="chm-prop-name">{propLabel(drawer.property)}</div>
+                          <div className="chm-prop-price">${Number(drawer.property.price || 0).toLocaleString()}</div>
+                        </div>
+                      </div>
+                      {drawer.property._id && (
+                        <button
+                          type="button"
+                          className="chm-white-btn"
+                          onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}
+                        >
+                          View Property
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
+
+                  <div className="chm-stream" ref={streamRef}>
+                    {messagesLoading ? (
+                      <div className="chm-empty">Loading messages…</div>
+                    ) : orderedMessages.length === 0 ? (
+                      <div className="chm-empty">No messages in this chat yet</div>
+                    ) : (
+                      orderedMessages.map((m) => {
+                        const fromBuyer = String(m.user) === String(buyer?._id)
+                        return (
+                          <div key={m._id} className={`chm-bubble-row ${fromBuyer ? 'in' : 'out'}`}>
+                            <div className={`chm-bubble ${fromBuyer ? 'in' : 'out'}`}>
+                              <div className="chm-bubble-text">{m.content}</div>
+                              <div className="chm-bubble-time">{formatShort(m.createdAt)}</div>
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+
+                  <div className="chm-composer">
+                    <input
+                      type="text"
+                      placeholder="Write a message in this thread..."
+                      value={replyDraft}
+                      onChange={(e) => setReplyDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          sendReply()
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="chm-gold"
+                      disabled={sendChatMutation.isPending || !replyDraft.trim()}
+                      onClick={sendReply}
+                    >
+                      <span>{sendChatMutation.isPending ? 'Sending…' : 'Send'}</span>
+                      <Icon name="send" />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Column 3: buyer inspector */}
+            <aside className="chm-col-rail">
+              {!drawer || !buyer ? (
+                <div className="chm-card chm-empty">Select a chat to view buyer details</div>
+              ) : (
+                <>
+                  <div className="chm-card chm-pad">
+                    <div className="chm-rail-head">
+                      <h3>Buyer Profile</h3>
+                      <button type="button" className="chm-link" onClick={() => navigate(`/admin/users/${buyer._id}`)}>
+                        View Full Profile
+                      </button>
+                    </div>
+                    <div className="chm-profile-hero">
+                      <Avatar user={buyer} size={48} />
+                      <div className="chm-profile-name">{buyer.name || 'Buyer'}</div>
+                      {buyerBadge ? <span className="chm-badge">{buyerBadge}</span> : null}
+                    </div>
+                    <dl className="chm-kv">
+                      <div><dt>Joined</dt><dd>{buyer.createdAt ? formatShort(buyer.createdAt) : '—'}</dd></div>
+                      <div><dt>Last Seen</dt><dd>{timeAgo(drawer.updatedAt)}</dd></div>
+                      <div><dt>Phone</dt><dd>{buyer.phone || '—'}</dd></div>
+                      <div><dt>Email</dt><dd className="trunc">{buyer.email || '—'}</dd></div>
+                      <div><dt>Location</dt><dd>{buyerLocation}</dd></div>
+                    </dl>
+                  </div>
+
+                  <div className="chm-card chm-pad">
+                    <h3 className="chm-rail-title">Buyer Stats</h3>
+                    <div className="chm-stat-grid">
+                      <div>
+                        <div className="chm-stat-label">Buy Box</div>
+                        <div className="chm-stat-value sm">{buyer.buyBoxCompleted ? 'Completed' : 'Not set'}</div>
+                      </div>
+                      <div>
+                        <div className="chm-stat-label">Messages</div>
+                        <div className="chm-stat-value">{Math.max(messages.length, drawer.messageCount || 0)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="chm-card chm-pad">
+                    <h3 className="chm-rail-title">Conversation Analytics</h3>
+                    <div className="chm-stat-grid">
+                      <div>
+                        <div className="chm-stat-label">Total Messages</div>
+                        <div className="chm-stat-value">{messages.length || drawer.messageCount || 0}</div>
+                      </div>
+                      <div>
+                        <div className="chm-stat-label">Buyer Messages</div>
+                        <div className="chm-stat-value">{buyerMsgCount || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="chm-stat-label">Your Messages</div>
+                        <div className="chm-stat-value">{adminMsgCount || '—'}</div>
+                      </div>
+                      <div title="Response time is not tracked yet">
+                        <div className="chm-stat-label">Avg. Response</div>
+                        <div className="chm-stat-value sm">—</div>
+                      </div>
+                      <div className="wide">
+                        <div className="chm-stat-label">First Contact</div>
+                        <div className="chm-stat-value xs">{formatShort(drawer.createdAt || drawer.updatedAt)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="chm-card chm-pad">
+                    <h3 className="chm-rail-title">Conversation Tags</h3>
+                    <div className="chm-tags">
+                      {chatTags.map((t) => <span key={t} className="chm-tag">{t}</span>)}
+                      {tagDraft === null ? (
+                        <button type="button" className="chm-tag add" onClick={() => setTagDraft('')}>+ Add Tag</button>
+                      ) : (
+                        <input
+                          className="chm-tag-input"
+                          autoFocus
+                          placeholder="Tag name"
+                          value={tagDraft}
+                          onChange={(e) => setTagDraft(e.target.value)}
+                          onBlur={addTag}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') addTag()
+                            if (e.key === 'Escape') setTagDraft(null)
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="chm-card chm-pad">
+                    <h3 className="chm-rail-title">Internal Notes</h3>
+                    <div className="chm-notes">
+                      {(notes[drawer._id] || []).map((n, i) => (
+                        <div key={i} className="chm-note-card">{n.text}<em>{timeAgo(n.at)}</em></div>
+                      ))}
+                    </div>
+                    <textarea
+                      className="chm-note-area"
+                      rows={2}
+                      placeholder="Add a private note..."
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
+                    />
+                    <button type="button" className="chm-gold block" onClick={saveNote}>Save Note</button>
+                  </div>
+
+                  <div className="chm-card chm-pad">
+                    <h3 className="chm-rail-title">Related Activity</h3>
+                    <ul className="chm-activity">
+                      {drawer.property && (
+                        <li>
+                          <span>Interested in {propLabel(drawer.property)}</span>
+                          <em>{timeAgo(drawer.updatedAt)}</em>
+                        </li>
+                      )}
+                      {orderedMessages.slice(-4).reverse().map((m, i) => (
+                        <li key={m._id || i}>
+                          <span>{String(m.user) === String(buyer._id) ? 'Buyer sent a message' : 'You replied'}</span>
+                          <em>{formatShort(m.createdAt)}</em>
+                        </li>
+                      ))}
+                      {messages.length === 0 && (
+                        <li><span>Chat opened</span><em>{timeAgo(drawer.createdAt || drawer.updatedAt)}</em></li>
+                      )}
+                    </ul>
+                  </div>
+                </>
+              )}
+            </aside>
+          </section>
+        </div>
+      ) : (
+        <div className="chm-overview">
+          {/* Analytics row */}
+          <section aria-label="Chats Analytics and Top Properties" className="chm-viz">
+            <div className="chm-card chm-chart">
+              <div className="chm-card-head">
+                <div>
+                  <h2>Chats Overview</h2>
+                  <p>Daily conversation activity</p>
+                </div>
+                <span className="chm-muted">Last 7 Days</span>
+              </div>
+              <div className="chm-chart-body">
+                <Line data={overviewData} options={chartOptions} />
+              </div>
+              <div className="chm-legend">
+                <span><i className="sq blue" />New chats</span>
+                <span><i className="sq green" />Chats with activity</span>
+              </div>
+            </div>
+
+            <div className="chm-card chm-top-props">
+              <div className="chm-card-head">
+                <div>
+                  <h2>Top Properties by Chats</h2>
+                  <p>Most inquired listings</p>
+                </div>
+              </div>
+              {topProperties.length === 0 ? (
+                <div className="chm-empty">No property-linked chats yet</div>
+              ) : (
+                <>
+                  <ul className="chm-top-list">
+                    {topProperties.map(({ prop, count, chat }) => (
+                      <li key={prop._id}>
+                        <button type="button" onClick={() => openChat(chat)}>
+                          <span className="chm-top-l">
+                            {propImage(prop) ? (
+                              <img src={propImage(prop)} alt="" className="chm-prop-thumb" />
+                            ) : (
+                              <span className="chm-prop-thumb ph"><Icon name="home" size={12} /></span>
+                            )}
+                            <span className="chm-top-txt">
+                              <strong>{propLabel(prop)}</strong>
+                              <em>{count} {count === 1 ? 'chat' : 'chats'}</em>
+                            </span>
+                          </span>
+                          <Icon name="chevron-right" className="chm-chev" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="chm-card-foot amber">Click any row to open thread</div>
+                </>
+              )}
             </div>
           </section>
-        </aside>
-      </div>
 
-      {toast && <div className="um-toast" role="status">{toast}</div>}
+          {/* Table + right rail */}
+          <section aria-label="All User Chats Table and Right Rail" className="chm-main">
+            <div className="chm-card chm-table-panel" id="chm-chats-table">
+              <div className="chm-table-head">
+                <div className="chm-table-head-l">
+                  <h2>All User Chats ({totalChatCount.toLocaleString()})</h2>
+                  <div className="chm-pills">
+                    {scopeTabs(scopeCounts, inboxScope, setInboxScope)}
+                  </div>
+                </div>
+                <div className="chm-table-head-r">
+                  <div className="chm-field">
+                    <Icon name="search" className="chm-field-ico" />
+                    <input
+                      id="chm-search-input"
+                      type="text"
+                      placeholder="Search by name, email, property.."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </div>
+                  <button type="button" className="chm-white-btn" onClick={openAllChats}>
+                    Open All User Chats
+                  </button>
+                </div>
+              </div>
+
+              {selected.size > 0 && (
+                <div className="chm-bulk">
+                  <strong>{selected.size} selected</strong>
+                  <button type="button" className="chm-soft-btn" onClick={() => setSelected(new Set())}>Clear</button>
+                </div>
+              )}
+
+              <div className="chm-table-wrap">
+                {isLoading ? (
+                  <div className="chm-empty">Loading chats…</div>
+                ) : filtered.length === 0 ? (
+                  <div className="chm-empty">No conversations found</div>
+                ) : (
+                  <table className="chm-table">
+                    <thead>
+                      <tr>
+                        <th className="c-check">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all chats"
+                            checked={filtered.length > 0 && filtered.every((c) => selected.has(c._id))}
+                            onChange={(e) => setSelected(e.target.checked ? new Set(filtered.map((c) => c._id)) : new Set())}
+                          />
+                        </th>
+                        <th className="c-user">User</th>
+                        <th className="c-prop">Property</th>
+                        <th className="c-msg">Last Message</th>
+                        <th className="c-num">Msgs</th>
+                        <th className="c-date">Activity</th>
+                        <th className="c-act" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((chat) => {
+                        const p1 = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
+                        const thumb = propImage(chat.property)
+                        return (
+                          <tr
+                            key={chat._id}
+                            className={drawer?._id === chat._id ? 'is-active' : ''}
+                            onClick={() => openChat(chat)}
+                          >
+                            <td className="c-check" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${p1?.name || 'chat'}`}
+                                checked={selected.has(chat._id)}
+                                onChange={() => toggle(chat._id)}
+                              />
+                            </td>
+                            <td className="c-user">
+                              <div className="chm-user">
+                                <Avatar user={p1} size={28} />
+                                <div>
+                                  <strong>{p1?.name || 'Unknown'}</strong>
+                                  <span>{p1?.email || ''}</span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="c-prop">
+                              {chat.property ? (
+                                <div className="chm-prop">
+                                  {thumb
+                                    ? <img src={thumb} alt="" className="chm-prop-thumb sm" />
+                                    : <span className="chm-prop-thumb sm ph"><Icon name="home" size={10} /></span>}
+                                  <span>{propLabel(chat.property)}</span>
+                                </div>
+                              ) : <span className="chm-dash">—</span>}
+                            </td>
+                            <td className="c-msg"><span className="chm-trunc">{chat.lastMessage?.content || '—'}</span></td>
+                            <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
+                            <td className="c-date"><span className="chm-faint">{timeAgo(chat.updatedAt)}</span></td>
+                            <td className="c-act" onClick={(e) => e.stopPropagation()}>
+                              <div className="chm-actions-wrap" ref={menuId === chat._id ? menuRef : null}>
+                                <button
+                                  type="button"
+                                  className="chm-icon-btn"
+                                  aria-label="Actions"
+                                  onClick={() => setMenuId(menuId === chat._id ? null : chat._id)}
+                                >
+                                  <Icon name="more-vertical" size={16} />
+                                </button>
+                                {menuId === chat._id && (
+                                  <div className="chm-menu">
+                                    {CHAT_ROW_MENU.map((item) => (
+                                      <button
+                                        key={item.id}
+                                        type="button"
+                                        className={item.danger ? 'danger' : ''}
+                                        onClick={() => handleChatRowAction(item.id, chat)}
+                                      >
+                                        {item.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              <div className="chm-pager" ref={sentinelRef}>
+                <span>
+                  Showing {filtered.length.toLocaleString()} of {totalChatCount.toLocaleString()} conversations
+                  {isFetchingNextPage ? ' · loading more…' : hasNextPage ? ' · scroll for more' : ' · all loaded'}
+                </span>
+                {hasNextPage && !isFetchingNextPage ? (
+                  <button type="button" className="chm-more" onClick={() => fetchNextPage()}>Load more</button>
+                ) : filtered[0] ? (
+                  <button type="button" className="chm-more" onClick={() => openChat(filtered[0])}>
+                    Inspect {(filtered[0].participantDocs || []).find((p) => !p.isAdmin)?.name || 'latest'} thread →
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <aside aria-label="Chats Sidebar Tools" className="chm-rail">
+              <div className="chm-card chm-pad">
+                <div className="chm-rail-head">
+                  <h3 className="chm-rail-title">Live Activity Feed</h3>
+                  <span className="chm-live-dot" />
+                </div>
+                {liveFeed.length === 0 ? (
+                  <div className="chm-empty sm">No recent activity</div>
+                ) : (
+                  <ul className="chm-feed">
+                    {liveFeed.map((f) => (
+                      <li key={f.id}>
+                        <button type="button" onClick={() => openChat(f.chat)}>
+                          <span>{f.text}</span>
+                          <em>{timeAgo(f.at)}</em>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="chm-card chm-pad">
+                <h3 className="chm-rail-title">Quick Actions</h3>
+                <div className="chm-qa">
+                  <button type="button" className="hl" onClick={openAllChats}>Open All User Chats</button>
+                </div>
+              </div>
+            </aside>
+          </section>
+        </div>
+      )}
+
+      {toast && (
+        <div className="chm-toast" role="status" aria-live="polite">
+          <span className="chm-toast-dot" />
+          <span>{toast}</span>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,7 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Line, Doughnut, Bar } from 'react-chartjs-2'
-import '../components/Charts/chartSetup'
 import {
   useAdminAllChats,
   useAdminChatMessages,
@@ -10,10 +8,9 @@ import {
   useSendAdminChatMessage,
   useUpdateAdminProperty,
 } from '../hooks/useAdminQueries'
-import { KpiGrid, KpiCard, Select } from '../components/ui'
+import { Select } from '../components/ui'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
 import config from '../api/config'
-import './AdminUsers.css'
 import './AdminPendingQueue.css'
 
 const CATEGORIES = ['Buy Box Match', 'Property Info', 'Property Approval', 'General Inquiry', 'Price Request', 'Financing', 'Support']
@@ -67,6 +64,81 @@ const waitingLabel = (d) => {
   if (hrs < 1) return '<1h'
   if (hrs < 24) return `${hrs}h`
   return `${Math.floor(hrs / 24)}d ${hrs % 24}h`
+}
+
+const ticketPriority = (t) => {
+  if (t.helpScore != null && Number(t.helpScore) >= 80) return 'High'
+  if (t.isVip) return 'High'
+  return 'Medium'
+}
+
+const priorityClass = (p) => (p === 'High' ? 'high' : 'medium')
+
+const ICONS = {
+  inbox: <><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></>,
+  mail: <><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></>,
+  clipboardCheck: <><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></>,
+  alertCircle: <><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></>,
+  zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+  checkCheck: <><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></>,
+  circleCheck: <><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>,
+  shieldCheck: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></>,
+  crown: <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />,
+  plus: <><path d="M5 12h14" /><path d="M12 5v14" /></>,
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
+  listFilter: <><path d="M3 6h18" /><path d="M7 12h10" /><path d="M10 18h4" /></>,
+  rotateCw: <><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></>,
+  download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></>,
+  chevronLeft: <path d="m15 18-6-6 6-6" />,
+  chevronRight: <path d="m9 18 6-6-6-6" />,
+  home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /><path d="M9 20v-6h6v6" /></>,
+  packageCheck: <><path d="m16 16 2 2 4-4" /><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" /><path d="m7.5 4.27 9 5.15" /><polyline points="3.29 7 12 12 20.71 7" /><line x1="12" x2="12" y1="22" y2="12" /></>,
+  paperclip: <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />,
+  smile: <><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" x2="9.01" y1="9" y2="9" /><line x1="15" x2="15.01" y1="9" y2="9" /></>,
+  image: <><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></>,
+  send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>,
+  messageSquare: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  stickyNote: <><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><path d="M15 3v6h6" /></>,
+  checkSquare: <><path d="m9 11 3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>,
+  xCircle: <><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></>,
+}
+
+const Ico = ({ children, size = 16, stroke = 'currentColor' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={stroke}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+)
+
+const NotesFeed = ({ list }) => (
+  <div className="paq-notes-feed">
+    {list.map((n, i) => (
+      <div key={i} className="paq-note">
+        <div className="paq-note-meta">
+          <span>Internal note</span>
+          <span>{formatShort(n.at)}</span>
+        </div>
+        <p>{n.text}</p>
+      </div>
+    ))}
+  </div>
+)
+
+const DONUT_C = 2 * Math.PI * 44
+
+const csvCell = (v) => {
+  const s = String(v ?? '')
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
 const HelpScore = ({ score, size = 36, label }) => {
@@ -313,6 +385,8 @@ export default function AdminPendingQueue() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [channelFilter, setChannelFilter] = useState('all')
   const [vipOnly, setVipOnly] = useState(false)
+  const [userFilter, setUserFilter] = useState('all')
+  const [timeframe, setTimeframe] = useState('7')
   const [page, setPage] = useState(1)
   const pageSize = 8
   const [selected, setSelected] = useState(() => new Set())
@@ -324,12 +398,13 @@ export default function AdminPendingQueue() {
   const [replyAttachments, setReplyAttachments] = useState([])
   const [emojiOpen, setEmojiOpen] = useState(false)
   const [toast, setToast] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
   const fileInputRef = useRef(null)
 
-  const { data: chatsData, isLoading: chatsLoading } = useAdminAllChats(1, 200)
+  const { data: chatsData, isLoading: chatsLoading, refetch: refetchChats } = useAdminAllChats(1, 200)
   const { data: approvalData, isLoading: approvalLoading, refetch: refetchApprovals } = useAdminPendingQueue('approval')
-  const { data: supportData, isLoading: supportLoading } = useAdminPendingQueue('support')
-  const { data: ccData } = useAdminControlCenter()
+  const { data: supportData, isLoading: supportLoading, refetch: refetchSupport } = useAdminPendingQueue('support')
+  useAdminControlCenter()
   const sendChatMutation = useSendAdminChatMessage()
   const updatePropertyMutation = useUpdateAdminProperty()
 
@@ -406,15 +481,26 @@ export default function AdminPendingQueue() {
       .sort((a, b) => new Date(b.waitingSince) - new Date(a.waitingSince))
   }, [chatsData, approvalData, supportData])
 
+  const queueUsers = useMemo(() => {
+    const names = new Set()
+    tickets.forEach((t) => {
+      const n = t.user?.name || t.user?.fullName
+      if (n) names.add(n)
+    })
+    return [...names].sort((a, b) => a.localeCompare(b))
+  }, [tickets])
+
   const stats = useMemo(() => {
-    const cc = ccData?.data?.pending || {}
+    const urgent = tickets.filter(
+      (t) => t.helpScore != null && Number(t.helpScore) >= 80,
+    ).length
     return {
       pending: tickets.length,
-      unread: tickets.filter((t) => t.status === 'Unread').length,
-      approvals: tickets.filter((t) => t.kind === 'approval').length || cc.waitingApproval || 0,
+      urgent,
       vip: tickets.filter((t) => t.isVip).length,
+      resolvedToday: 0,
     }
-  }, [tickets, ccData])
+  }, [tickets])
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -423,6 +509,10 @@ export default function AdminPendingQueue() {
       if (categoryFilter !== 'all' && t.category !== categoryFilter) return false
       if (channelFilter !== 'all' && t.channel !== channelFilter) return false
       if (vipOnly && !t.isVip) return false
+      if (userFilter !== 'all') {
+        const name = t.user?.name || t.user?.fullName || ''
+        if (name !== userFilter) return false
+      }
       if (q) {
         const hay = [
           t.user?.name, t.user?.email, t.subject, t.type, propLabel(t.property), t.convId, t.convNum,
@@ -431,7 +521,7 @@ export default function AdminPendingQueue() {
       }
       return true
     })
-  }, [tickets, search, statusFilter, categoryFilter, channelFilter, vipOnly])
+  }, [tickets, search, statusFilter, categoryFilter, channelFilter, vipOnly, userFilter])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
@@ -460,15 +550,58 @@ export default function AdminPendingQueue() {
     return statuses.map((s) => map[s] || 0)
   }, [tickets])
 
-  const overviewLabels = useMemo(() => {
-    const days = []
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      days.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
+  const maxCategory = Math.max(0, ...categoryCounts)
+
+  const statusSegments = useMemo(() => {
+    const total = statusCounts[0] + statusCounts[1]
+    const colors = ['#2563EB', '#10B981']
+    let start = 0
+    return ['Unread', 'Read'].map((label, i) => {
+      const len = total ? (statusCounts[i] / total) * DONUT_C : 0
+      const seg = { label, color: colors[i], len, start }
+      start += len
+      return seg
+    }).filter((s) => s.len > 0)
+  }, [statusCounts])
+
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    try {
+      await Promise.all([refetchChats(), refetchApprovals(), refetchSupport()])
+      showToast('Pending approvals & support queue synced')
+    } catch (e) {
+      showToast(e?.message || 'Could not refresh queue')
+    } finally {
+      setRefreshing(false)
     }
-    return days
-  }, [])
+  }
+
+  const exportCsv = () => {
+    if (!filtered.length) {
+      showToast('Nothing to export')
+      return
+    }
+    const header = ['Conversation', 'User', 'Email', 'Type', 'Property', 'Subject', 'Wait', 'Messages', 'Status']
+    const rows = filtered.map((t) => [
+      `#${t.convNum}`, t.user?.name || t.user?.fullName || '', t.user?.email || '', t.type,
+      t.property ? propLabel(t.property) : '', t.subject, waitingLabel(t.waitingSince), t.messages, t.status,
+    ])
+    const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'pending-approvals-support.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+    showToast('Queue exported to CSV')
+  }
+
+  const toggleAllOnPage = () => setSelected((prev) => {
+    const next = new Set(prev)
+    const all = pageItems.length > 0 && pageItems.every((t) => next.has(t.id))
+    pageItems.forEach((t) => (all ? next.delete(t.id) : next.add(t.id)))
+    return next
+  })
 
   const toggle = (id) => setSelected((prev) => {
     const next = new Set(prev)
@@ -491,69 +624,141 @@ export default function AdminPendingQueue() {
   return (
     <div className="paq">
       <header className="paq-head">
-        <div>
+        <div className="paq-head-copy">
           <nav className="paq-crumb">
             <button type="button" onClick={() => navigate('/admin')}>Dashboard</button>
             <span>/</span>
             <em>Pending Approvals &amp; Support</em>
           </nav>
-          <h1>Pending Approvals &amp; Support</h1>
-          <p>Manage, respond and resolve all support conversations in one place.</p>
+          <div className="paq-title-row">
+            <h1>Pending Approvals &amp; Support</h1>
+            <span className="paq-queue-badge">{tickets.length > 0 ? 'Queue Active' : 'Queue Clear'}</span>
+          </div>
+          <p>Manage, respond and resolve all support conversations and property approvals in one place.</p>
         </div>
         <div className="paq-head-actions">
-          <span className="paq-daterange" title="Counts reflect the current open queue">Live queue</span>
-          <button type="button" className="um-btn sm" onClick={() => document.getElementById('paq-filters')?.scrollIntoView({ behavior: 'smooth' })}>
+          <div className="paq-select-wrap">
+            <select
+              className="paq-native-select"
+              value={timeframe}
+              onChange={(e) => {
+                setTimeframe(e.target.value)
+                showToast(`Timeframe set to ${e.target.options[e.target.selectedIndex].text}`)
+              }}
+              aria-label="Select timeframe"
+            >
+              <option value="7">Last 7 days</option>
+              <option value="1">Last 24 hours</option>
+              <option value="30">Last 30 days</option>
+            </select>
+            <span className="paq-select-chevron"><Ico size={14} stroke="#94A3B8">{ICONS.chevronDown}</Ico></span>
+          </div>
+          <button
+            type="button"
+            className="paq-btn paq-btn-icon"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            aria-label="Sync queue"
+            title="Sync queue"
+          >
+            <span className={refreshing ? 'spin' : ''}><Ico size={16} stroke="#64748B">{ICONS.rotateCw}</Ico></span>
+          </button>
+          <button type="button" className="paq-btn" onClick={() => document.getElementById('paq-search-input')?.focus()}>
+            <Ico size={14} stroke="#64748B">{ICONS.listFilter}</Ico>
             Filters
+          </button>
+          <button type="button" className="paq-btn" onClick={exportCsv}>
+            <Ico size={14} stroke="#64748B">{ICONS.download}</Ico>
+            Export
+          </button>
+          <button
+            type="button"
+            className="paq-btn gold"
+            onClick={() => {
+              const first = filtered[0]
+              if (first) {
+                setDrawer(first)
+                setDrawerTab('conversation')
+              } else {
+                navigate('/admin/chats')
+              }
+            }}
+          >
+            <Ico size={14}>{ICONS.plus}</Ico>
+            New Conversation
           </button>
         </div>
       </header>
 
-      <KpiGrid cols={4}>
+      <section className="paq-kpis" aria-label="Queue Summary Metrics">
         {[
-          { label: 'Total Pending', value: stats.pending, tone: 'blue' },
-          { label: 'Unread', value: stats.unread, tone: 'red' },
-          { label: 'Listings To Review', value: stats.approvals, tone: 'orange' },
-          { label: 'VIP Pending', value: stats.vip, tone: 'gold' },
+          { label: 'Total Pending', value: stats.pending, sub: 'Open queue items', tone: 'sky', icon: ICONS.inbox, na: false },
+          { label: 'Urgent Tickets', value: stats.urgent, sub: 'Immediate escalation', tone: 'rose', icon: ICONS.alertCircle, na: false },
+          { label: 'Avg. Response', value: 'N/A', sub: 'Not tracked yet', tone: 'indigo', icon: ICONS.zap, na: true, mutedSub: true },
+          { label: 'Avg. Resolution', value: 'N/A', sub: 'Not tracked yet', tone: 'violet', icon: ICONS.checkCheck, na: true, mutedSub: true },
+          { label: 'Resolved Today', value: stats.resolvedToday, sub: 'Approved & closed', tone: 'emerald', icon: ICONS.circleCheck, na: false },
+          { label: 'VIP Pending', value: stats.vip, sub: 'Priority investors', tone: 'amber', icon: ICONS.crown, na: false },
+          { label: 'SLA Compliance', value: 'N/A', sub: 'Response target', tone: 'cyan', icon: ICONS.shieldCheck, na: true, mutedSub: true, wideMobile: true },
         ].map((k) => (
-          <KpiCard key={k.label} tone={k.tone} label={k.label} value={k.value} sub={k.sub} />
+          <div key={k.label} className={`paq-kpi t-${k.tone}${k.wideMobile ? ' paq-kpi-wide-sm' : ''}`}>
+            <div className="paq-kpi-top">
+              <span className="paq-kpi-label">{k.label}</span>
+              <span className="paq-kpi-ico"><Ico size={14}>{k.icon}</Ico></span>
+            </div>
+            <div className={`paq-kpi-val${k.na ? ' is-na' : ''}`}>{k.value}</div>
+            <div className={`paq-kpi-sub${k.mutedSub ? ' muted' : ''}`}>{k.sub}</div>
+          </div>
         ))}
-      </KpiGrid>
+      </section>
 
-      <div className="paq-filters" id="paq-filters">
-        <Select className="um-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
+      <section className="paq-filters" id="paq-filters" aria-label="Queue Filters and Search">
+        <Select className="paq-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}>
           <option value="all">All Statuses</option>
           <option value="unread">Unread</option>
           <option value="read">Read</option>
         </Select>
-        <Select className="um-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
+        <Select className="paq-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}>
           <option value="all">All Categories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        <Select className="um-select" value={channelFilter} onChange={(e) => { setChannelFilter(e.target.value); setPage(1) }}>
+        <Select className="paq-select" value={channelFilter} onChange={(e) => { setChannelFilter(e.target.value); setPage(1) }}>
           <option value="all">All Channels</option>
           {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        <Select className="um-select" value={vipOnly ? 'vip' : 'all'} onChange={(e) => { setVipOnly(e.target.value === 'vip'); setPage(1) }}>
+        <Select className="paq-select" value={userFilter} onChange={(e) => { setUserFilter(e.target.value); setPage(1) }}>
           <option value="all">All Users</option>
-          <option value="vip">VIP Only</option>
+          {queueUsers.map((name) => <option key={name} value={name}>{name}</option>)}
         </Select>
-        <input
-          className="paq-search"
-          placeholder="Search conversations…"
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-        />
-      </div>
+        <label className="paq-check-label">
+          <input
+            type="checkbox"
+            className="paq-check"
+            checked={vipOnly}
+            onChange={(e) => { setVipOnly(e.target.checked); setPage(1) }}
+          />
+          VIP only
+        </label>
+        <div className="paq-search-wrap">
+          <span className="paq-search-ico"><Ico size={16} stroke="#94A3B8">{ICONS.search}</Ico></span>
+          <input
+            id="paq-search-input"
+            className="paq-search"
+            placeholder="Search conversations, ticket ID, user, or listing..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+          />
+        </div>
+      </section>
 
-      <div className="paq-table-panel">
+      <section className="paq-table-panel" aria-label="Pending Approvals and Support Queue Table">
         {selected.size > 0 && (
-          <div className="um-bulk" style={{ marginBottom: 8 }}>
+          <div className="paq-bulk">
             <strong>{selected.size} selected</strong>
-            <div className="um-bulk-actions">
-              <button type="button" className="um-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
+            <div className="paq-bulk-actions">
+              <button type="button" className="paq-btn sm" onClick={() => setSelected(new Set())}>Clear</button>
               <button
                 type="button"
-                className="um-btn sm"
+                className="paq-btn sm gold"
                 onClick={async () => {
                   const approvals = pageItems.filter((t) => selected.has(t.id) && t.kind === 'approval')
                   if (!approvals.length) {
@@ -585,25 +790,38 @@ export default function AdminPendingQueue() {
           {isLoading ? (
             <div className="paq-empty">Loading queue…</div>
           ) : pageItems.length === 0 ? (
-            <div className="paq-empty">No conversations found</div>
+            <div className="paq-empty">No conversations match your current filter selection.</div>
           ) : (
             <table className="paq-table">
               <thead>
                 <tr>
-                  <th className="c-check" />
-                  <th className="c-conv">Conversation</th>
-                  <th className="c-user">User</th>
-                  <th className="c-type">Type</th>
-                  <th className="c-prop">Property</th>
-                  <th className="c-sub">Subject</th>
-                  <th className="c-wait">Wait</th>
-                  <th className="c-msg">Msgs</th>
-                  <th className="c-st">Status</th>
+                  <th className="c-check">
+                    <input
+                      type="checkbox"
+                      className="paq-check"
+                      aria-label="Select all rows"
+                      checked={pageItems.length > 0 && pageItems.every((t) => selected.has(t.id))}
+                      onChange={toggleAllOnPage}
+                    />
+                  </th>
+                  <th>Conversation</th>
+                  <th>User</th>
+                  <th>Type</th>
+                  <th>Property</th>
+                  <th>Subject</th>
+                  <th className="c">Priority</th>
+                  <th className="c">Heat</th>
+                  <th>Assigned</th>
+                  <th className="r">Wait</th>
+                  <th className="c">Msgs</th>
+                  <th className="c">Status</th>
+                  <th className="r">SLA</th>
                 </tr>
               </thead>
               <tbody>
                 {pageItems.map((t) => {
                   const thumb = propImage(t.property)
+                  const priority = ticketPriority(t)
                   return (
                     <tr
                       key={t.id}
@@ -611,14 +829,14 @@ export default function AdminPendingQueue() {
                       onClick={() => { setDrawer(t); setDrawerTab('conversation') }}
                     >
                       <td className="c-check" onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" className="um-check" checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
+                        <input type="checkbox" className="paq-check" aria-label={`Select #${t.convNum}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
                       </td>
-                      <td className="c-conv">
+                      <td className="nw">
                         <span className="paq-convid">#{t.convNum}</span>
                       </td>
-                      <td className="c-user">
+                      <td>
                         <div className="paq-user">
-                          <Avatar user={t.user} size={30} />
+                          <Avatar user={t.user} size={28} />
                           <div>
                             <strong>{t.user?.name || t.user?.fullName || 'Unknown'}</strong>
                             <em className="paq-email">{t.user?.email || '—'}</em>
@@ -626,24 +844,41 @@ export default function AdminPendingQueue() {
                           </div>
                         </div>
                       </td>
-                      <td className="c-type"><span className="paq-chip">{t.type}</span></td>
-                      <td className="c-prop">
+                      <td className="nw">
+                        <span className={`paq-chip ${t.kind === 'approval' ? 'amber' : ''}`}>{t.type}</span>
+                      </td>
+                      <td>
                         {t.property ? (
                           <div className="paq-prop">
-                            {thumb ? <img src={thumb} alt="" className="paq-prop-thumb" /> : <span className="paq-prop-thumb ph">🏠</span>}
-                            <span>{propLabel(t.property)}</span>
+                            {thumb ? <img src={thumb} alt="" className="paq-prop-thumb" /> : (
+                              <span className="paq-prop-thumb ph"><Ico size={15} stroke="#B45309">{ICONS.home}</Ico></span>
+                            )}
+                            <span title={propLabel(t.property)}>{propLabel(t.property)}</span>
                           </div>
-                        ) : <span className="paq-muted">—</span>}
+                        ) : <span className="paq-dash">—</span>}
                       </td>
-                      <td className="c-sub">
+                      <td>
                         <div className="paq-subject">
-                          <strong className="paq-trunc">{t.subject}</strong>
+                          <strong title={t.subject}>{t.subject}</strong>
                           <em>#{t.convNum} · {t.messages} msgs</em>
                         </div>
                       </td>
-                      <td className="c-wait"><span className="paq-muted">{waitingLabel(t.waitingSince)}</span></td>
-                      <td className="c-msg"><strong>{t.messages}</strong></td>
-                      <td className="c-st"><span className={`paq-status ${t.status.replace(/\s+/g, '-').toLowerCase()}`}>{t.status}</span></td>
+                      <td className="nw c">
+                        <span className={`paq-priority ${priorityClass(priority)}`}>{priority}</span>
+                      </td>
+                      <td className="nw c paq-heat-cell">
+                        {t.helpScore == null ? '—' : <HelpScore score={t.helpScore} size={28} />}
+                      </td>
+                      <td className="nw">
+                        <div className="paq-assigned">
+                          <span className="paq-assigned-av">U</span>
+                          <span>Unassigned</span>
+                        </div>
+                      </td>
+                      <td className="nw r"><span className="paq-wait">{waitingLabel(t.waitingSince)}</span></td>
+                      <td className="nw c"><b className="paq-msgs">{t.messages}</b></td>
+                      <td className="nw c"><span className={`paq-status ${t.status.replace(/\s+/g, '-').toLowerCase()}`}>{t.status}</span></td>
+                      <td className="nw r paq-sla-cell">—</td>
                     </tr>
                   )
                 })}
@@ -656,78 +891,105 @@ export default function AdminPendingQueue() {
           <span>
             Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} conversations
           </span>
-          <div>
-            <Select className="um-select sm" value={pageSize} disabled aria-label="Rows per page">
-              <option value={8}>8 / page</option>
-            </Select>
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
-            <em>{page} / {pages}</em>
-            <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>›</button>
+          <div className="paq-pager-ctl">
+            <span className="paq-pager-size">{pageSize} / page</span>
+            <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              <Ico size={14}>{ICONS.chevronLeft}</Ico>
+            </button>
+            <span className="paq-pager-page">{page} / {pages}</span>
+            <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+              <Ico size={14}>{ICONS.chevronRight}</Ico>
+            </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="paq-analytics">
-        <section className="paq-card">
-          <h3>Top Categories</h3>
-          <div className="paq-bar-chart">
-            <Bar
-              data={{
-                labels: CATEGORIES.slice(0, 5),
-                datasets: [{
-                  data: categoryCounts.slice(0, 5),
-                  backgroundColor: ['#2563EB', '#16A34A', '#F59E0B', '#7C3AED', '#EC4899'],
-                  borderRadius: 4,
-                  barThickness: 14,
-                }],
-              }}
-              options={{
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                  x: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 10 } } },
-                  y: { grid: { display: false }, ticks: { font: { size: 10 } } },
-                },
-              }}
-            />
+      <section className="paq-analytics" aria-label="Queue Analytics Breakdown">
+        <div className="paq-card">
+          <div>
+            <h3>Top Categories</h3>
+            <p>Distribution by request type</p>
           </div>
-        </section>
-
-        <section className="paq-card">
-          <h3>Tickets by Status</h3>
-          <div className="paq-donut-wrap">
-            <Doughnut
-              data={{
-                labels: ['Unread', 'Read'],
-                datasets: [{
-                  data: statusCounts,
-                  backgroundColor: ['#2563EB', '#16A34A'],
-                  borderWidth: 0,
-                }],
-              }}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '68%',
-                plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } } },
-              }}
-            />
+          <div className="paq-bars">
+            {CATEGORIES.map((c, i) => {
+              const n = categoryCounts[i]
+              const top = n > 0 && n === maxCategory
+              return (
+                <div key={c} className="paq-bar-row">
+                  <div className="paq-bar-label">
+                    <span className={top ? 'top' : ''}>{c}</span>
+                    <b className={top ? 'top' : ''}>{n}</b>
+                  </div>
+                  <div className={`paq-bar-track ${top ? 'top' : ''}`}>
+                    <i style={{ width: `${maxCategory ? (n / maxCategory) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              )
+            })}
           </div>
-        </section>
+          <div className="paq-axis">
+            {[0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => (
+              <span key={f}>{Math.round(maxCategory * f * 10) / 10}</span>
+            ))}
+          </div>
+        </div>
 
-      </div>
+        <div className="paq-card">
+          <div>
+            <h3>Tickets by Status</h3>
+            <p>Current workflow breakdown</p>
+          </div>
+          <div className="paq-donut">
+            <svg viewBox="0 0 120 120" aria-label="Tickets by status donut chart">
+              <circle cx="60" cy="60" r="44" fill="none" stroke="#E2E8F0" strokeWidth="14" />
+              {statusSegments.map((s) => (
+                <circle
+                  key={s.label}
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth="14"
+                  strokeDasharray={`${s.len} ${DONUT_C - s.len}`}
+                  strokeDashoffset={-s.start}
+                />
+              ))}
+            </svg>
+            <div className="paq-donut-center">
+              <b>{tickets.length}</b>
+              <span>Total</span>
+            </div>
+          </div>
+          <div className="paq-legend">
+            <span><i style={{ background: '#2563EB' }} />Unread ({statusCounts[0]})</span>
+            <span><i style={{ background: '#10B981' }} />Read ({statusCounts[1]})</span>
+          </div>
+        </div>
+      </section>
 
       <AdminDrawer
         open={!!drawer}
         onClose={() => setDrawer(null)}
         title={drawer?.convId || 'Conversation'}
+        badge={
+          drawer ? (
+            <span className="paq-drawer-badges">
+              <span className={`paq-priority ${priorityClass(ticketPriority(drawer))}`}>
+                {ticketPriority(drawer)}
+              </span>
+              <span className="paq-drawer-review-badge">
+                {drawer.kind === 'approval' ? 'Pending Review' : drawer.status}
+              </span>
+            </span>
+          ) : null
+        }
         subtitle={
           drawer ? (
             <span className="paq-drawer-sub">
-              <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
-              <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
+              {buyer?.name || buyer?.fullName || 'Unknown'}
+              {' · '}
+              <strong>{drawer.userTag}</strong>
             </span>
           ) : null
         }
@@ -758,42 +1020,45 @@ export default function AdminPendingQueue() {
       >
         {drawer && (
           <div className="paq-drawer-hero">
-            <div className="paq-user-card">
-              <div className="paq-user-card-main">
-                <Avatar user={buyer} size={48} />
-                <div className="paq-drawer-user-info">
-                  <div className="paq-drawer-name-row">
+            <div className="paq-seller-banner">
+              <div className="paq-seller-main">
+                <Avatar user={buyer} size={36} />
+                <div className="paq-seller-info">
+                  <div className="paq-seller-row">
                     <strong>{buyer?.name || buyer?.fullName || 'Unknown'}</strong>
-                    <span className={`paq-tag ${drawer.isVip ? 'vip' : ''}`}>{drawer.userTag}</span>
+                    <span className="paq-pill role">{drawer.userTag}</span>
+                    {drawer.isVip && <span className="paq-pill vip">VIP</span>}
+                    {ticketPriority(drawer) === 'High' && (
+                      <span className="paq-pill urgent">High Priority</span>
+                    )}
                   </div>
-                  <div className="paq-drawer-contacts">
-                    <span>{buyer?.email || '—'}</span>
-                    {buyer?.phone ? <span>{buyer.phone}</span> : null}
-                  </div>
-                  <div className="paq-drawer-active">
-                                        Last Active: {timeAgo(drawer.waitingSince)}
+                  <div className="paq-seller-sub">
+                    {[buyer?.email, buyer?.phone].filter(Boolean).join(' · ') || '—'}
+                    {` · Last Active: ${timeAgo(drawer.waitingSince)}`}
                   </div>
                 </div>
               </div>
-              <div className="paq-drawer-heat">
-                <HelpScore score={drawer.helpScore} size={72} />
+              <div className="paq-heat">
                 <span>Heat Score</span>
+                {drawer.helpScore == null ? <strong>—</strong> : <HelpScore score={drawer.helpScore} size={36} />}
               </div>
             </div>
 
             <div className="paq-link-row">
-              <div className="paq-link-card">
-                <div className="paq-link-icon" aria-hidden>🏠</div>
-                <div className="paq-link-copy">
-                  <em>Property</em>
-                  {drawer.property ? (
-                    <>
-                      <strong>{propLabel(drawer.property)}</strong>
-                      <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
-                    </>
-                  ) : (
-                    <strong className="muted">Not linked yet</strong>
-                  )}
+              <div className="paq-link-card main">
+                <div className="paq-link-lead">
+                  <div className="paq-link-icon"><Ico size={22} stroke="#B45309">{ICONS.home}</Ico></div>
+                  <div className="paq-link-copy">
+                    <em>Property</em>
+                    {drawer.property ? (
+                      <>
+                        <strong title={propLabel(drawer.property)}>{propLabel(drawer.property)}</strong>
+                        <span>${Number(drawer.property.price || 0).toLocaleString()}</span>
+                      </>
+                    ) : (
+                      <strong className="muted">General Support Ticket</strong>
+                    )}
+                  </div>
                 </div>
                 {drawer.property?._id ? (
                   <button
@@ -804,33 +1069,30 @@ export default function AdminPendingQueue() {
                     View Property
                   </button>
                 ) : (
-<span className="um-muted">No property linked</span>
+                  <span className="paq-muted-sm">No property linked</span>
                 )}
               </div>
 
-              <div className="paq-link-card">
-                <div className="paq-link-icon" aria-hidden>📦</div>
-                <div className="paq-link-copy">
+              <div className="paq-link-card side">
+                <div className="paq-link-top">
                   <em>Buy Box</em>
-                  <strong className={drawer.buyBox && drawer.buyBox !== '—' ? '' : 'muted'}>
-                    {drawer.buyBox && drawer.buyBox !== '—' ? drawer.buyBox : 'Not filled yet'}
-                  </strong>
+                  <Ico size={14} stroke="#D97706">{ICONS.packageCheck}</Ico>
                 </div>
-                <div className="paq-match-wrap">
-                  <HelpScore score={drawer.matchScore} size={52} />
-                  <span>Match Score</span>
-                </div>
+                <strong className={drawer.buyBox && drawer.buyBox !== '—' ? '' : 'muted'}>
+                  {drawer.buyBox && drawer.buyBox !== '—' ? drawer.buyBox : 'Not filled yet'}
+                </strong>
+                <span className="paq-match">
+                  Match Score: <b>{drawer.matchScore == null ? '—' : drawer.matchScore}</b>
+                </span>
                 {(!drawer.buyBox || drawer.buyBox === '—') && buyer?._id && (
-                  <button
-                    type="button"
-                    className="paq-link-btn"
-                    onClick={() => navigate(`/admin/users/${buyer._id}`)}
-                  >
+                  <button type="button" className="paq-link-btn sm" onClick={() => navigate(`/admin/users/${buyer._id}`)}>
                     + Add Buy Box
                   </button>
                 )}
               </div>
             </div>
+
+            <div className="paq-subject-banner">{drawer.subject}</div>
           </div>
         )}
 
@@ -862,19 +1124,13 @@ export default function AdminPendingQueue() {
                       })}
                     </div>
                   )
-            ) : (
-              <div className="paq-empty">{drawer?.subject}</div>
-            )}
+            ) : null}
 
-            <div className="paq-reply paq-reply-card">
+            <div className="paq-reply-card">
               <div className="paq-reply-toolbar">
-                <button
-                  type="button"
-                  className="paq-reply-tool"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Attach files"
-                >
-                  📎 Attach Files
+                <button type="button" className="paq-reply-tool" onClick={() => fileInputRef.current?.click()} title="Attach files">
+                  <Ico size={12} stroke="#64748B">{ICONS.paperclip}</Ico>
+                  Attach Files
                 </button>
                 <button
                   type="button"
@@ -882,7 +1138,7 @@ export default function AdminPendingQueue() {
                   onClick={() => setEmojiOpen((v) => !v)}
                   title="Emoji"
                 >
-                  😊 Emoji
+                  <span aria-hidden>😊</span> Emoji
                 </button>
                 <input
                   ref={fileInputRef}
@@ -920,7 +1176,7 @@ export default function AdminPendingQueue() {
                 <div className="paq-reply-attachments">
                   {replyAttachments.map((f, i) => (
                     <span key={`${f.name}-${i}`} className="paq-reply-chip">
-                      📎 {f.name}
+                      <Ico size={11}>{ICONS.paperclip}</Ico> {f.name}
                       <button
                         type="button"
                         aria-label="Remove attachment"
@@ -934,17 +1190,23 @@ export default function AdminPendingQueue() {
               )}
 
               <textarea
-                placeholder="Type your reply…"
+                placeholder="Type your reply to the seller or include approval notes..."
                 value={replyDraft}
                 onChange={(e) => setReplyDraft(e.target.value)}
-                rows={4}
+                rows={3}
               />
 
               <div className="paq-reply-foot">
                 <div className="paq-reply-icons">
-                  <button type="button" title="Attach" onClick={() => fileInputRef.current?.click()}>📎</button>
-                  <button type="button" title="Emoji" onClick={() => setEmojiOpen((v) => !v)}>😊</button>
-                  <button type="button" title="Image" onClick={() => fileInputRef.current?.click()}>🖼️</button>
+                  <button type="button" title="Attach" aria-label="Attach" onClick={() => fileInputRef.current?.click()}>
+                    <Ico size={14}>{ICONS.paperclip}</Ico>
+                  </button>
+                  <button type="button" title="Emoji" aria-label="Emoji" onClick={() => setEmojiOpen((v) => !v)}>
+                    <Ico size={14}>{ICONS.smile}</Ico>
+                  </button>
+                  <button type="button" title="Image" aria-label="Image" onClick={() => fileInputRef.current?.click()}>
+                    <Ico size={14}>{ICONS.image}</Ico>
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -954,7 +1216,7 @@ export default function AdminPendingQueue() {
                 >
                   {sendChatMutation.isPending || updatePropertyMutation.isPending
                     ? 'Sending…'
-                    : <>Send Reply <span aria-hidden>➤</span></>}
+                    : <><span>Send Reply</span><Ico size={12}>{ICONS.send}</Ico></>}
                 </button>
               </div>
             </div>
@@ -963,50 +1225,50 @@ export default function AdminPendingQueue() {
               <h4>Quick Actions</h4>
               <div className="paq-quick-actions">
                 <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>
-                  ✉️ Send Email
+                  <Ico size={14} stroke="#64748B">{ICONS.mail}</Ico> Send Email
                 </button>
                 <button type="button" onClick={() => showToast('SMS queued')}>
-                  💬 Send SMS
+                  <Ico size={14} stroke="#64748B">{ICONS.messageSquare}</Ico> Send SMS
                 </button>
                 <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>
-                  📝 Add Note
+                  <Ico size={14} stroke="#64748B">{ICONS.stickyNote}</Ico> Add Note
                 </button>
-                {drawer?.kind === 'approval' ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={updatePropertyMutation.isPending}
-                      onClick={() => resolveApproval(drawer, 'ok', 'Listing approved')}
-                    >
-                      ✅ Approve Listing
-                    </button>
-                    <button
-                      type="button"
-                      disabled={updatePropertyMutation.isPending}
-                      onClick={() => resolveApproval(drawer, 'rejected', 'Listing rejected')}
-                    >
-                      ✕ Reject Listing
-                    </button>
-                  </>
-                ) : null}
               </div>
+              {drawer?.kind === 'approval' ? (
+                <div className="paq-decide">
+                  <button
+                    type="button"
+                    className="approve"
+                    disabled={updatePropertyMutation.isPending}
+                    onClick={() => resolveApproval(drawer, 'ok', 'Listing approved')}
+                  >
+                    <Ico size={16}>{ICONS.checkSquare}</Ico> Approve Listing
+                  </button>
+                  <button
+                    type="button"
+                    className="reject"
+                    disabled={updatePropertyMutation.isPending}
+                    onClick={() => resolveApproval(drawer, 'rejected', 'Listing rejected')}
+                  >
+                    <Ico size={16}>{ICONS.xCircle}</Ico> Reject Listing
+                  </button>
+                </div>
+              ) : null}
             </div>
 
             <div className="paq-section paq-internal-note">
-              <h4>Internal Notes</h4>
-              {(notes[drawer?.id] || []).slice(-3).map((n, i) => (
-                <div key={i} className="adrawer-note">
-                  {n.text}
-                  <div className="adrawer-note-time">{timeAgo(n.at)}</div>
-                </div>
-              ))}
+              <div className="paq-note-head">
+                <h4>Internal Notes</h4>
+                <span>Visible to admin team only</span>
+              </div>
+              <NotesFeed list={(notes[drawer?.id] || []).slice(-3)} />
               <textarea
-                placeholder="Add a private note for your team…"
+                placeholder="Add a private note for your team..."
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
-                rows={3}
+                rows={2}
               />
-              <button type="button" className="paq-send-btn ghost" onClick={saveNote}>
+              <button type="button" className="paq-note-btn" onClick={saveNote}>
                 Add Note
               </button>
             </div>
@@ -1015,22 +1277,17 @@ export default function AdminPendingQueue() {
 
         {drawerTab === 'user' && buyer && (
           <div className="paq-tab-panel">
-            <div className="paq-user-card compact">
-              <Avatar user={buyer} size={56} />
-              <div>
-                <strong>{buyer.name || buyer.fullName}</strong>
-                <span>{buyer.email || '—'}</span>
-                <span>{buyer.phone || '—'}</span>
-                <span className={`paq-tag ${drawer?.isVip ? 'vip' : ''}`}>{drawer?.userTag}</span>
-              </div>
+            <div className="paq-kv-card">
+              <div className="paq-kv-title">Account Details</div>
+              <div className="paq-kv-row"><span>Name</span><b>{buyer.name || buyer.fullName || '—'}</b></div>
+              <div className="paq-kv-row"><span>Role</span><b>{drawer?.userTag}</b></div>
+              <div className="paq-kv-row"><span>Email</span><b>{buyer.email || '—'}</b></div>
+              <div className="paq-kv-row"><span>Phone</span><b>{buyer.phone || '—'}</b></div>
+              <div className="paq-kv-row"><span>Status</span><b>{drawer?.status}</b></div>
+              <div className="paq-kv-row"><span>Wait time</span><b>{waitingLabel(drawer?.waitingSince)}</b></div>
             </div>
-            <dl className="adrawer-kv">
-              <dt>Help Score</dt><dd>{drawer?.helpScore ?? '—'}</dd>
-              <dt>Status</dt><dd>{drawer?.status}</dd>
-              <dt>Wait time</dt><dd>{waitingLabel(drawer?.waitingSince)}</dd>
-            </dl>
             {buyer._id && (
-              <button type="button" className="adrawer-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${buyer._id}`)}>
+              <button type="button" className="paq-note-btn" onClick={() => navigate(`/admin/users/${buyer._id}`)}>
                 Full Profile
               </button>
             )}
@@ -1043,16 +1300,17 @@ export default function AdminPendingQueue() {
               {propImage(drawer.property) && (
                 <img src={propImage(drawer.property)} alt="" className="paq-drawer-img" />
               )}
-              <dl className="adrawer-kv">
-                <dt>Title</dt><dd>{drawer.property.title || '—'}</dd>
-                <dt>Price</dt><dd>${Number(drawer.property.price || 0).toLocaleString()}</dd>
-                <dt>Status</dt><dd>{drawer.property.propertyStatus || '—'}</dd>
-              </dl>
+              <div className="paq-kv-card">
+                <div className="paq-kv-title">Submitted Property Overview</div>
+                <div className="paq-kv-row"><span>Listing Title</span><b>{drawer.property.title || '—'}</b></div>
+                <div className="paq-kv-row"><span>Asking Price</span><b className="price">${Number(drawer.property.price || 0).toLocaleString()}</b></div>
+                <div className="paq-kv-row"><span>Status</span><b>{drawer.property.propertyStatus || '—'}</b></div>
+                <div className="paq-kv-row"><span>Review Type</span><b>{drawer.type}</b></div>
+              </div>
               {drawer.property._id && (
                 <button
                   type="button"
-                  className="adrawer-btn"
-                  style={{ marginTop: 12 }}
+                  className="paq-note-btn"
                   onClick={() => navigate(`/admin/properties/${drawer.property._id}/insights`)}
                 >
                   View Property Insights
@@ -1068,25 +1326,22 @@ export default function AdminPendingQueue() {
 
         {drawerTab === 'notes' && (
           <div className="paq-tab-panel">
-            {(notes[drawer?.id] || []).map((n, i) => (
-              <div key={i} className="adrawer-note">
-                {n.text}
-                <div className="adrawer-note-time">{timeAgo(n.at)}</div>
-              </div>
-            ))}
+            <p className="paq-tab-hint">Internal team notes attached to {drawer?.convId}.</p>
+            <NotesFeed list={notes[drawer?.id] || []} />
             <div className="paq-note-form">
               <textarea
-                placeholder="Add internal note…"
+                placeholder="Add a private note for your team..."
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
+                rows={3}
               />
-              <button type="button" className="paq-send-btn" onClick={saveNote}>Add Internal Note</button>
+              <button type="button" className="paq-note-btn" onClick={saveNote}>Add Internal Note</button>
             </div>
           </div>
         )}
       </AdminDrawer>
 
-      {toast && <div className="um-toast" role="status">{toast}</div>}
+      {toast && <div className="paq-toast" role="status">{toast}</div>}
     </div>
   )
 }

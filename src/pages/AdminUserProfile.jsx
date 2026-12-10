@@ -25,7 +25,6 @@ import {
 import { Select } from '../components/ui'
 import config from '../api/config'
 import { capitalizeWords } from '../utils/formatName'
-import './AdminUsers.css'
 import './AdminUserProfile.css'
 
 const CENTER_TABS = [
@@ -37,85 +36,53 @@ const CENTER_TABS = [
   { id: 'activity', label: 'Activity Log' },
 ]
 
-const ICONS = {
-  id: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h10"/></svg>
-  ),
-  email: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-  ),
-  phone: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.7.6 2.5a2 2 0 0 1-.5 2.1L8 9.4a16 16 0 0 0 6 6l1.1-1.1a2 2 0 0 1 2.1-.5c.8.3 1.6.5 2.5.6a2 2 0 0 1 1.7 2z"/></svg>
-  ),
-  globe: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
-  ),
-  pin: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-  ),
-  clock: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-  ),
-  ip: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h4"/></svg>
-  ),
-  calendar: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
-  ),
-  device: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-  ),
-  card: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-  ),
-  star: (
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.6 6.4 6.9.6-5.2 4.5 1.6 6.7L12 17.5 5.1 20.7l1.6-6.7L1.5 9.5l6.9-.6L12 2.5z"/></svg>
-  ),
-  edit: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-  ),
-  ban: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="m5 5 14 14"/></svg>
-  ),
-  login: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
-  ),
-  coupon: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 12a2 2 0 0 0 0-4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2z"/><path d="M9 9h.01M15 15h.01M9 15l6-6"/></svg>
-  ),
-  upgrade: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-  ),
-  credit: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-  ),
-  key: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="8" cy="15" r="4"/><path d="M12 15h9v-3M17 12v3"/></svg>
-  ),
-  chat: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-  ),
-  trash: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-  ),
-  export: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 3v12M7 10l5 5 5-5M5 19h14"/></svg>
-  ),
+// Inline equivalents of the lucide icons used by the design reference.
+const ico = (children) => (size = 14) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+)
+const L = {
+  key: ico(<><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></>),
+  send: ico(<><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></>),
+  dots: ico(<><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></>),
+  gem: ico(<><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></>),
+  refresh: ico(<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>),
+  ban: ico(<><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></>),
+  hash: ico(<><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></>),
+  star: ico(<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>),
+  phone: ico(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.7.6 2.5a2 2 0 0 1-.5 2.1L8 9.4a16 16 0 0 0 6 6l1.1-1.1a2 2 0 0 1 2.1-.5c.8.3 1.6.5 2.5.6a2 2 0 0 1 1.7 2z"/>),
+  checkCircle: ico(<><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>),
+  mail: ico(<><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></>),
+  calendar: ico(<><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></>),
+  clock: ico(<><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></>),
+  pencil: ico(<><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></>),
+  whatsapp: ico(<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>),
+  smartphone: ico(<><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>),
+  card: ico(<><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></>),
+  sparkles: ico(<><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></>),
+  plusCircle: ico(<><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></>),
+  facebook: ico(<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>),
+  instagram: ico(<><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></>),
+  linkedin: ico(<><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></>),
+  globe: ico(<><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></>),
+  arrowRight: ico(<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>),
+  target: ico(<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>),
+  building: ico(<><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></>),
+  message: ico(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>),
+  handCoins: ico(<><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></>),
+  home: ico(<><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>),
+  note: ico(<><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></>),
+  check: ico(<path d="M20 6 9 17l-5-5"/>),
+  shield: ico(<><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></>),
+  history: ico(<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></>),
+  x: ico(<><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>),
+  trash: ico(<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>),
+  download: ico(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></>),
+  plus: ico(<><path d="M5 12h14"/><path d="M12 5v14"/></>),
+  ticket: ico(<><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></>),
 }
 
-const I = {
-  send: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/></svg>,
-  dots: <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>,
-  hash: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>,
-  check: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>,
-  box: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>,
-  home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>,
-  chat: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
-  tag: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>,
-  note: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>,
-  shield: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>,
-  card: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>,
-}
+const formatWalletCredits = (n) =>
+  `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 // Turns a raw User-Agent string into e.g. "Chrome on Windows".
 const browserOf = (ua) => {
@@ -234,8 +201,6 @@ const AdminUserProfile = () => {
     ].filter(Boolean).sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))
   }, [user, properties, buybox, chats])
 
-  const isVip = ['VIP', 'Pro', 'Premium'].includes(user?.subscription)
-  const isOnline = user?.lastActive && (Date.now() - new Date(user.lastActive).getTime() < 15 * 60 * 1000)
 
   const marketplaceGrid = [
     { label: 'Active Buy Boxes', value: buybox ? 1 : 0 },
@@ -320,52 +285,48 @@ const AdminUserProfile = () => {
   }
 
   const quickActions = [
-    { id: 'edit', label: 'Edit User', icon: ICONS.edit, run: openEdit },
-    {
-      id: 'suspend',
-      label: user?.status === 'suspended' ? 'Reactivate User' : 'Deactivate User',
-      icon: ICONS.ban,
-      run: openSuspend,
-    },
-    { id: 'properties', label: 'View Properties', icon: ICONS.pin, run: () => changeTab('properties') },
-    { id: 'upgrade', label: 'Upgrade Plan', icon: ICONS.upgrade, run: openUpgrade },
-    { id: 'credit', label: 'Add Credit', icon: ICONS.credit, run: openCredit },
+    { id: 'edit', label: 'Edit User', run: openEdit },
+    { id: 'suspend', label: user?.status === 'suspended' ? 'Reactivate Account' : 'Suspend / Pause Account', run: openSuspend },
     {
       id: 'login',
       label: 'Login as User',
-      icon: ICONS.login,
       run: () => {
         setResetResult(null)
         setModal('impersonate')
       },
     },
+    { id: 'message', label: 'Message User', run: () => openMessageUser() },
+    {
+      id: 'coupon',
+      label: 'Give Promo Coupon',
+      icon: L.ticket(14),
+      tone: 'amber',
+      run: () => setModal('coupon'),
+    },
+    { id: 'upgrade', label: 'Upgrade Subscription', icon: L.gem(14), tone: 'purple', run: openUpgrade },
     {
       id: 'reset',
-      label: 'Reset Password',
-      icon: ICONS.key,
+      label: 'Send Password Reset',
+      icon: L.refresh(14),
       run: () => {
         setResetResult(null)
         setModal('reset')
       },
     },
-    {
-      id: 'message',
-      label: 'Message User',
-      icon: ICONS.chat,
-      run: () => openMessageUser(),
-    },
+    { id: 'credit', label: 'Add Credit', icon: L.plusCircle(14), tone: 'emerald', run: openCredit },
     {
       id: 'email',
       label: 'Send Email',
-      icon: ICONS.email,
+      icon: L.mail(14),
       run: () => {
         if (!user.email) return showToast('No email on file')
         window.open(`mailto:${user.email}`)
       },
     },
-    { id: 'export', label: 'Export Data', icon: ICONS.export, run: exportUserData },
-    { id: 'logs', label: 'View Logs', icon: ICONS.clock, run: () => changeTab('activity') },
-    { id: 'delete', label: 'Delete User', icon: ICONS.trash, danger: true, run: () => setModal('delete') },
+    { id: 'export', label: 'Export Data', icon: L.download(14), run: exportUserData },
+    { id: 'logs', label: 'View Activity Log', icon: L.history(14), run: () => changeTab('activity') },
+    { id: 'suspend-menu', label: user?.status === 'suspended' ? 'Reactivate Account' : 'Suspend / Pause Account', icon: L.ban(14), danger: true, divider: true, run: openSuspend },
+    { id: 'delete', label: 'Delete User', icon: L.trash(14), danger: true, run: () => setModal('delete') },
   ]
 
   if (isLoading) {
@@ -394,16 +355,15 @@ const AdminUserProfile = () => {
     return url.startsWith('http') ? url : `${config.baseurl}/${url}`
   }
 
-  const firstName = (user.name || 'this user').split(' ')[0]
   const roleLabel = `${user.role || 'Buyer'} Account`
   const location = [user.city, user.country].filter(Boolean).join(', ')
     || (buybox?.locations?.[0] && [buybox.locations[0].city, buybox.locations[0].state].filter(Boolean).join(', '))
     || ''
   const socials = [
-    { key: 'facebook', label: 'Facebook', className: 'fb', href: user.facebook },
-    { key: 'instagram', label: 'Instagram', className: 'ig', href: user.instagram },
-    { key: 'linkedin', label: 'LinkedIn', className: 'li', href: user.linkedin },
-    { key: 'website', label: 'Website', className: 'web', href: user.website },
+    { key: 'facebook', label: 'Facebook', className: 'fb', icon: L.facebook(14), href: user.facebook },
+    { key: 'instagram', label: 'Instagram', className: 'ig', icon: L.instagram(14), href: user.instagram },
+    { key: 'linkedin', label: 'LinkedIn', className: 'li', icon: L.linkedin(14), href: user.linkedin },
+    { key: 'website', label: 'Website', className: 'web', icon: L.globe(14), href: user.website },
   ]
   const tabCount = (id) => {
     if (id === 'properties') return properties.length
@@ -412,67 +372,79 @@ const AdminUserProfile = () => {
     if (id === 'offers') return stats.offersCount ?? 0
     return null
   }
-  const marketIcons = [I.box, I.home, I.chat, I.tag]
-  const marketTones = ['blue', 'violet', 'rose', 'amber']
+  const marketIcons = [L.target(16), L.building(16), L.message(16), L.handCoins(16)]
+  const marketTones = ['blue', 'purple', 'rose', 'amber']
+  const isSuspended = user.status === 'suspended'
+  const emptyCard = (tone, icon, title, text) => (
+    <section className="udp-card udp-tabcard udp-tab-empty">
+      <div className={`udp-tab-ico ${tone}`}>{icon}</div>
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </section>
+  )
 
   return (
     <div className="udp">
-      <header className="udp-top">
-        <div className="udp-top-main">
-          <nav className="udp-breadcrumb" aria-label="Breadcrumb">
+      <div className="udp-head">
+        <div className="udp-head-main">
+          <nav className="udp-crumbs" aria-label="Breadcrumb">
             <button type="button" onClick={() => navigate('/admin/users')}>User Details</button>
             <span>/</span>
-            <em>User ID: {String(user._id).slice(-10).toUpperCase()}</em>
+            <span className="mono">User ID: {String(user._id).slice(-10).toUpperCase()}</span>
             <span>/</span>
-            <em>{user.name || 'User'}</em>
+            <strong>{user.name || 'User'}</strong>
           </nav>
-          <h1 className="udp-page-title">
-            <span className="udp-title-text">{user.name || 'User Details'}</span>
-            <span className={`udp-pill status-${user.status === 'suspended' ? 'suspended' : 'active'}`}>
-              <i aria-hidden="true" />{user.status === 'suspended' ? 'Suspended' : 'Active'}
+          <div className="udp-title-row">
+            <h1 className="udp-title">{user.name || 'User Details'}</h1>
+            <span className={`udp-status-pill ${isSuspended ? 'off' : 'on'}`}>
+              <i aria-hidden="true" />{isSuspended ? 'Suspended' : 'Active'}
             </span>
-            <span className="udp-pill acct">{ICONS.star} {roleLabel}</span>
-          </h1>
+            <span className="udp-acct-pill">&#9733; {roleLabel}</span>
+          </div>
         </div>
-        <div className="udp-top-actions">
-          <button type="button" className="udp-btn tint" onClick={() => quickActions.find((x) => x.id === 'login')?.run()}>
-            {ICONS.key} Login as User
+
+        <div className="udp-head-actions">
+          <button type="button" className="udp-btn indigo" onClick={() => quickActions.find((x) => x.id === 'login').run()}>
+            {L.key(14)} Login as User
           </button>
-          <button type="button" className="udp-btn" onClick={() => openMessageUser()}>
-            {I.send} Send Message
+          <button type="button" className="udp-btn white" onClick={() => openMessageUser()}>
+            {L.send(14)} Send Message
           </button>
-          <div className="udp-actions-menu">
+          <div className="udp-more">
             <button
               type="button"
-              className="udp-btn icon"
-              aria-label="More actions"
+              className="udp-btn white icon"
+              title="More Admin Actions"
+              aria-label="More Admin Actions"
               aria-haspopup="menu"
               aria-expanded={actionsOpen}
               onClick={() => setActionsOpen((o) => !o)}
             >
-              {I.dots}
+              {L.dots(16)}
             </button>
             {actionsOpen && (
               <>
-                <div className="udp-actions-scrim" onClick={() => setActionsOpen(false)} />
-                <div className="udp-actions-pop" role="menu">
-                  {quickActions.filter((a) => !['edit', 'suspend', 'login', 'message'].includes(a.id)).map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      role="menuitem"
-                      className={a.danger ? 'danger' : ''}
-                      onClick={() => { setActionsOpen(false); a.run() }}
-                    >
-                      {a.icon}<span>{a.label}</span>
-                    </button>
+                <div className="udp-more-scrim" onClick={() => setActionsOpen(false)} />
+                <div className="udp-more-menu" role="menu">
+                  {quickActions.filter((a) => a.icon).map((a) => (
+                    <div key={a.id}>
+                      {a.divider && <div className="udp-more-sep" />}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={`${a.danger ? 'danger' : ''} ${a.tone || ''}`.trim()}
+                        onClick={() => { setActionsOpen(false); a.run() }}
+                      >
+                        {a.icon}<span>{a.label}</span>
+                      </button>
+                    </div>
                   ))}
                 </div>
               </>
             )}
           </div>
         </div>
-      </header>
+      </div>
 
       <div className="udp-tabs" role="tablist" aria-label="User sections">
         {CENTER_TABS.map((t) => {
@@ -493,339 +465,379 @@ const AdminUserProfile = () => {
         })}
       </div>
 
-      <div className="udp-layout">
-        {/* ── LEFT: profile + plan ── */}
-        <aside className="udp-left">
-          <section className="udp-card udp-profile-card">
-            <div className="udp-avatar-wrap">
+      {tab === 'overview' && (
+        <div className="udp-grid">
+          {/* LEFT: profile + plan */}
+          <div className="udp-col udp-col-3">
+            <section className="udp-card udp-profile">
               {user.imgUrl ? (
-                <img className="udp-avatar" src={user.imgUrl} alt="" width={84} height={84} />
+                <img className="udp-avatar" src={user.imgUrl} alt="" width={80} height={80} />
               ) : (
                 <span className="udp-avatar fallback">{(user.name || '?').charAt(0).toUpperCase()}</span>
               )}
-              <i className={`udp-online ${isOnline ? 'on' : 'off'}`} title={isOnline ? 'Online' : 'Offline'} />
-            </div>
-            <h2 className="udp-name">{user.name || 'Unnamed user'}</h2>
-            <span className="udp-pill plan">{ICONS.star} {tierBadge}</span>
+              <h2 className="udp-name">{user.name || 'Unnamed user'}</h2>
+              <span className="udp-plan-pill">&#9733; {tierBadge}</span>
 
-            <ul className="udp-meta">
-              <li><span className="udp-meta-icon">{I.hash}</span><em>User ID</em><b className="mono">{String(user._id).slice(-8).toUpperCase()}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.star}</span><em>Role</em><b>{user.role || 'Buyer'}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.phone}</span><em>Phone</em><b>{user.phone || '—'}</b></li>
-              <li>
-                <span className="udp-meta-icon">{ICONS.email}</span>
-                <em>Email</em>
-                <b className="udp-truncate" title={user.email}>{user.email || '—'}</b>
-                {user.verified && <span className="udp-mini-ok" title="Verified">{I.check}</span>}
-              </li>
-              <li><span className="udp-meta-icon">{ICONS.calendar}</span><em>Joined</em><b>{formatDate(user.createdAt)}</b></li>
-              <li><span className="udp-meta-icon">{ICONS.clock}</span><em>Last Login</em><b>{user.lastLoginAt ? timeAgo(user.lastLoginAt) : 'Not recorded yet'}</b></li>
-            </ul>
-
-            <div className="udp-primary-actions">
-              <button type="button" className="udp-btn danger" onClick={openSuspend}>
-                {ICONS.ban} {user.status === 'suspended' ? 'Reactivate' : 'Deactivate'}
-              </button>
-              <button type="button" className="udp-btn gold" onClick={openEdit}>
-                {ICONS.edit} Edit User
-              </button>
-            </div>
-
-            <div className="udp-quick-contact">
-              <button type="button" title="Call" aria-label="Call" onClick={() => user.phone ? window.open(`tel:${user.phone}`) : showToast('No phone on file')}>{ICONS.phone}</button>
-              <button type="button" title="Message" aria-label="Message" onClick={() => openMessageUser()}>{ICONS.chat}</button>
-              <button type="button" title="Email" aria-label="Email" onClick={() => user.email ? window.open(`mailto:${user.email}`) : showToast('No email on file')}>{ICONS.email}</button>
-            </div>
-          </section>
-
-          <section className="udp-card udp-plan-card">
-            <div className="udp-card-head">
-              <h3>{I.card} Plan &amp; Credits</h3>
-              <span className={`udp-chip ${user.status === 'suspended' ? 'bad' : 'good'}`}>{user.status === 'suspended' ? 'Suspended' : 'Good standing'}</span>
-            </div>
-            <div className="udp-plan-tiles">
-              <div><em>Current tier</em><strong>{tierLabel(tier)}</strong></div>
-              <div><em>Member since</em><strong>{formatDate(user.createdAt)}</strong></div>
-            </div>
-            <button type="button" className="udp-btn violet block" onClick={openUpgrade}>
-              {ICONS.upgrade} Upgrade Subscription
-            </button>
-          </section>
-        </aside>
-
-        {/* ── CENTER: tab content ── */}
-        <main className="udp-center">
-          {tab === 'overview' && (
-            <div className="udp-stack">
-              <section className="udp-card">
-                <div className="udp-card-head">
-                  <h3>Contact &amp; Social Profiles</h3>
-                  <span className="udp-sub">Direct communication details</span>
+              <div className="udp-meta">
+                <div><span className="k">{L.hash(14)} User ID</span><span className="v mono">{String(user._id).slice(-8).toUpperCase()}</span></div>
+                <div><span className="k">{L.star(14)} Role</span><span className="v">{user.role || 'Buyer'}</span></div>
+                <div><span className="k">{L.phone(14)} Phone</span><span className="v">{user.phone || '—'}</span></div>
+                <div>
+                  <span className="k">{L.mail(14)} Email</span>
+                  <span className="v trunc" title={user.email}>
+                    <span className="trunc-text">{user.email || '—'}</span>
+                    {user.verified && <span className="ok" title="Verified Email">{L.checkCircle(14)}</span>}
+                  </span>
                 </div>
-                <div className="udp-contact">
-                  <dl className="udp-contact-grid">
-                    <div className="full">
-                      <dt>Email address</dt>
-                      <dd>{user.email || '—'}{user.verified && <span className="udp-chip good">Verified</span>}</dd>
+                <div><span className="k">{L.calendar(14)} Joined</span><span className="v">{formatDate(user.createdAt)}</span></div>
+                <div>
+                  <span className="k">{L.clock(14)} Last Login</span>
+                  {user.lastLoginAt
+                    ? <span className="v">{timeAgo(user.lastLoginAt)}</span>
+                    : <span className="v soft">Not recorded yet</span>}
+                </div>
+              </div>
+
+              <div className="udp-profile-actions">
+                <button type="button" className="udp-btn rose" onClick={openSuspend}>
+                  {L.ban(14)} {isSuspended ? 'Reactivate' : 'Deactivate'}
+                </button>
+                <button type="button" className="udp-btn gold" onClick={openEdit}>
+                  {L.pencil(14)} Edit User
+                </button>
+              </div>
+
+              <div className="udp-circles">
+                <button type="button" className="green" title="Call User" aria-label="Call User" onClick={() => user.phone ? window.open(`tel:${user.phone}`) : showToast('No phone on file')}>{L.phone(16)}</button>
+                <button type="button" className="green" title="WhatsApp" aria-label="WhatsApp" onClick={() => {
+                  const digits = String(user.phone || '').replace(/\D/g, '')
+                  if (!digits) return showToast('No phone on file')
+                  window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer')
+                }}>{L.whatsapp(16)}</button>
+                <button type="button" className="blue" title="Send Email" aria-label="Send Email" onClick={() => user.email ? window.open(`mailto:${user.email}`) : showToast('No email on file')}>{L.mail(16)}</button>
+                <button type="button" className="amber" title="Send SMS" aria-label="Send SMS" onClick={() => user.phone ? window.open(`sms:${user.phone}`) : showToast('No phone on file')}>{L.smartphone(16)}</button>
+              </div>
+            </section>
+
+            <section className="udp-card udp-plan">
+              <div>
+                <div className="udp-card-head">
+                  <h3>{L.card(16)} Plan &amp; Credits</h3>
+                  <span className={`udp-standing ${isSuspended ? 'bad' : 'good'}`}>{isSuspended ? 'Suspended' : 'Good Standing'}</span>
+                </div>
+                <div className="udp-tiles">
+                  <div className="tile">
+                    <div className="lbl">Current Tier</div>
+                    <div className="val">{tierLabel(tier)}</div>
+                  </div>
+                  <div className="tile green">
+                    <div className="lbl">Wallet Credits</div>
+                    <div className="val">{formatWalletCredits(user.credits)}</div>
+                  </div>
+                </div>
+              </div>
+              <div className="udp-plan-actions">
+                <button type="button" className="udp-btn violet block" onClick={openUpgrade}>
+                  {L.sparkles(14)} Upgrade Subscription
+                </button>
+                <div className="udp-plan-actions-split">
+                  <button type="button" className="udp-btn amber" onClick={() => setModal('coupon')}>
+                    {L.ticket(14)} Give Coupon
+                  </button>
+                  <button type="button" className="udp-btn emerald" onClick={openCredit}>
+                    {L.plusCircle(14)} Add Credit
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* CENTER: contact, activity, properties */}
+          <div className="udp-col udp-col-6">
+            <section className="udp-card">
+              <div className="udp-card-head">
+                <h3>Contact &amp; Social Profiles</h3>
+                <span className="udp-sub">Direct communication details</span>
+              </div>
+              <div className="udp-contact">
+                <div className="udp-contact-info">
+                  <div>
+                    <div className="udp-eyebrow">Email Address</div>
+                    <div className="udp-val row">
+                      {user.email || '—'}
+                      {user.verified && <span className="udp-verified">Verified</span>}
+                    </div>
+                  </div>
+                  <div className="udp-contact-pair">
+                    <div>
+                      <div className="udp-eyebrow">Phone</div>
+                      <div className="udp-val">{user.phone || '—'}</div>
                     </div>
                     <div>
-                      <dt>Phone</dt>
-                      <dd>{user.phone || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Address / Market</dt>
-                      <dd>{location || '—'}</dd>
-                    </div>
-                  </dl>
-                  <div className="udp-contact-social">
-                    <span className="udp-eyebrow">Connected social links</span>
-                    <div className="udp-socials">
-                      {socials.map((s) => (
-                        s.href ? (
-                          <a key={s.key} href={s.href} target="_blank" rel="noreferrer" className={`udp-social ${s.className}`}>{s.label}</a>
-                        ) : (
-                          <button
-                            key={s.key}
-                            type="button"
-                            className={`udp-social ${s.className} muted`}
-                            onClick={() => showToast(`${user.name || 'This user'} hasn't added a ${s.label} link`)}
-                          >
-                            {s.label}
-                          </button>
-                        )
-                      ))}
+                      <div className="udp-eyebrow">Address / Market</div>
+                      <div className="udp-val soft">{location || '—'}</div>
                     </div>
                   </div>
                 </div>
-              </section>
-
-              <section className="udp-card">
-                <div className="udp-card-head">
-                  <h3>Marketplace Activity</h3>
-                  <button type="button" className="udp-link" onClick={() => changeTab('activity')}>View All Activity →</button>
+                <div className="udp-contact-social">
+                  <div className="udp-eyebrow mb">Connected Social Links</div>
+                  <div className="udp-socials">
+                    {socials.map((s) => (
+                      s.href ? (
+                        <a key={s.key} href={s.href} target="_blank" rel="noreferrer" className={`udp-social ${s.className}`}>{s.icon} {s.label}</a>
+                      ) : (
+                        <button
+                          key={s.key}
+                          type="button"
+                          className={`udp-social ${s.className} muted`}
+                          onClick={() => showToast(`${user.name || 'This user'} hasn't added a ${s.label} link`)}
+                        >
+                          {s.icon} {s.label}
+                        </button>
+                      )
+                    ))}
+                  </div>
                 </div>
-                <div className="udp-market-grid">
-                  {marketplaceGrid.map((m, i) => (
-                    <div key={m.label} className={`udp-market-cell tone-${marketTones[i]}`}>
-                      <span className="udp-market-ico">{marketIcons[i]}</span>
-                      <strong>{typeof m.value === 'number' ? Number(m.value).toLocaleString() : m.value}</strong>
-                      <em>{m.label}</em>
-                    </div>
+              </div>
+            </section>
+
+            <section className="udp-card">
+              <div className="udp-card-head">
+                <h3>Marketplace Activity</h3>
+                <button type="button" className="udp-link" onClick={() => changeTab('activity')}>
+                  View All Activity {L.arrowRight(14)}
+                </button>
+              </div>
+              <div className="udp-market">
+                {marketplaceGrid.map((m, i) => (
+                  <div key={m.label} className={`udp-market-box ${marketTones[i]}`}>
+                    <div className="ico">{marketIcons[i]}</div>
+                    <div className="num">{typeof m.value === 'number' ? Number(m.value).toLocaleString() : m.value}</div>
+                    <div className="lbl">{m.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="udp-card udp-grow">
+              <div className="udp-card-head">
+                <h3>Properties &amp; Saved Deals</h3>
+                <button type="button" className="udp-link" onClick={() => changeTab('properties')}>
+                  View all {L.arrowRight(14)}
+                </button>
+              </div>
+              {properties.length === 0 ? (
+                <div className="udp-empty-state">
+                  <div className="udp-empty-ico">{L.home(20)}</div>
+                  <div className="t">No properties associated yet</div>
+                  <p>
+                    This buyer hasn&apos;t listed or saved any Off-Market deals yet. You can manually match a deal or create a Buy Box for them.
+                  </p>
+                  <div className="udp-empty-actions">
+                    <button type="button" className="udp-btn amber-outline" onClick={() => changeTab('buyboxes')}>
+                      {L.plus(14)} Create Buy Box
+                    </button>
+                    <button type="button" className="udp-btn white" onClick={() => navigate('/admin/properties')}>
+                      Send Off-Market Deal
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="udp-prop-row">
+                  {properties.slice(0, 5).map((p) => (
+                    <button key={p._id} type="button" className="udp-prop-card" onClick={() => navigate(`/admin/properties/${p._id}/insights`)}>
+                      {propThumb(p) ? <img src={propThumb(p)} alt="" /> : <div className="udp-prop-ph">{L.home(20)}</div>}
+                      <strong>{money(p.price)}</strong>
+                      <span>{p.title || [p.location?.address?.city, p.location?.address?.state].filter(Boolean).join(', ') || 'Property'}</span>
+                    </button>
                   ))}
                 </div>
-              </section>
+              )}
+            </section>
+          </div>
 
-              <section className="udp-card">
+          {/* RIGHT: notes + security */}
+          <div className="udp-col udp-col-3">
+            <section className="udp-card udp-notes-card">
+              <div className="udp-card-head">
+                <h3 className="amber">{L.note(16)} Internal Notes</h3>
+                <span className="udp-eyebrow sm">Team Only</span>
+              </div>
+              <textarea
+                className="udp-notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Write internal team note (e.g., VIP buyer, promised 1 free month)..."
+                aria-label="Internal notes"
+              />
+              <div className="udp-tags">
+                {TAG_OPTIONS.slice(0, 6).map((tag) => {
+                  const on = (rawUser.adminTags || []).includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      className={`udp-tag${on ? ' on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => {
+                        const tags = new Set(rawUser.adminTags || [])
+                        if (tags.has(tag)) tags.delete(tag)
+                        else tags.add(tag)
+                        saveAdminFields({ adminTags: [...tags] }, 'Tags saved')
+                      }}
+                    >
+                      {tag}
+                    </button>
+                  )
+                })}
+              </div>
+              <button
+                type="button"
+                className="udp-btn slate block"
+                disabled={updateUserMutation.isPending}
+                onClick={() => saveAdminFields({ adminNotes: notes }, 'Notes saved')}
+              >
+                {L.check(14)} Save notes
+              </button>
+            </section>
+
+            <section className="udp-card udp-security udp-grow">
+              <div>
                 <div className="udp-card-head">
-                  <h3>Properties &amp; Saved Deals</h3>
-                  <button type="button" className="udp-link" onClick={() => changeTab('properties')}>View all →</button>
+                  <h3 className="blue">{L.shield(16)} Security Information</h3>
+                  {rawUser.lastLoginIp && <span className="udp-ip-chip">IP Tracked</span>}
                 </div>
-                {properties.length === 0 ? (
-                  <div className="udp-empty-state">
-                    <span className="udp-empty-ico">{I.home}</span>
-                    <strong>No properties associated yet</strong>
-                    <p>{firstName} has not listed any properties yet. Start a conversation, or browse the marketplace to find a match.</p>
-                    <div className="udp-empty-actions">
-                      <button type="button" className="udp-btn gold" onClick={() => openMessageUser()}>{ICONS.chat} Message {firstName}</button>
-                      <button type="button" className="udp-btn" onClick={() => navigate('/admin/properties')}>Browse Properties</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="udp-prop-row">
-                    {properties.slice(0, 5).map((p) => (
-                      <button key={p._id} type="button" className="udp-prop-card" onClick={() => navigate(`/admin/properties/${p._id}/insights`)}>
-                        {propThumb(p) ? <img src={propThumb(p)} alt="" /> : <div className="udp-prop-ph">{I.home}</div>}
-                        <strong>{money(p.price)}</strong>
-                        <span>{p.title || [p.location?.address?.city, p.location?.address?.state].filter(Boolean).join(', ') || 'Property'}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-
-          {tab === 'properties' && (
-            <div className="udp-stack">
-              <section className="udp-card">
-                <h3>Listings ({properties.length})</h3>
-                {properties.length === 0 ? (
-                  <div className="udp-empty">No listings yet</div>
-                ) : (
-                  <div className="udp-rows">
-                    {properties.slice(0, 8).map((p) => (
-                      <button
-                        key={p._id}
-                        type="button"
-                        className="udp-row"
-                        onClick={() => navigate(`/admin/properties/${p._id}/insights`)}
-                      >
-                        {propThumb(p) ? <img className="udp-row-thumb" src={propThumb(p)} alt="" /> : <div className="udp-row-thumb ph" />}
-                        <div className="udp-row-copy">
-                          <strong>{p.title || 'Untitled'}</strong>
-                          <span>{[p.location?.address?.city, p.location?.address?.state].filter(Boolean).join(', ') || 'Location TBD'}</span>
-                        </div>
-                        <span className={`udp-status ${p.propertyStatus || 'draft'}`}>{p.propertyStatus || '—'}</span>
-                        <b>{money(p.price)}</b>
-                        <em>{(p.totalViews || 0).toLocaleString()} views</em>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-
-          {tab === 'buyboxes' && (
-            <div className="udp-stack">
-              <section className="udp-card">
-                <h3>Buy Box</h3>
-                {!buybox ? (
-                  <div className="udp-empty">No buy box on file</div>
-                ) : (
-                  <div className="udp-kv">
-                    {buyboxFields.map(([key, val]) => (
-                      <div key={key} className="udp-kv-row">
-                        <span>{key}</span>
-                        <b>{typeof val === 'object' && val !== null ? JSON.stringify(val) : String(val ?? '—')}</b>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-
-          {tab === 'messages' && (
-            <div className="udp-stack">
-              <section className="udp-card">
-                <div className="udp-card-head">
-                  <h3>Conversations ({chats.length})</h3>
-                  <button type="button" className="udp-btn sm" onClick={() => openMessageUser()}>Open Chats</button>
+                <div className="udp-sec-rows">
+                  <div className="r"><span className="k">Last Login</span><span className="v">{rawUser.lastLoginAt ? `${formatDate(rawUser.lastLoginAt, true)}` : 'Not recorded yet'}</span></div>
+                  <div className="r"><span className="k">Last IP Address</span>{rawUser.lastLoginIp ? <span className="v ip">{rawUser.lastLoginIp}</span> : <span className="v soft">Not recorded yet</span>}</div>
+                  <div className="r"><span className="k">Location</span><span className={`v${location ? '' : ' soft'}`}>{location || 'Not recorded yet'}</span></div>
+                  <div className="r"><span className="k">Device &amp; Browser</span><span className={`v${rawUser.lastLoginUserAgent ? '' : ' soft'}`}>{browserOf(rawUser.lastLoginUserAgent)}</span></div>
+                  <div className="r last"><span className="k">Plan Tier</span><span className="v strong">{tierLabel(tier)}</span></div>
                 </div>
-                {chats.length === 0 ? (
-                  <div className="udp-empty">No conversations yet</div>
-                ) : (
-                  <div className="udp-rows">
-                    {chats.slice(0, 8).map((c) => (
-                      <button
-                        key={c._id || c.chatId}
-                        type="button"
-                        className="udp-row"
-                        onClick={() => openMessageUser(c._id || c.chatId)}
-                      >
-                        <div className="udp-row-copy">
-                          <strong>
-                            {c.otherUser?.name || c.user?.name || c.participants?.map((p) => p.name).filter(Boolean).join(', ') || 'Conversation'}
-                          </strong>
-                          <span>{c.lastMessage?.text || c.lastMessage?.content || c.lastMessage || 'Open chat'}</span>
-                        </div>
-                        <em>{c.updatedAt ? timeAgo(c.updatedAt) : ''}</em>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-
-          {tab === 'offers' && (
-            <div className="udp-stack">
-              <section className="udp-card">
-                <h3>Offers</h3>
-                <div className="udp-empty">
-                  {stats.offersCount ? `${stats.offersCount} offers on record` : 'No offers submitted yet'}
-                </div>
-              </section>
-            </div>
-          )}
-
-          {tab === 'activity' && (
-            <div className="udp-stack">
-              <section className="udp-card">
-                <h3>Activity Log</h3>
-                {activityItems.length === 0 ? (
-                  <div className="udp-empty">No activity yet</div>
-                ) : (
-                  <div className="udp-timeline">
-                    {activityItems.slice(0, 10).map((a, i) => (
-                      <div key={`${a.label}-${i}`} className={`udp-tl-item t-${a.tone}`}>
-                        <i />
-                        <div>
-                          <strong>{a.label}</strong>
-                          <span>{a.detail}</span>
-                        </div>
-                        <em>{timeAgo(a.at)}</em>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-        </main>
-
-        {/* ── RIGHT: notes + security ── */}
-        <aside className="udp-right">
-          <section className="udp-card">
-            <div className="udp-card-head">
-              <h3>{I.note} Internal Notes</h3>
-              <span className="udp-eyebrow">Team only</span>
-            </div>
-            <textarea
-              className="udp-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Write an internal team note (e.g. VIP buyer, promised 1 free month)…"
-              aria-label="Internal notes"
-            />
-            <div className="udp-tags">
-              {TAG_OPTIONS.slice(0, 6).map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  className={`udp-tag${(rawUser.adminTags || []).includes(tag) ? ' on' : ''}`}
-                  aria-pressed={(rawUser.adminTags || []).includes(tag)}
-                  onClick={() => {
-                    const tags = new Set(rawUser.adminTags || [])
-                    if (tags.has(tag)) tags.delete(tag)
-                    else tags.add(tag)
-                    saveAdminFields({ adminTags: [...tags] }, 'Tags saved')
-                  }}
-                >
-                  {tag}
+              </div>
+              <div className="udp-sec-foot">
+                <button type="button" className="udp-btn grey block" onClick={() => changeTab('activity')}>
+                  {L.history(14)} View Full IP &amp; Login History
                 </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {tab === 'properties' && (
+        properties.length === 0
+          ? emptyCard('purple', L.building(24), 'Properties (0)', `${user.name || 'This user'} has not uploaded any Off-Market properties yet.`)
+          : (
+            <section className="udp-card udp-tabcard">
+              <div className="udp-card-head bordered">
+                <h3>Properties ({properties.length})</h3>
+                <span className="udp-sub">Showing latest listings</span>
+              </div>
+              <div className="udp-rows">
+                {properties.slice(0, 8).map((p) => (
+                  <button key={p._id} type="button" className="udp-row" onClick={() => navigate(`/admin/properties/${p._id}/insights`)}>
+                    {propThumb(p) ? <img className="udp-row-thumb" src={propThumb(p)} alt="" /> : <div className="udp-row-thumb ph" />}
+                    <div className="udp-row-copy">
+                      <strong>{p.title || 'Untitled'}</strong>
+                      <span>{[p.location?.address?.city, p.location?.address?.state].filter(Boolean).join(', ') || 'Location TBD'}</span>
+                    </div>
+                    <span className={`udp-pstatus ${p.propertyStatus || 'draft'}`}>{p.propertyStatus || '—'}</span>
+                    <b>{money(p.price)}</b>
+                    <em>{(p.totalViews || 0).toLocaleString()} views</em>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )
+      )}
+
+      {tab === 'buyboxes' && (
+        !buybox
+          ? emptyCard('blue', L.target(24), 'Saved Buy Boxes (0)', 'This buyer has not saved a Buy Box yet. Once they do, it will appear here.')
+          : (
+            <section className="udp-card udp-tabcard">
+              <div className="udp-card-head bordered">
+                <h3>Saved Buy Boxes (1)</h3>
+                <span className="udp-sub">Buyer criteria</span>
+              </div>
+              <div className="udp-kvlist">
+                {buyboxFields.map(([key, val]) => (
+                  <div key={key} className="r">
+                    <span className="k">{key}</span>
+                    <span className="v">{typeof val === 'object' && val !== null ? JSON.stringify(val) : String(val ?? '—')}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
+      )}
+
+      {tab === 'messages' && (
+        chats.length === 0
+          ? emptyCard('rose', L.message(24), 'Communication History (0)', 'No conversations recorded with this user yet.')
+          : (
+            <section className="udp-card udp-tabcard">
+              <div className="udp-card-head bordered">
+                <h3>Communication History ({chats.length})</h3>
+                <button type="button" className="udp-btn white sm" onClick={() => openMessageUser()}>Open Chats</button>
+              </div>
+              <div className="udp-rows">
+                {chats.slice(0, 8).map((c) => (
+                  <button key={c._id || c.chatId} type="button" className="udp-row" onClick={() => openMessageUser(c._id || c.chatId)}>
+                    <div className="udp-row-copy">
+                      <strong>
+                        {c.otherUser?.name || c.user?.name || c.participants?.map((p) => p.name).filter(Boolean).join(', ') || 'Conversation'}
+                      </strong>
+                      <span>{c.lastMessage?.text || c.lastMessage?.content || c.lastMessage || 'Open chat'}</span>
+                    </div>
+                    <em>{c.updatedAt ? timeAgo(c.updatedAt) : ''}</em>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )
+      )}
+
+      {tab === 'offers' && emptyCard(
+        'amber',
+        L.handCoins(24),
+        `Submitted Offers (${stats.offersCount ?? 0})`,
+        stats.offersCount
+          ? `${stats.offersCount} offers are on record for ${user.name || 'this user'}.`
+          : `Offers submitted by ${user.name || 'this user'} will appear here with status tracking.`
+      )}
+
+      {tab === 'activity' && (
+        <section className="udp-card udp-tabcard">
+          <div className="udp-card-head bordered">
+            <h3>Security &amp; Activity Audit Log</h3>
+            <span className="udp-sub">Showing latest events</span>
+          </div>
+          {activityItems.length === 0 ? (
+            <div className="udp-log-empty">No activity yet</div>
+          ) : (
+            <div className="udp-log">
+              {activityItems.slice(0, 10).map((a, i) => (
+                <div key={`${a.label}-${i}`} className="udp-log-row">
+                  <div className="l">
+                    <span className={`dot ${a.tone}`} />
+                    <span className="t">{a.label}</span>
+                    {a.detail && <span className="d">{a.detail}</span>}
+                  </div>
+                  <span className="when">{a.at ? `${formatDate(a.at)} • ${timeAgo(a.at)}` : ''}</span>
+                </div>
               ))}
             </div>
-            <button
-              type="button"
-              className="udp-btn solid block"
-              disabled={updateUserMutation.isPending}
-              onClick={() => saveAdminFields({ adminNotes: notes }, 'Notes saved')}
-            >
-              {I.check} Save notes
-            </button>
-          </section>
-
-          <section className="udp-card">
-            <div className="udp-card-head">
-              <h3>{I.shield} Security Information</h3>
-              {rawUser.lastLoginIp && <span className="udp-chip info">IP tracked</span>}
-            </div>
-            <div className="udp-kv">
-              <div className="udp-kv-row"><span>Last Login</span><b>{rawUser.lastLoginAt ? `${formatDate(rawUser.lastLoginAt)} (${timeAgo(rawUser.lastLoginAt)})` : 'Not recorded yet'}</b></div>
-              <div className="udp-kv-row"><span>Last IP Address</span>{rawUser.lastLoginIp ? <b className="mono pill">{rawUser.lastLoginIp}</b> : <b>Not recorded yet</b>}</div>
-              <div className="udp-kv-row"><span>Device &amp; Browser</span><b>{browserOf(rawUser.lastLoginUserAgent)}</b></div>
-              <div className="udp-kv-row"><span>Plan Tier</span><b>{tierLabel(tier)}</b></div>
-            </div>
-          </section>
-        </aside>
-
-      </div>
+          )}
+        </section>
+      )}
 
       {modal && (
-        <div className="um-modal-backdrop" onClick={() => setModal(null)}>
-          <div className="um-modal um-modal-success" onClick={(e) => e.stopPropagation()}>
+        <div className="udp-modal-backdrop" onClick={() => setModal(null)}>
+          <div className="udp-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="udp-modal-x" aria-label="Close" onClick={() => setModal(null)}>{L.x(16)}</button>
             {modal === 'edit' && (
               <>
                 <h3>Edit User</h3>
@@ -860,11 +872,11 @@ const AdminUserProfile = () => {
                   <option value="Investor">Investor</option>
                   <option value="Admin">Admin</option>
                 </Select>
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
-                    className="um-btn primary"
+                    className="udp-mbtn gold"
                     disabled={updateUserMutation.isPending}
                     onClick={async () => {
                       const name = editDraft.name.trim()
@@ -909,6 +921,33 @@ const AdminUserProfile = () => {
               </>
             )}
 
+            {modal === 'coupon' && (
+              <>
+                <h3>Give Promotional Coupon</h3>
+                <p>
+                  Issue a discount or promo code for <strong>{user.name || user.email}</strong>.
+                  Coupons are not connected to billing yet — confirming will not grant access automatically.
+                </p>
+                <label>Coupon code</label>
+                <input id="udp-coupon-code" placeholder="e.g. VIP1MONTH" defaultValue="" />
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="udp-mbtn gold"
+                    onClick={() => {
+                      const code = (document.getElementById('udp-coupon-code')?.value || '').trim().toUpperCase()
+                      if (!code) return showToast('Enter a coupon code')
+                      setModal(null)
+                      showToast('Coupons are not connected to billing yet — nothing was granted.')
+                    }}
+                  >
+                    Grant Coupon
+                  </button>
+                </div>
+              </>
+            )}
+
             {modal === 'upgrade' && (
               <>
                 <h3>Upgrade / Change Plan</h3>
@@ -920,11 +959,11 @@ const AdminUserProfile = () => {
                   <option value="Pro">Pro</option>
                   <option value="VIP">VIP</option>
                 </Select>
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
-                    className="um-btn primary"
+                    className="udp-mbtn gold"
                     disabled={updateSubMutation.isPending}
                     onClick={async () => {
                       try {
@@ -966,11 +1005,11 @@ const AdminUserProfile = () => {
                     ? `${user.name || 'This user'} will be marked active again in the admin panel.`
                     : `${user.name || 'This user'} will be marked suspended. They can be reactivated later.`}
                 </p>
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
-                    className={`um-btn ${user.status === 'suspended' ? 'primary' : 'danger'}`}
+                    className={`udp-mbtn ${user.status === 'suspended' ? 'gold' : 'rosebtn'}`}
                     disabled={updateUserMutation.isPending}
                     onClick={async () => {
                       const next = user.status === 'suspended' ? 'active' : 'suspended'
@@ -996,7 +1035,7 @@ const AdminUserProfile = () => {
             {modal === 'credit' && (
               <>
                 <h3>Add Credit</h3>
-                <p>Current balance: {Number(user.credits || 0).toLocaleString()} credits</p>
+                <p>Current balance: {formatWalletCredits(user.credits)}</p>
                 <label>Credits to add</label>
                 <input
                   type="number"
@@ -1004,17 +1043,17 @@ const AdminUserProfile = () => {
                   value={creditDraft}
                   onChange={(e) => setCreditDraft(e.target.value)}
                 />
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
-                    className="um-btn primary"
+                    className="udp-mbtn gold"
                     onClick={() => {
                       const add = Math.max(0, parseInt(creditDraft, 10) || 0)
                       if (!add) return showToast('Enter a credit amount')
                       patchMeta({ credits: Number(user.credits || 0) + add })
                       setModal(null)
-                      showToast(`Added ${add.toLocaleString()} credits`)
+                      showToast(`Added ${formatWalletCredits(add)} wallet credit`)
                     }}
                   >
                     Add Credits
@@ -1030,10 +1069,10 @@ const AdminUserProfile = () => {
                   <>
                     <p>Temporary password for <strong>{user.email}</strong>:</p>
                     <p><code>{resetResult}</code></p>
-                    <div className="um-modal-actions">
+                    <div className="udp-modal-foot">
                       <button
                         type="button"
-                        className="um-btn"
+                        className="udp-mbtn"
                         onClick={() => {
                           navigator.clipboard?.writeText(resetResult)
                           showToast('Password copied')
@@ -1041,17 +1080,17 @@ const AdminUserProfile = () => {
                       >
                         Copy
                       </button>
-                      <button type="button" className="um-btn primary" onClick={() => { setModal(null); setResetResult(null) }}>Done</button>
+                      <button type="button" className="udp-mbtn gold" onClick={() => { setModal(null); setResetResult(null) }}>Done</button>
                     </div>
                   </>
                 ) : (
                   <>
                     <p>Generate a temporary password for {user.email || 'this user'}?</p>
-                    <div className="um-modal-actions">
-                      <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                    <div className="udp-modal-foot">
+                      <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                       <button
                         type="button"
-                        className="um-btn primary"
+                        className="udp-mbtn gold"
                         disabled={resetPasswordMutation.isPending}
                         onClick={async () => {
                           try {
@@ -1080,11 +1119,11 @@ const AdminUserProfile = () => {
                   Open the live site as <strong>{user.name || user.email}</strong>?
                   A short-lived support session token will be created.
                 </p>
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
-                    className="um-btn primary"
+                    className="udp-mbtn gold"
                     disabled={impersonateMutation.isPending}
                     onClick={async () => {
                       try {
@@ -1112,11 +1151,11 @@ const AdminUserProfile = () => {
                 <p>
                   Permanently delete <strong>{user.name || user.email}</strong>? This cannot be undone.
                 </p>
-                <div className="um-modal-actions">
-                  <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
+                <div className="udp-modal-foot">
+                  <button type="button" className="udp-mbtn" onClick={() => setModal(null)}>Cancel</button>
                   <button
                     type="button"
-                    className="um-btn danger"
+                    className="udp-mbtn rosebtn"
                     disabled={deleteUserMutation.isPending}
                     onClick={async () => {
                       try {
@@ -1138,7 +1177,7 @@ const AdminUserProfile = () => {
         </div>
       )}
 
-      {toast && <div className="um-toast" role="status">{toast}</div>}
+      {toast && <div className="udp-toast" role="status"><i aria-hidden="true" /><span>{toast}</span></div>}
     </div>
   )
 }

@@ -167,6 +167,14 @@ const AdminLayout = () => {
     setOpenSection(match?.id ?? null)
   }, [location.pathname, location.search])
 
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth <= 900) setSidebarOpen(false)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   const handleLogout = async () => {
     await logout()
     navigate('/login')

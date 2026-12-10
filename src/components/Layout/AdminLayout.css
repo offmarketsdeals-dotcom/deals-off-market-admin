@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 .admin-shell {
-  --gold: #B68A37;
-  --gold-soft: #FBF7EC;
+  --gold: #B45309;
+  --gold-soft: #FFFBEB;
   --navy: #2F4050;
   --ink: #111827;
   --muted: #6B7280;
   --border: #ECEEF2;
   --page: #F7F8FA;
-  --sidebar-w: 250px;
+  --sidebar-w: 256px;
   --sidebar-collapsed: 72px;
 
   display: flex;
@@ -279,9 +279,11 @@
 }
 
 .sidebar-link.active {
-  background: var(--gold-soft);
-  color: var(--gold);
+  background: rgba(255, 251, 235, 0.95);
+  color: #451A03;
+  border: 1px solid rgba(253, 230, 138, 0.8);
   font-weight: 700;
+  box-shadow: 0 1px rgba(0, 0, 0, 0.04);
 }
 
 .sidebar-link.active .sidebar-link-icon { color: var(--gold); }
@@ -430,34 +432,37 @@
   min-width: 0;
 }
 
-/* Global: admin data tables fill available width — no inner horizontal scroll on desktop */
-.admin-content .smsa-table-wrap,
-.admin-content .emc-table-wrap,
-.admin-content .paq-table-wrap,
-.admin-content .um-table-scroll,
-.admin-content .um-users-table-wrap,
-.admin-content .pm-table-wrap,
-.admin-content .pv-table-wrap,
-.admin-content .chm-table-wrap,
-.admin-content .ppi-table-wrap,
-.admin-content .table-wrapper {
-  /* `clip` (not `hidden`): hidden forces overflow-y to auto, which clipped the row ⋮ menus */
-  overflow-x: clip !important;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
+/* Global: admin data tables fill available width — no inner horizontal scroll on desktop.
+   Below 900px, consistency.css enables overflow-x: auto + readable min-widths. */
+@media (min-width: 901px) {
+  .admin-content .smsa-table-wrap,
+  .admin-content .emc-table-wrap,
+  .admin-content .paq-table-wrap,
+  .admin-content .um-table-scroll,
+  .admin-content .um-users-table-wrap,
+  .admin-content .pm-table-wrap,
+  .admin-content .pv-table-wrap,
+  .admin-content .chm-table-wrap,
+  .admin-content .ppi-table-wrap,
+  .admin-content .table-wrapper {
+    /* `clip` (not `hidden`): hidden forces overflow-y to auto, which clipped the row ⋮ menus */
+    overflow-x: clip !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
 
-.admin-content .smsa-table,
-.admin-content .emc-table,
-.admin-content .paq-table,
-.admin-content .um-table,
-.admin-content .chm-table,
-.admin-content .admin-table {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100%;
-  table-layout: fixed;
+  .admin-content .smsa-table,
+  .admin-content .emc-table,
+  .admin-content .paq-table,
+  .admin-content .um-table,
+  .admin-content .chm-table,
+  .admin-content .admin-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: fixed;
+  }
 }
 
 .admin-content .smsa-table th,
@@ -498,7 +503,7 @@
     position: fixed;
     left: 0;
     top: 0;
-    width: 250px;
+    width: 256px;
     z-index: 40;
     box-shadow: 0 8px 40px rgba(17, 24, 39, 0.12);
   }
