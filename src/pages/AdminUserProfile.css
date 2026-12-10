@@ -106,7 +106,7 @@
 .udp-more { position: relative; }
 .udp-more-scrim { position: fixed; inset: 0; z-index: 40; }
 .udp-more-menu {
-  position: absolute; right: 0; top: 100%; margin-top: 6px; width: 208px; z-index: 41; padding: 6px 0;
+  position: absolute; right: 0; top: 100%; margin-top: 6px; width: 228px; max-height: min(70vh, 520px); overflow-y: auto; z-index: 41; padding: 6px 0;
   background: #fff; border: 1px solid rgba(226,232,240,.9); border-radius: 12px; font-size: 12px;
   box-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1);
 }

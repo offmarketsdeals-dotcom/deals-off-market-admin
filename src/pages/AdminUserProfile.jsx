@@ -284,18 +284,39 @@ const AdminUserProfile = () => {
     showToast('User data exported')
   }
 
+  const sendEmail = () => {
+    if (!user?.email) return showToast('No email on file')
+    window.open(`mailto:${user.email}`)
+  }
+  const sendSms = () => {
+    if (!user?.phone) return showToast('No phone on file')
+    window.open(`sms:${user.phone}`)
+  }
+
   const quickActions = [
-    { id: 'edit', label: 'Edit User', run: openEdit },
-    { id: 'suspend', label: user?.status === 'suspended' ? 'Reactivate Account' : 'Suspend / Pause Account', run: openSuspend },
+    { id: 'edit', label: 'Edit User', icon: L.pencil(14), run: openEdit },
+    {
+      id: 'suspend',
+      label: user?.status === 'suspended' ? 'Reactivate Account' : 'Deactivate User',
+      icon: L.ban(14),
+      run: openSuspend,
+    },
+    {
+      id: 'properties',
+      label: 'View Properties',
+      icon: L.building(14),
+      run: () => changeTab('properties'),
+    },
     {
       id: 'login',
       label: 'Login as User',
+      icon: L.key(14),
       run: () => {
         setResetResult(null)
         setModal('impersonate')
       },
     },
-    { id: 'message', label: 'Message User', run: () => openMessageUser() },
+    { id: 'message', label: 'Message User', icon: L.message(14), run: () => openMessageUser() },
     {
       id: 'coupon',
       label: 'Give Promo Coupon',
@@ -303,10 +324,10 @@ const AdminUserProfile = () => {
       tone: 'amber',
       run: () => setModal('coupon'),
     },
-    { id: 'upgrade', label: 'Upgrade Subscription', icon: L.gem(14), tone: 'purple', run: openUpgrade },
+    { id: 'upgrade', label: 'Upgrade Plan', icon: L.gem(14), tone: 'purple', run: openUpgrade },
     {
       id: 'reset',
-      label: 'Send Password Reset',
+      label: 'Reset Password',
       icon: L.refresh(14),
       run: () => {
         setResetResult(null)
@@ -318,14 +339,25 @@ const AdminUserProfile = () => {
       id: 'email',
       label: 'Send Email',
       icon: L.mail(14),
-      run: () => {
-        if (!user.email) return showToast('No email on file')
-        window.open(`mailto:${user.email}`)
-      },
+      run: sendEmail,
+    },
+    {
+      id: 'sms',
+      label: 'Send SMS',
+      icon: L.smartphone(14),
+      tone: 'amber',
+      run: sendSms,
     },
     { id: 'export', label: 'Export Data', icon: L.download(14), run: exportUserData },
-    { id: 'logs', label: 'View Activity Log', icon: L.history(14), run: () => changeTab('activity') },
-    { id: 'suspend-menu', label: user?.status === 'suspended' ? 'Reactivate Account' : 'Suspend / Pause Account', icon: L.ban(14), danger: true, divider: true, run: openSuspend },
+    { id: 'logs', label: 'View Logs', icon: L.history(14), run: () => changeTab('activity') },
+    {
+      id: 'suspend-menu',
+      label: user?.status === 'suspended' ? 'Reactivate Account' : 'Deactivate User',
+      icon: L.ban(14),
+      danger: true,
+      divider: true,
+      run: openSuspend,
+    },
     { id: 'delete', label: 'Delete User', icon: L.trash(14), danger: true, run: () => setModal('delete') },
   ]
 
@@ -406,6 +438,12 @@ const AdminUserProfile = () => {
         <div className="udp-head-actions">
           <button type="button" className="udp-btn indigo" onClick={() => quickActions.find((x) => x.id === 'login').run()}>
             {L.key(14)} Login as User
+          </button>
+          <button type="button" className="udp-btn white" onClick={sendEmail} title={user.email ? 'Send Email' : 'No email on file'}>
+            {L.mail(14)} Send Email
+          </button>
+          <button type="button" className="udp-btn amber-outline" onClick={sendSms} title={user.phone ? 'Send SMS' : 'No phone on file'}>
+            {L.smartphone(14)} Send SMS
           </button>
           <button type="button" className="udp-btn white" onClick={() => openMessageUser()}>
             {L.send(14)} Send Message
@@ -514,8 +552,8 @@ const AdminUserProfile = () => {
                   if (!digits) return showToast('No phone on file')
                   window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer')
                 }}>{L.whatsapp(16)}</button>
-                <button type="button" className="blue" title="Send Email" aria-label="Send Email" onClick={() => user.email ? window.open(`mailto:${user.email}`) : showToast('No email on file')}>{L.mail(16)}</button>
-                <button type="button" className="amber" title="Send SMS" aria-label="Send SMS" onClick={() => user.phone ? window.open(`sms:${user.phone}`) : showToast('No phone on file')}>{L.smartphone(16)}</button>
+                <button type="button" className="blue" title="Send Email" aria-label="Send Email" onClick={sendEmail}>{L.mail(16)}</button>
+                <button type="button" className="amber" title="Send SMS" aria-label="Send SMS" onClick={sendSms}>{L.smartphone(16)}</button>
               </div>
             </section>
 
