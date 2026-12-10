@@ -774,7 +774,7 @@ const AdminUsers = () => {
         variant="profile"
         coverSrc="/user-profile-slider-bg.jpeg"
         title={drawerUser?.name || 'User'}
-        subtitle={[drawerUser?.role, drawerUser?.subscription ? `${drawerUser.subscription} Plan` : null].filter(Boolean).join(' · ')}
+        subtitle={[drawerUser?.role, drawerUser?.subscription ? `${drawerUser.subscription} Plan` : null].filter(Boolean).join(' - ')}
         badge={drawerUser?.status}
         avatar={drawerUser ? { src: drawerUser.imgUrl, fallback: (drawerUser.name || '?').charAt(0).toUpperCase() } : undefined}
         tabs={[

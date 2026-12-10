@@ -67,7 +67,7 @@ const AdminDrawer = ({
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : 'Details'}
       >
-        {(onPrev || onNext) && (
+        {!isProfile && (onPrev || onNext) && (
           <div className="adrawer-nav">
             <button type="button" disabled={!onPrev} onClick={onPrev} title={prevLabel || 'Previous'}>
               ← {prevLabel || 'Prev'}
@@ -82,90 +82,114 @@ const AdminDrawer = ({
           <>
             <div
               className="adrawer-cover"
-              style={coverSrc ? {
-                backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.22)), url(${coverSrc})`,
-              } : undefined}
+              style={coverSrc ? { backgroundImage: `url(${coverSrc})` } : undefined}
             >
               <button type="button" className="adrawer-cover-close" onClick={onClose} aria-label="Close">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
 
-            <div className="adrawer-profile">
-              <div className="adrawer-profile-avatar">
-                {avatar?.src ? (
-                  <img src={avatar.src} alt="" />
-                ) : (
-                  <span>{avatar?.fallback || '?'}</span>
-                )}
-              </div>
-              <div className="adrawer-profile-meta">
-                <div className="adrawer-profile-title">
-                  <h2>{title}</h2>
-                  {badge != null && badge !== '' && (
-                    <span className={`adrawer-status ${String(badge).toLowerCase()}`}>{badge}</span>
+            <div className="adrawer-sheet">
+              <div className="adrawer-profile">
+                <div className="adrawer-profile-avatar">
+                  {avatar?.src ? (
+                    <img src={avatar.src} alt="" />
+                  ) : (
+                    <span>{avatar?.fallback || '?'}</span>
                   )}
                 </div>
-                {subtitle && <div className="adrawer-profile-sub">{subtitle}</div>}
+                <div className="adrawer-profile-meta">
+                  <div className="adrawer-profile-title">
+                    <h2>{title}</h2>
+                    {badge != null && badge !== '' && (
+                      <span className={`adrawer-status ${String(badge).toLowerCase()}`}>{badge}</span>
+                    )}
+                  </div>
+                  {subtitle && <div className="adrawer-profile-sub">{subtitle}</div>}
+                </div>
+                <div className="adrawer-profile-actions">
+                  {contactActions}
+                  {actions}
+                </div>
               </div>
-              <div className="adrawer-profile-actions">
-                {contactActions}
-                {actions}
-              </div>
+
+              {tabs && tabs.length > 0 && (
+                <div className="adrawer-tabs" role="tablist">
+                  {tabs.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      className={activeTab === t.id ? 'active' : ''}
+                      aria-selected={activeTab === t.id}
+                      aria-label={t.label}
+                      title={t.label}
+                      onClick={() => onTabChange(t.id)}
+                    >
+                      {t.icon}
+                      <span>{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="adrawer-body">{children}</div>
             </div>
           </>
         ) : (
-          <header className="adrawer-head">
-            <div className="adrawer-head-left">
-              {avatar && (
-                <div className="adrawer-avatar">
-                  {avatar.src ? (
-                    <img src={avatar.src} alt="" />
-                  ) : (
-                    <span>{avatar.fallback || '?'}</span>
-                  )}
+          <>
+            <header className="adrawer-head">
+              <div className="adrawer-head-left">
+                {avatar && (
+                  <div className="adrawer-avatar">
+                    {avatar.src ? (
+                      <img src={avatar.src} alt="" />
+                    ) : (
+                      <span>{avatar.fallback || '?'}</span>
+                    )}
+                  </div>
+                )}
+                <div className="adrawer-head-meta">
+                  <div className="adrawer-title">
+                    {title}
+                    {badge && <span className="adrawer-badge">{badge}</span>}
+                  </div>
+                  {subtitle && <div className="adrawer-subtitle">{subtitle}</div>}
                 </div>
-              )}
-              <div className="adrawer-head-meta">
-                <div className="adrawer-title">
-                  {title}
-                  {badge && <span className="adrawer-badge">{badge}</span>}
-                </div>
-                {subtitle && <div className="adrawer-subtitle">{subtitle}</div>}
               </div>
-            </div>
-            <div className="adrawer-head-right">
-              {actions}
-              <button type="button" className="adrawer-close" onClick={onClose} aria-label="Close">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            </div>
-          </header>
-        )}
+              <div className="adrawer-head-right">
+                {actions}
+                <button type="button" className="adrawer-close" onClick={onClose} aria-label="Close">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            </header>
 
-        {tabs && tabs.length > 0 && (
-          <div className="adrawer-tabs" role="tablist">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                className={activeTab === t.id ? 'active' : ''}
-                aria-selected={activeTab === t.id}
-                onClick={() => onTabChange(t.id)}
-              >
-                {t.icon}
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
+            {tabs && tabs.length > 0 && (
+              <div className="adrawer-tabs" role="tablist">
+                {tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    className={activeTab === t.id ? 'active' : ''}
+                    aria-selected={activeTab === t.id}
+                    onClick={() => onTabChange(t.id)}
+                  >
+                    {t.icon}
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
-        <div className="adrawer-body">{children}</div>
+            <div className="adrawer-body">{children}</div>
+          </>
+        )}
       </aside>
     </>
   )
