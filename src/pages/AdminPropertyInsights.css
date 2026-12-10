@@ -208,10 +208,21 @@
 }
 
 .ppi-kpi {
-  border: 1px solid color-mix(in srgb, var(--kpi, #3B82F6) 18%, #fff);
-  border-radius: 10px;
-  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--kpi, #3B82F6) 28%, #fff);
+  border-radius: 16px;
+  padding: 12px 14px;
   min-width: 0;
+  min-height: 96px;
+  background: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--kpi, #3B82F6) 14%, #fff),
+    #fff,
+    color-mix(in srgb, var(--kpi, #3B82F6) 7%, #fff)
+  );
+  box-shadow: 0 1px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .ppi-kpi-top {
@@ -231,7 +242,7 @@
 .ppi-kpi-label {
   font-size: 11px;
   font-weight: 700;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--kpi, #3B82F6) 75%, #0F172A);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

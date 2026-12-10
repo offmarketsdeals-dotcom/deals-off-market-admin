@@ -246,7 +246,7 @@
 .udp-market { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .udp-market-box {
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px;
-  border-radius: 16px; border: 1px solid var(--edge); background: linear-gradient(to bottom, var(--from), var(--to));
+  border-radius: 16px; border: 1px solid var(--edge); background: linear-gradient(to bottom right, var(--from), #fff, var(--to));
   transition: box-shadow .15s;
 }
 .udp-market-box:hover { box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }

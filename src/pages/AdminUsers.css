@@ -23,16 +23,46 @@
 
 .um * { box-sizing: border-box; }
 
-.t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
-.t-purple { --tint: #F5F3FF; --tone: #7C3AED; --edge: #EDE9FE; }
-.t-orange { --tint: #FFF7ED; --tone: #EA580C; --edge: #FFEDD5; }
-.t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
-.t-teal   { --tint: #F0FDFA; --tone: #0D9488; --edge: #CCFBF1; }
-.t-pink   { --tint: #FDF2F8; --tone: #DB2777; --edge: #FCE7F3; }
-.t-cyan   { --tint: #ECFEFF; --tone: #0891B2; --edge: #CFFAFE; }
-.t-gold   { --tint: #FBF7EC; --tone: #B68A37; --edge: #F1E4C6; }
-.t-red    { --tint: #FEF2F2; --tone: #DC2626; --edge: #FEE2E2; }
-.t-gray   { --tint: #F3F4F6; --tone: #6B7280; --edge: #E5E7EB; }
+.t-blue {
+  --tint: #EFF6FF; --tone: #0369A1; --edge: rgba(186, 230, 253, 0.8);
+  --from: rgba(240, 249, 255, 0.95); --to: rgba(239, 246, 255, 0.45); --chip: rgba(14, 165, 233, 0.12);
+}
+.t-purple {
+  --tint: #F5F3FF; --tone: #6D28D9; --edge: rgba(221, 214, 254, 0.8);
+  --from: rgba(245, 243, 255, 0.9); --to: rgba(250, 245, 255, 0.4); --chip: rgba(139, 92, 246, 0.12);
+}
+.t-orange {
+  --tint: #FFF7ED; --tone: #C2410C; --edge: rgba(253, 186, 116, 0.8);
+  --from: rgba(255, 247, 237, 0.9); --to: rgba(255, 251, 235, 0.4); --chip: rgba(249, 115, 22, 0.15);
+}
+.t-green {
+  --tint: #F0FDF4; --tone: #047857; --edge: rgba(167, 243, 208, 0.8);
+  --from: rgba(236, 253, 245, 0.95); --to: rgba(240, 253, 250, 0.45); --chip: rgba(16, 185, 129, 0.12);
+}
+.t-teal {
+  --tint: #F0FDFA; --tone: #0F766E; --edge: rgba(153, 246, 228, 0.8);
+  --from: rgba(240, 253, 250, 0.9); --to: rgba(236, 253, 245, 0.4); --chip: rgba(20, 184, 166, 0.12);
+}
+.t-pink {
+  --tint: #FDF2F8; --tone: #BE123C; --edge: rgba(254, 205, 211, 0.8);
+  --from: rgba(255, 241, 242, 0.9); --to: rgba(253, 242, 248, 0.4); --chip: rgba(244, 63, 94, 0.12);
+}
+.t-cyan {
+  --tint: #ECFEFF; --tone: #0E7490; --edge: rgba(165, 243, 252, 0.8);
+  --from: rgba(236, 254, 255, 0.9); --to: rgba(240, 249, 255, 0.4); --chip: rgba(6, 182, 212, 0.12);
+}
+.t-gold {
+  --tint: #FBF7EC; --tone: #92400E; --edge: rgba(253, 230, 138, 0.85);
+  --from: rgba(255, 251, 235, 0.95); --to: rgba(255, 247, 237, 0.45); --chip: rgba(245, 158, 11, 0.15);
+}
+.t-red {
+  --tint: #FEF2F2; --tone: #BE123C; --edge: rgba(254, 202, 202, 0.85);
+  --from: rgba(254, 242, 242, 0.95); --to: rgba(255, 241, 242, 0.45); --chip: rgba(239, 68, 68, 0.12);
+}
+.t-gray {
+  --tint: #F3F4F6; --tone: #334155; --edge: rgba(226, 232, 240, 0.9);
+  --from: rgba(241, 245, 249, 0.9); --to: rgba(248, 250, 252, 0.6); --chip: rgba(100, 116, 139, 0.12);
+}
 
 /* ---------- Header ---------- */
 .um-head {
@@ -111,14 +141,17 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--radius);
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px;
+  min-height: 96px;
+  border-radius: 16px;
   border: 1px solid var(--edge);
-  background: var(--tint);
+  background: linear-gradient(to bottom right, var(--from, var(--tint)), #fff, var(--to, var(--tint)));
+  box-shadow: 0 1px rgba(0, 0, 0, 0.04);
   font-family: inherit;
   text-align: left;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   width: 100%;
   box-sizing: border-box;
   appearance: none;
@@ -128,7 +161,8 @@
 
 .um-kpi.is-link { cursor: pointer; }
 .um-kpi.is-link:hover {
-  transform: translateY(-2px);
+  filter: brightness(0.99);
+  transform: translateY(-1px);
   box-shadow: 0 10px 24px rgba(17, 24, 39, 0.07);
 }
 
@@ -146,40 +180,44 @@
 .um-kpi-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   width: 100%;
 }
 
 .um-kpi-icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: var(--chip, #fff);
   color: var(--tone);
   flex-shrink: 0;
 }
 
 .um-kpi-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--tone);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .um-kpi-value {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--ink);
+  line-height: 1.1;
+  color: #0F172A;
 }
 
 .um-kpi-delta {
   font-size: 11px;
   font-weight: 700;
 }
-.um-kpi-delta.up { color: #16A34A; }
+.um-kpi-delta.up { color: #047857; }
 .um-kpi-delta.down { color: #DC2626; }
 
 /* ---------- Toolbar ---------- */

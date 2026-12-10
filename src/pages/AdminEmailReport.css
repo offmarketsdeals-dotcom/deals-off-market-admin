@@ -136,14 +136,17 @@
 }
 
 .emc-kpi {
-  background: var(--tint, #F9FAFB);
+  background: linear-gradient(to bottom right, var(--from, var(--tint, #F9FAFB)), #fff, var(--to, var(--tint, #F9FAFB)));
   border: 1px solid var(--edge, #E5E7EB);
-  border-radius: 10px;
+  border-radius: 16px;
   padding: 12px 14px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  box-shadow: 0 1px rgba(0, 0, 0, 0.04);
+  min-height: 96px;
+  justify-content: space-between;
 }
 
 .emc-kpi em {
@@ -176,13 +179,34 @@
 .emc-kpi .down { color: #DC2626; }
 .emc-kpi .sub { display: block; font-size: 11px; color: var(--faint); margin-top: 1px; }
 
-.emc-kpi.t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
-.emc-kpi.t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
-.emc-kpi.t-teal   { --tint: #F0FDFA; --tone: #0D9488; --edge: #CCFBF1; }
-.emc-kpi.t-purple { --tint: #F5F3FF; --tone: #7C3AED; --edge: #EDE9FE; }
-.emc-kpi.t-orange { --tint: #FFF7ED; --tone: #EA580C; --edge: #FFEDD5; }
-.emc-kpi.t-gold   { --tint: #FBF7EC; --tone: #B68A37; --edge: #F1E4C6; }
-.emc-kpi.t-indigo { --tint: #EEF2FF; --tone: #4F46E5; --edge: #E0E7FF; }
+.emc-kpi.t-blue {
+  --tint: #EFF6FF; --tone: #0369A1; --edge: rgba(186, 230, 253, 0.8);
+  --from: rgba(240, 249, 255, 0.95); --to: rgba(239, 246, 255, 0.45);
+}
+.emc-kpi.t-green {
+  --tint: #F0FDF4; --tone: #047857; --edge: rgba(167, 243, 208, 0.8);
+  --from: rgba(236, 253, 245, 0.95); --to: rgba(240, 253, 250, 0.45);
+}
+.emc-kpi.t-teal {
+  --tint: #F0FDFA; --tone: #0F766E; --edge: rgba(153, 246, 228, 0.8);
+  --from: rgba(240, 253, 250, 0.9); --to: rgba(236, 253, 245, 0.4);
+}
+.emc-kpi.t-purple {
+  --tint: #F5F3FF; --tone: #6D28D9; --edge: rgba(221, 214, 254, 0.8);
+  --from: rgba(245, 243, 255, 0.9); --to: rgba(250, 245, 255, 0.4);
+}
+.emc-kpi.t-orange {
+  --tint: #FFF7ED; --tone: #C2410C; --edge: rgba(253, 186, 116, 0.8);
+  --from: rgba(255, 247, 237, 0.9); --to: rgba(255, 251, 235, 0.4);
+}
+.emc-kpi.t-gold {
+  --tint: #FBF7EC; --tone: #92400E; --edge: rgba(253, 230, 138, 0.85);
+  --from: rgba(255, 251, 235, 0.95); --to: rgba(255, 247, 237, 0.45);
+}
+.emc-kpi.t-indigo {
+  --tint: #EEF2FF; --tone: #4338CA; --edge: rgba(199, 210, 254, 0.8);
+  --from: rgba(238, 242, 255, 0.9); --to: rgba(245, 243, 255, 0.4);
+}
 
 /* Layout — rail always present on this page */
 .emc-layout {

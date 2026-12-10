@@ -434,7 +434,7 @@ export default function AdminPropertyInsights() {
       {/* KPI row */}
       <div className="ppi-kpis">
         {kpis.map((k) => (
-          <div key={k.label} className="ppi-kpi" style={{ '--kpi': k.color, background: k.bg }}>
+          <div key={k.label} className="ppi-kpi" style={{ '--kpi': k.color }}>
             <div className="ppi-kpi-top">
               <span className="ppi-kpi-dot" style={{ background: k.color }} />
               <span className="ppi-kpi-label">{k.label}</span>

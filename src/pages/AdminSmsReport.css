@@ -113,14 +113,20 @@
 }
 
 .smsa-kpi {
-  background: var(--tint, #F9FAFB);
+  background: linear-gradient(to bottom right, var(--from, var(--tint, #F9FAFB)), #fff, var(--to, var(--tint, #F9FAFB)));
   border: 1px solid var(--edge, #E5E7EB);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: 16px;
+  padding: 12px 14px;
   min-width: 0;
+  min-height: 96px;
   text-align: left;
   font: inherit;
   color: inherit;
+  box-shadow: 0 1px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .smsa-kpi.clickable {
@@ -166,14 +172,38 @@
 .smsa-kpi .up { font-size: 11px; font-weight: 700; color: #16A34A; }
 .smsa-kpi .down { font-size: 11px; font-weight: 700; color: #DC2626; }
 
-.smsa-kpi.t-blue   { --tint: #EFF6FF; --tone: #2563EB; --edge: #DBEAFE; }
-.smsa-kpi.t-green  { --tint: #F0FDF4; --tone: #16A34A; --edge: #DCFCE7; }
-.smsa-kpi.t-teal   { --tint: #F0FDFA; --tone: #0D9488; --edge: #CCFBF1; }
-.smsa-kpi.t-red    { --tint: #FEF2F2; --tone: #DC2626; --edge: #FEE2E2; }
-.smsa-kpi.t-purple { --tint: #F5F3FF; --tone: #7C3AED; --edge: #EDE9FE; }
-.smsa-kpi.t-indigo { --tint: #EEF2FF; --tone: #4F46E5; --edge: #E0E7FF; }
-.smsa-kpi.t-orange { --tint: #FFF7ED; --tone: #EA580C; --edge: #FFEDD5; }
-.smsa-kpi.t-gold   { --tint: #FBF7EC; --tone: #B68A37; --edge: #F1E4C6; }
+.smsa-kpi.t-blue {
+  --tint: #EFF6FF; --tone: #0369A1; --edge: rgba(186, 230, 253, 0.8);
+  --from: rgba(240, 249, 255, 0.95); --to: rgba(239, 246, 255, 0.45);
+}
+.smsa-kpi.t-green {
+  --tint: #F0FDF4; --tone: #047857; --edge: rgba(167, 243, 208, 0.8);
+  --from: rgba(236, 253, 245, 0.95); --to: rgba(240, 253, 250, 0.45);
+}
+.smsa-kpi.t-teal {
+  --tint: #F0FDFA; --tone: #0F766E; --edge: rgba(153, 246, 228, 0.8);
+  --from: rgba(240, 253, 250, 0.9); --to: rgba(236, 253, 245, 0.4);
+}
+.smsa-kpi.t-red {
+  --tint: #FEF2F2; --tone: #BE123C; --edge: rgba(254, 202, 202, 0.85);
+  --from: rgba(254, 242, 242, 0.95); --to: rgba(255, 241, 242, 0.45);
+}
+.smsa-kpi.t-purple {
+  --tint: #F5F3FF; --tone: #6D28D9; --edge: rgba(221, 214, 254, 0.8);
+  --from: rgba(245, 243, 255, 0.9); --to: rgba(250, 245, 255, 0.4);
+}
+.smsa-kpi.t-indigo {
+  --tint: #EEF2FF; --tone: #4338CA; --edge: rgba(199, 210, 254, 0.8);
+  --from: rgba(238, 242, 255, 0.9); --to: rgba(245, 243, 255, 0.4);
+}
+.smsa-kpi.t-orange {
+  --tint: #FFF7ED; --tone: #C2410C; --edge: rgba(253, 186, 116, 0.8);
+  --from: rgba(255, 247, 237, 0.9); --to: rgba(255, 251, 235, 0.4);
+}
+.smsa-kpi.t-gold {
+  --tint: #FBF7EC; --tone: #92400E; --edge: rgba(253, 230, 138, 0.85);
+  --from: rgba(255, 251, 235, 0.95); --to: rgba(255, 247, 237, 0.45);
+}
 
 /* Layout — always full width (no side rail squeezing tables) */
 .smsa-layout {
