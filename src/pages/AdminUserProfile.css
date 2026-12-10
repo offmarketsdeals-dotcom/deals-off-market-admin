@@ -253,10 +253,10 @@
 .udp-market-box .ico { width: 32px; height: 32px; margin-bottom: 8px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--ibg); color: var(--ifg); }
 .udp-market-box .num { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 24px; line-height: 32px; font-weight: 800; color: var(--num); }
 .udp-market-box .lbl { margin-top: 2px; font-size: 11px; line-height: 16px; font-weight: 600; color: var(--lbl); }
-.udp-market-box.blue   { --from: rgba(239,246,255,.9);  --to: rgba(238,242,255,.5); --edge: rgba(191,219,254,.7); --ibg: rgba(59,130,246,.1);  --ifg: #2563EB; --num: #172554; --lbl: rgba(29,78,216,.8); }
-.udp-market-box.purple { --from: rgba(250,245,255,.9);  --to: rgba(253,244,255,.5); --edge: rgba(233,213,255,.7); --ibg: rgba(168,85,247,.1);  --ifg: #9333EA; --num: #3B0764; --lbl: rgba(126,34,206,.8); }
-.udp-market-box.rose   { --from: rgba(255,241,242,.9);  --to: rgba(253,242,248,.5); --edge: rgba(254,205,211,.7); --ibg: rgba(244,63,94,.1);   --ifg: #E11D48; --num: #4C0519; --lbl: rgba(190,18,60,.8); }
-.udp-market-box.amber  { --from: rgba(255,251,235,.95); --to: rgba(255,247,237,.5); --edge: rgba(253,230,138,.8); --ibg: rgba(245,158,11,.15); --ifg: #D97706; --num: #451A03; --lbl: rgba(146,64,14,.8); }
+.udp-market-box.blue   { --from: #DBEAFE; --to: #E0E7FF; --edge: rgba(147,197,253,.95); --ibg: rgba(59,130,246,.22);  --ifg: #2563EB; --num: #172554; --lbl: #1D4ED8; }
+.udp-market-box.purple { --from: #EDE9FE; --to: #F3E8FF; --edge: rgba(196,181,253,.95); --ibg: rgba(168,85,247,.22);  --ifg: #9333EA; --num: #3B0764; --lbl: #7E22CE; }
+.udp-market-box.rose   { --from: #FFE4E6; --to: #FCE7F3; --edge: rgba(251,113,133,.85); --ibg: rgba(244,63,94,.22);   --ifg: #E11D48; --num: #4C0519; --lbl: #BE123C; }
+.udp-market-box.amber  { --from: #FEF3C7; --to: #FFEDD5; --edge: rgba(252,211,77,.95); --ibg: rgba(245,158,11,.26); --ifg: #D97706; --num: #451A03; --lbl: #92400E; }
 
 /* Empty state inside overview card */
 .udp-empty-state {

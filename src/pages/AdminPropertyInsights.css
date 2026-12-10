@@ -208,16 +208,16 @@
 }
 
 .ppi-kpi {
-  border: 1px solid color-mix(in srgb, var(--kpi, #3B82F6) 28%, #fff);
+  border: 1px solid color-mix(in srgb, var(--kpi, #3B82F6) 42%, #fff);
   border-radius: 16px;
   padding: 12px 14px;
   min-width: 0;
   min-height: 96px;
   background: linear-gradient(
     to bottom right,
-    color-mix(in srgb, var(--kpi, #3B82F6) 14%, #fff),
-    #fff,
-    color-mix(in srgb, var(--kpi, #3B82F6) 7%, #fff)
+    color-mix(in srgb, var(--kpi, #3B82F6) 28%, #fff) 0%,
+    color-mix(in srgb, var(--kpi, #3B82F6) 12%, #fff) 46%,
+    color-mix(in srgb, var(--kpi, #3B82F6) 22%, #fff) 100%
   );
   box-shadow: 0 1px rgba(0, 0, 0, 0.04);
   display: flex;

@@ -48,9 +48,9 @@
   border: 1px solid var(--edge, var(--ui-border));
   background: linear-gradient(
     to bottom right,
-    var(--from, var(--tint, #fff)),
-    #fff,
-    var(--to, var(--tint, #fff))
+    var(--from, var(--tint, #fff)) 0%,
+    color-mix(in srgb, var(--from, #fff) 42%, #fff) 46%,
+    var(--to, var(--tint, #fff)) 100%
   );
   box-shadow: 0 1px rgba(0, 0, 0, 0.04);
   color: var(--ui-ink);

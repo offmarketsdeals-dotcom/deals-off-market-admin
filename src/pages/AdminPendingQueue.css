@@ -159,7 +159,7 @@
   border-radius: 16px;
   padding: 14px;
   border: 1px solid var(--edge);
-  background: linear-gradient(135deg, var(--from) 0%, #fff 50%, var(--to) 100%);
+  background: linear-gradient(135deg, var(--from) 0%, color-mix(in srgb, var(--from) 42%, #fff) 46%, var(--to) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -219,32 +219,32 @@
 }
 
 .paq-kpi.t-sky {
-  --edge: rgba(186, 230, 253, 0.8); --from: rgba(240, 249, 255, 0.95); --to: rgba(239, 246, 255, 0.5);
-  --label: rgba(7, 89, 133, 0.85); --chip: rgba(14, 165, 233, 0.12); --tone: #0369A1; --sub: rgba(3, 105, 161, 0.75);
+  --edge: rgba(125, 211, 252, 0.95); --from: #E0F2FE; --to: #DBEAFE;
+  --label: #0369A1; --chip: rgba(14, 165, 233, 0.22); --tone: #0369A1; --sub: #0E7490;
 }
 .paq-kpi.t-rose {
-  --edge: rgba(254, 205, 211, 0.8); --from: rgba(255, 241, 242, 0.95); --to: rgba(254, 242, 242, 0.45);
-  --label: rgba(159, 18, 57, 0.85); --chip: rgba(244, 63, 94, 0.12); --tone: #BE123C; --sub: rgba(190, 18, 60, 0.75);
+  --edge: rgba(251, 113, 133, 0.85); --from: #FFE4E6; --to: #FCE7F3;
+  --label: #BE123C; --chip: rgba(244, 63, 94, 0.22); --tone: #BE123C; --sub: #BE123C;
 }
 .paq-kpi.t-indigo {
-  --edge: rgba(199, 210, 254, 0.8); --from: rgba(238, 242, 255, 0.9); --to: rgba(239, 246, 255, 0.4);
-  --label: rgba(55, 48, 163, 0.85); --chip: rgba(99, 102, 241, 0.12); --tone: #4338CA; --sub: rgba(67, 56, 202, 0.75);
+  --edge: rgba(165, 180, 252, 0.95); --from: #E0E7FF; --to: #EDE9FE;
+  --label: #4338CA; --chip: rgba(99, 102, 241, 0.22); --tone: #4338CA; --sub: #4338CA;
 }
 .paq-kpi.t-amber {
-  --edge: rgba(253, 230, 138, 0.85); --from: rgba(255, 251, 235, 0.95); --to: rgba(254, 252, 232, 0.45);
-  --label: rgba(120, 53, 15, 0.85); --chip: rgba(245, 158, 11, 0.15); --tone: #92400E; --sub: rgba(146, 64, 14, 0.75);
+  --edge: rgba(252, 211, 77, 0.95); --from: #FEF3C7; --to: #FFEDD5;
+  --label: #92400E; --chip: rgba(245, 158, 11, 0.26); --tone: #92400E; --sub: #B45309;
 }
 .paq-kpi.t-violet {
-  --edge: rgba(221, 214, 254, 0.8); --from: rgba(245, 243, 255, 0.9); --to: rgba(250, 245, 255, 0.4);
-  --label: rgba(91, 33, 182, 0.85); --chip: rgba(139, 92, 246, 0.12); --tone: #6D28D9; --sub: var(--s400);
+  --edge: rgba(196, 181, 253, 0.95); --from: #EDE9FE; --to: #F3E8FF;
+  --label: #6D28D9; --chip: rgba(139, 92, 246, 0.22); --tone: #6D28D9; --sub: var(--s400);
 }
 .paq-kpi.t-emerald {
-  --edge: rgba(167, 243, 208, 0.8); --from: rgba(236, 253, 245, 0.95); --to: rgba(240, 253, 250, 0.45);
-  --label: rgba(6, 95, 70, 0.85); --chip: rgba(16, 185, 129, 0.12); --tone: #047857; --sub: rgba(4, 120, 87, 0.75);
+  --edge: rgba(110, 231, 183, 0.95); --from: #D1FAE5; --to: #CCFBF1;
+  --label: #047857; --chip: rgba(16, 185, 129, 0.22); --tone: #047857; --sub: #047857;
 }
 .paq-kpi.t-cyan {
-  --edge: rgba(165, 243, 252, 0.8); --from: rgba(236, 254, 255, 0.9); --to: rgba(240, 249, 255, 0.45);
-  --label: rgba(22, 78, 99, 0.85); --chip: rgba(6, 182, 212, 0.12); --tone: #0E7490; --sub: var(--s400);
+  --edge: rgba(103, 232, 249, 0.95); --from: #CFFAFE; --to: #E0F2FE;
+  --label: #0E7490; --chip: rgba(6, 182, 212, 0.22); --tone: #0E7490; --sub: var(--s400);
 }
 
 .paq-kpi-val.is-na { font-size: 20px; line-height: 28px; }

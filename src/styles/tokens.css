@@ -55,46 +55,46 @@
 
 /* Tone palette: --tint (solid chips), --from/--to (KPI gradient), --chip (icon wash), --tone, --edge */
 .ui-t-blue {
-  --tint: #EFF6FF; --tone: #0369A1; --edge: rgba(186, 230, 253, 0.8);
-  --from: rgba(240, 249, 255, 0.95); --to: rgba(239, 246, 255, 0.45); --chip: rgba(14, 165, 233, 0.12);
+  --tint: #DBEAFE; --tone: #0369A1; --edge: rgba(125, 211, 252, 0.95);
+  --from: #E0F2FE; --to: #DBEAFE; --chip: rgba(14, 165, 233, 0.22);
 }
 .ui-t-purple {
-  --tint: #F5F3FF; --tone: #6D28D9; --edge: rgba(221, 214, 254, 0.8);
-  --from: rgba(245, 243, 255, 0.9); --to: rgba(250, 245, 255, 0.4); --chip: rgba(139, 92, 246, 0.12);
+  --tint: #EDE9FE; --tone: #6D28D9; --edge: rgba(196, 181, 253, 0.95);
+  --from: #EDE9FE; --to: #F3E8FF; --chip: rgba(139, 92, 246, 0.22);
 }
 .ui-t-orange {
-  --tint: #FFF7ED; --tone: #C2410C; --edge: rgba(253, 186, 116, 0.8);
-  --from: rgba(255, 247, 237, 0.9); --to: rgba(255, 251, 235, 0.4); --chip: rgba(249, 115, 22, 0.15);
+  --tint: #FFEDD5; --tone: #C2410C; --edge: rgba(253, 186, 116, 0.95);
+  --from: #FFEDD5; --to: #FEF3C7; --chip: rgba(249, 115, 22, 0.24);
 }
 .ui-t-green {
-  --tint: #F0FDF4; --tone: #047857; --edge: rgba(167, 243, 208, 0.8);
-  --from: rgba(236, 253, 245, 0.95); --to: rgba(240, 253, 250, 0.45); --chip: rgba(16, 185, 129, 0.12);
+  --tint: #DCFCE7; --tone: #047857; --edge: rgba(110, 231, 183, 0.95);
+  --from: #D1FAE5; --to: #CCFBF1; --chip: rgba(16, 185, 129, 0.22);
 }
 .ui-t-teal {
-  --tint: #F0FDFA; --tone: #0F766E; --edge: rgba(153, 246, 228, 0.8);
-  --from: rgba(240, 253, 250, 0.9); --to: rgba(236, 253, 245, 0.4); --chip: rgba(20, 184, 166, 0.12);
+  --tint: #CCFBF1; --tone: #0F766E; --edge: rgba(94, 234, 212, 0.95);
+  --from: #CCFBF1; --to: #D1FAE5; --chip: rgba(20, 184, 166, 0.22);
 }
 .ui-t-pink {
-  --tint: #FDF2F8; --tone: #BE123C; --edge: rgba(254, 205, 211, 0.8);
-  --from: rgba(255, 241, 242, 0.9); --to: rgba(253, 242, 248, 0.4); --chip: rgba(244, 63, 94, 0.12);
+  --tint: #FCE7F3; --tone: #BE123C; --edge: rgba(251, 113, 133, 0.85);
+  --from: #FFE4E6; --to: #FCE7F3; --chip: rgba(244, 63, 94, 0.22);
 }
 .ui-t-red {
-  --tint: #FEF2F2; --tone: #BE123C; --edge: rgba(254, 202, 202, 0.85);
-  --from: rgba(254, 242, 242, 0.95); --to: rgba(255, 241, 242, 0.45); --chip: rgba(239, 68, 68, 0.12);
+  --tint: #FEE2E2; --tone: #B91C1C; --edge: rgba(252, 165, 165, 0.95);
+  --from: #FEE2E2; --to: #FFE4E6; --chip: rgba(239, 68, 68, 0.22);
 }
 .ui-t-indigo {
-  --tint: #EEF2FF; --tone: #4338CA; --edge: rgba(199, 210, 254, 0.8);
-  --from: rgba(238, 242, 255, 0.9); --to: rgba(245, 243, 255, 0.4); --chip: rgba(99, 102, 241, 0.12);
+  --tint: #E0E7FF; --tone: #4338CA; --edge: rgba(165, 180, 252, 0.95);
+  --from: #E0E7FF; --to: #EDE9FE; --chip: rgba(99, 102, 241, 0.22);
 }
 .ui-t-gold {
-  --tint: #FBF7EC; --tone: #92400E; --edge: rgba(253, 230, 138, 0.85);
-  --from: rgba(255, 251, 235, 0.95); --to: rgba(255, 247, 237, 0.45); --chip: rgba(245, 158, 11, 0.15);
+  --tint: #FEF3C7; --tone: #92400E; --edge: rgba(252, 211, 77, 0.95);
+  --from: #FEF3C7; --to: #FFEDD5; --chip: rgba(245, 158, 11, 0.26);
 }
 .ui-t-gray {
-  --tint: #F3F4F6; --tone: #334155; --edge: rgba(226, 232, 240, 0.9);
-  --from: rgba(241, 245, 249, 0.9); --to: rgba(248, 250, 252, 0.6); --chip: rgba(100, 116, 139, 0.12);
+  --tint: #E5E7EB; --tone: #334155; --edge: rgba(203, 213, 225, 0.95);
+  --from: #E2E8F0; --to: #F1F5F9; --chip: rgba(100, 116, 139, 0.2);
 }
 .ui-t-cyan {
-  --tint: #ECFEFF; --tone: #0E7490; --edge: rgba(165, 243, 252, 0.8);
-  --from: rgba(236, 254, 255, 0.9); --to: rgba(240, 249, 255, 0.4); --chip: rgba(6, 182, 212, 0.12);
+  --tint: #CFFAFE; --tone: #0E7490; --edge: rgba(103, 232, 249, 0.95);
+  --from: #CFFAFE; --to: #E0F2FE; --chip: rgba(6, 182, 212, 0.22);
 }
