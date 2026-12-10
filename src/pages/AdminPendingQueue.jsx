@@ -973,7 +973,7 @@ export default function AdminPendingQueue() {
                   return (
                     <tr
                       key={t.id}
-                      className={drawer?.id === t.id ? 'is-active' : ''}
+                      className={[selected.has(t.id) ? 'is-selected' : '', drawer?.id === t.id ? 'is-active' : ''].filter(Boolean).join(' ')}
                       onClick={() => { setDrawer(t); setDrawerTab('conversation') }}
                     >
                       <td className="c-check" onClick={(e) => e.stopPropagation()}>

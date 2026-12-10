@@ -230,7 +230,19 @@ const AdminUsersTable = ({
                       </div>
                     </td>
                     <td className="uu-col-menu" onClick={(e) => e.stopPropagation()}>
-                      <div className="um-actions-wrap" ref={menuId === u._id ? menuRef : null}>
+                      <div className="um-actions-wrap um-row-actions" ref={menuId === u._id ? menuRef : null}>
+                        <button
+                          type="button"
+                          className="um-edit-btn"
+                          aria-label={`Edit ${u.name || u.email || 'user'}`}
+                          title="Edit user"
+                          onClick={() => onAction('edit', u)}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                          </svg>
+                        </button>
                         <button
                           type="button"
                           className={`um-more${menuId === u._id ? ' open' : ''}`}

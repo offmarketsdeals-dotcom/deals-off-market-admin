@@ -1321,7 +1321,7 @@ const AdminChats = () => {
                         return (
                           <tr
                             key={chat._id}
-                            className={drawer?._id === chat._id ? 'is-active' : ''}
+                            className={[selected.has(chat._id) ? 'is-selected' : '', drawer?._id === chat._id ? 'is-active' : ''].filter(Boolean).join(' ')}
                             onClick={() => openChat(chat)}
                           >
                             <td className="c-check" onClick={(e) => e.stopPropagation()}>

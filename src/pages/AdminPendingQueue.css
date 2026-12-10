@@ -413,7 +413,7 @@
 
 .paq-table thead tr {
   background: rgba(248, 250, 252, 0.85);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  border-bottom: 2px solid #CBD5E1;
 }
 
 .paq-table th {
@@ -434,7 +434,7 @@
 
 .paq-table td {
   padding: 14px 12px;
-  border-bottom: 1px solid var(--s100);
+  border-bottom: 1.5px solid #E2E8F0;
   vertical-align: middle;
 }
 
@@ -443,9 +443,13 @@
 .paq-table tbody tr:last-child td { border-bottom: 0; }
 .paq-table td.nw { white-space: nowrap; }
 
-.paq-table tbody tr { cursor: pointer; transition: background 0.15s ease; }
-.paq-table tbody tr:hover { background: rgba(255, 251, 235, 0.35); }
-.paq-table tbody tr.is-active { background: rgba(255, 251, 235, 0.6); }
+.paq-table tbody tr { cursor: pointer; transition: background 0.15s ease, box-shadow 0.15s ease; }
+.paq-table tbody tr:hover { background: #FFFBEB; }
+.paq-table tbody tr.is-selected { background: #FEF3C7; }
+.paq-table tbody tr.is-active {
+  background: #FEF9C3;
+  box-shadow: inset 3px 0 0 #F59E0B;
+}
 
 .paq-check {
   width: 16px;

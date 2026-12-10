@@ -341,7 +341,7 @@
 .um-table.um-users-table .uu-col-active { width: 84px; }
 .um-table.um-users-table .uu-col-bb { width: 100px; }
 .um-table.um-users-table .uu-col-menu {
-  width: 40px;
+  width: 72px;
   overflow: visible;
   position: relative;
 }
@@ -382,25 +382,56 @@
   letter-spacing: 0.06em;
   color: var(--faint);
   background: #FAFBFC;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid #CBD5E1;
   white-space: nowrap;
 }
 
 .um-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #F4F5F7;
+  border-bottom: 1.5px solid #E2E8F0;
   vertical-align: middle;
   font-size: 13px;
 }
 
 .um-table tbody tr {
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
 }
 
-.um-table tbody tr:hover { background: #FAFBFC; }
-.um-table tbody tr.is-selected { background: #F8FAFF; }
-.um-table tbody tr.is-open { background: #FBF7EC; }
+.um-table tbody tr:hover { background: #FFFBEB; }
+.um-table tbody tr.is-selected { background: #FEF3C7; }
+.um-table tbody tr.is-open {
+  background: #FEF9C3;
+  box-shadow: inset 3px 0 0 #F59E0B;
+}
+.um-table tbody tr.is-selected.is-open { background: #FDE68A; }
+
+.um-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.um-edit-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94A3B8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.um-edit-btn:hover {
+  color: #B45309;
+  background: #FFFBEB;
+  border-color: #FDE68A;
+}
 
 .um-check {
   width: 16px;

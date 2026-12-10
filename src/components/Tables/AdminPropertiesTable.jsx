@@ -180,7 +180,16 @@ const AdminPropertiesTable = ({
                       <span className={`pm-status ${p.displayStatus}`}>{statusLabel(p.displayStatus)}</span>
                     </td>
                     <td className="pm-col-menu" onClick={(e) => e.stopPropagation()}>
-                      <div className="um-actions-wrap" ref={menuId === p._id ? menuRef : null}>
+                      <div className="um-actions-wrap um-row-actions" ref={menuId === p._id ? menuRef : null}>
+                        <button
+                          type="button"
+                          className="um-edit-btn"
+                          aria-label={`Edit ${p.title || 'listing'}`}
+                          title="Edit property"
+                          onClick={() => onAction('edit', p)}
+                        >
+                          <Svg size={15}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></Svg>
+                        </button>
                         <button
                           type="button"
                           className={`um-more${menuId === p._id ? ' open' : ''}`}
