@@ -6,6 +6,7 @@ import {
   useAdminAllChats,
   useAdminChatsInfinite,
   useAdminChatMessages,
+  useAdminUserDetails,
   useSendAdminChatMessage,
 } from '../hooks/useAdminQueries'
 import config from '../api/config'
@@ -32,7 +33,7 @@ const formatShort = (d) => {
 const CHAT_ROW_MENU = [
   { id: 'open', label: 'Open Chat' },
   { id: 'view', label: 'View Conversation' },
-  { id: 'delete', label: 'Delete Chat', danger: true },
+  { id: 'profile', label: 'View Buyer Profile' },
 ]
 
 /* Inline SVG equivalents of the lucide icons used by the design reference. */
@@ -113,6 +114,18 @@ const ICONS = {
       <path d="M21 3v5h-5" />
     </>
   ),
+  download: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" x2="12" y1="15" y2="3" />
+    </>
+  ),
+}
+
+const csvEscape = (v) => {
+  const s = String(v ?? '')
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
 const Icon = ({ name, size = 14, className = '' }) => (
@@ -175,6 +188,9 @@ const AdminChats = () => {
   const [tagDraft, setTagDraft] = useState(null) // null = closed, string = adding
   const [menuId, setMenuId] = useState(null)
   const [spinning, setSpinning] = useState(false)
+  const [chartRange, setChartRange] = useState(7) // 7 | 30 | 0 (all)
+  const [advProperty, setAdvProperty] = useState('') // '' | 'yes' | 'no'
+  const [advUnread, setAdvUnread] = useState('') // '' | 'unread' | 'read'
   const menuRef = useRef(null)
   const deepLinkHandled = useRef('')
   const deepLinkStarted = useRef('')
@@ -313,19 +329,23 @@ const AdminChats = () => {
     return listChats.filter((c) => {
       if (inboxScope === 'unread' && !c.isUnread) return false
       if (inboxScope === 'vip' && !c.isVip) return false
+      if (advProperty === 'yes' && !c.property) return false
+      if (advProperty === 'no' && c.property) return false
+      if (advUnread === 'unread' && !c.isUnread) return false
+      if (advUnread === 'read' && c.isUnread) return false
       if (q) {
         const hay = (c.participantDocs || []).map((p) => `${p.name} ${p.email}`).join(' ').toLowerCase()
         if (!hay.includes(q) && !(c.property?.title || '').toLowerCase().includes(q)) return false
       }
       return true
     })
-  }, [listChats, search, inboxScope])
+  }, [listChats, search, inboxScope, advProperty, advUnread])
 
   const scopeCounts = useMemo(() => ({
     all: totalChatCount,
-    unread: listChats.filter((c) => c.isUnread).length,
-    vip: listChats.filter((c) => c.isVip).length,
-  }), [listChats, totalChatCount])
+    unread: allChats.filter((c) => c.isUnread).length,
+    vip: allChats.filter((c) => c.isVip).length,
+  }), [allChats, totalChatCount])
 
   // Lazy-load the next 40 chats whenever the bottom marker scrolls into view.
   useEffect(() => {
@@ -343,25 +363,40 @@ const AdminChats = () => {
     return (drawer.participantDocs || []).find((p) => !p.isAdmin) || drawer.participantDocs?.[0] || null
   }, [drawer])
 
+  const { data: buyerDetailsData } = useAdminUserDetails(buyer?._id)
+  const buyerDetails = buyerDetailsData?.data
+  const buyerStats = buyerDetails?.stats || {}
+  const buyerBuybox = buyerDetails?.buybox
+  const buyerPropsCount = buyerDetails?.properties?.length ?? buyerStats.propertiesCount ?? 0
+
   const messages = messagesData?.data || []
 
   const overviewLabels = useMemo(() => {
     const days = []
-    for (let i = 6; i >= 0; i--) {
+    const n = chartRange === 0 ? 14 : chartRange
+    for (let i = n - 1; i >= 0; i--) {
       const d = new Date()
+      d.setHours(0, 0, 0, 0)
       d.setDate(d.getDate() - i)
       days.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
     }
     return days
-  }, [])
+  }, [chartRange])
 
   const overviewData = useMemo(() => {
     const dayKey = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     const created = Object.fromEntries(overviewLabels.map((l) => [l, 0]))
     const touched = Object.fromEntries(overviewLabels.map((l) => [l, 0]))
+    const cutoff = chartRange === 0 ? 0 : Date.now() - chartRange * 86400000
     allChats.forEach((c) => {
-      if (c.createdAt && dayKey(c.createdAt) in created) created[dayKey(c.createdAt)] += 1
-      if (c.updatedAt && dayKey(c.updatedAt) in touched) touched[dayKey(c.updatedAt)] += 1
+      if (c.createdAt) {
+        const t = new Date(c.createdAt).getTime()
+        if (t >= cutoff && dayKey(c.createdAt) in created) created[dayKey(c.createdAt)] += 1
+      }
+      if (c.updatedAt) {
+        const t = new Date(c.updatedAt).getTime()
+        if (t >= cutoff && dayKey(c.updatedAt) in touched) touched[dayKey(c.updatedAt)] += 1
+      }
     })
     return {
       labels: overviewLabels,
@@ -390,7 +425,13 @@ const AdminChats = () => {
         },
       ],
     }
-  }, [overviewLabels, allChats])
+  }, [overviewLabels, allChats, chartRange])
+
+  const sourceSplit = useMemo(() => {
+    const withProp = allChats.filter((c) => c.property).length
+    const general = Math.max(0, allChats.length - withProp)
+    return { withProp, general, total: allChats.length }
+  }, [allChats])
 
   const topProperties = useMemo(() => {
     const map = new Map()
@@ -477,12 +518,41 @@ const AdminChats = () => {
       case 'view':
         openChat(chat)
         break
-      case 'delete':
-        showToast('Delete queued')
+      case 'profile': {
+        const u = (chat.participantDocs || []).find((p) => !p.isAdmin) || chat.participantDocs?.[0]
+        if (u?._id) navigate(`/admin/users/${u._id}`)
+        else showToast('No buyer profile on this chat')
         break
+      }
       default:
         break
     }
+  }
+
+  const exportChatsCsv = (rows, label = 'chats') => {
+    const list = rows || []
+    if (!list.length) { showToast('Nothing to export'); return }
+    const header = ['User', 'Email', 'Property', 'Last Message', 'Status', 'Category', 'Messages', 'Updated']
+    const lines = list.map((c) => {
+      const u = (c.participantDocs || []).find((p) => !p.isAdmin) || c.participantDocs?.[0]
+      return [
+        u?.name || '',
+        u?.email || '',
+        c.property?.title || '',
+        c.lastMessage?.content || '',
+        c.isUnread ? 'Unread' : 'Read',
+        c.property ? 'Property' : 'General',
+        c.messageCount || 0,
+        c.updatedAt ? new Date(c.updatedAt).toISOString() : '',
+      ].map(csvEscape).join(',')
+    })
+    const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `user-${label}-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+    showToast(`Exported ${list.length} conversation${list.length === 1 ? '' : 's'} to CSV`)
   }
 
   const backToOverview = () => {
@@ -504,11 +574,19 @@ const AdminChats = () => {
   }
 
   const focusSearch = () => {
-    const el = document.getElementById('chm-search-input') || document.getElementById('chm-thread-search')
+    const el = document.getElementById('chm-adv-filters') || document.getElementById('chm-search-input') || document.getElementById('chm-thread-search')
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      el.focus()
+      if (el.focus) el.focus()
     }
+  }
+
+  const clearAdvFilters = () => {
+    setAdvProperty('')
+    setAdvUnread('')
+    setSearch('')
+    setInboxScope('all')
+    showToast('Filters reset')
   }
 
   const inboxList = useMemo(() => {
@@ -575,11 +653,11 @@ const AdminChats = () => {
 
   const kpis = [
     { label: 'Total Chats', value: stats.total, sub: 'All logged conversations', icon: 'message-square' },
-    { label: 'Unread', value: stats.unread, sub: 'Awaiting a reply', icon: 'radio' },
-    { label: 'About a Property', value: stats.withProperty, sub: 'Linked to a listing', icon: 'home' },
-    { label: 'VIP Buyers', value: stats.vip, sub: 'VIP subscription', icon: 'star' },
+    { label: 'Unread Chats', value: stats.unread, sub: 'Awaiting a reply', icon: 'radio' },
+    { label: 'Property Chats', value: stats.withProperty, sub: 'Linked to a listing', icon: 'home' },
+    { label: 'VIP Threads', value: stats.vip, sub: 'VIP subscription buyers', icon: 'star' },
     { label: 'Response Time', value: '—', sub: 'Not tracked yet', icon: 'timer' },
-    { label: 'Total Messages', value: stats.messages, sub: 'Across recent chats', icon: 'send' },
+    { label: 'Messages Sent', value: stats.messages, sub: 'Across loaded chats', icon: 'send' },
   ]
 
   const chartOptions = {
@@ -639,9 +717,18 @@ const AdminChats = () => {
           <p>Monitor and manage all user conversations and inquiries.</p>
         </div>
         <div className="chm-head-actions">
-          <span className="chm-daterange" title="The overview chart covers the last 7 days; counts are all-time">
-            Chart: last 7 days
-          </span>
+          <label className="chm-daterange-select">
+            <span className="sr-only">Chart date range</span>
+            <select
+              aria-label="Select date range"
+              value={String(chartRange)}
+              onChange={(e) => setChartRange(Number(e.target.value))}
+            >
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="0">All time (chart: 14 days)</option>
+            </select>
+          </label>
           <button type="button" className="chm-btn" onClick={refresh} aria-label="Refresh chats">
             <Icon name="rotate-cw" className={`chm-ico-slate ${spinning ? 'chm-spin' : ''}`} />
             Refresh
@@ -649,6 +736,10 @@ const AdminChats = () => {
           <button type="button" className="chm-btn" onClick={focusSearch}>
             <Icon name="list-filter" className="chm-ico-slate" />
             Filters
+          </button>
+          <button type="button" className="chm-btn" onClick={() => exportChatsCsv(filtered.length ? filtered : allChats, 'chats')}>
+            <Icon name="download" className="chm-ico-slate" />
+            Export
           </button>
           <button type="button" className="chm-btn" onClick={openAllChats}>
             <Icon name="messages-square" className="chm-ico-amber" />
@@ -887,12 +978,24 @@ const AdminChats = () => {
                     <h3 className="chm-rail-title">Buyer Stats</h3>
                     <div className="chm-stat-grid">
                       <div>
-                        <div className="chm-stat-label">Buy Box</div>
-                        <div className="chm-stat-value sm">{buyer.buyBoxCompleted ? 'Completed' : 'Not set'}</div>
+                        <div className="chm-stat-label">Buy Boxes</div>
+                        <div className="chm-stat-value">{buyerBuybox || buyer.buyBoxCompleted ? 1 : 0}</div>
                       </div>
                       <div>
+                        <div className="chm-stat-label">Offers</div>
+                        <div className="chm-stat-value">{buyerStats.offersCount ?? 0}</div>
+                      </div>
+                      <div>
+                        <div className="chm-stat-label">Properties</div>
+                        <div className="chm-stat-value">{buyerPropsCount}</div>
+                      </div>
+                      <div>
+                        <div className="chm-stat-label">Saved</div>
+                        <div className="chm-stat-value">{buyerStats.watchlistCount ?? buyerStats.savedCount ?? '—'}</div>
+                      </div>
+                      <div className="wide">
                         <div className="chm-stat-label">Messages</div>
-                        <div className="chm-stat-value">{Math.max(messages.length, drawer.messageCount || 0)}</div>
+                        <div className="chm-stat-value">{Math.max(messages.length, drawer.messageCount || 0, buyerStats.chatsCount || 0)}</div>
                       </div>
                     </div>
                   </div>
@@ -998,7 +1101,7 @@ const AdminChats = () => {
                   <h2>Chats Overview</h2>
                   <p>Daily conversation activity</p>
                 </div>
-                <span className="chm-muted">Last 7 Days</span>
+                <span className="chm-muted">{chartRange === 0 ? 'Last 14 days' : `Last ${chartRange} days`}</span>
               </div>
               <div className="chm-chart-body">
                 <Line data={overviewData} options={chartOptions} />
@@ -1006,6 +1109,67 @@ const AdminChats = () => {
               <div className="chm-legend">
                 <span><i className="sq blue" />New chats</span>
                 <span><i className="sq green" />Chats with activity</span>
+              </div>
+            </div>
+
+            <div className="chm-card chm-source">
+              <div className="chm-card-head">
+                <div>
+                  <h2>Chats by Source</h2>
+                  <p>How conversations are linked</p>
+                </div>
+              </div>
+              <div className="chm-source-body">
+                <div className="chm-donut" aria-label="Chats by source">
+                  <svg viewBox="0 0 120 120" className="chm-donut-svg">
+                    <circle cx="60" cy="60" r="42" fill="none" stroke="#E2E8F0" strokeWidth="14" />
+                    {sourceSplit.total > 0 && (
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="42"
+                        fill="none"
+                        stroke="#2563EB"
+                        strokeWidth="14"
+                        strokeDasharray={`${(sourceSplit.general / sourceSplit.total) * 263.89} 263.89`}
+                        strokeDashoffset="0"
+                      />
+                    )}
+                    {sourceSplit.total > 0 && sourceSplit.withProp > 0 && (
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="42"
+                        fill="none"
+                        stroke="#10B981"
+                        strokeWidth="14"
+                        strokeDasharray={`${(sourceSplit.withProp / sourceSplit.total) * 263.89} 263.89`}
+                        strokeDashoffset={`${-(sourceSplit.general / sourceSplit.total) * 263.89}`}
+                      />
+                    )}
+                  </svg>
+                  <div className="chm-donut-center">
+                    <strong>{sourceSplit.total}</strong>
+                    <span>Total</span>
+                  </div>
+                </div>
+                <ul className="chm-source-legend">
+                  <li><span className="dot blue" />Website / In-app <em>{sourceSplit.general}</em></li>
+                  <li><span className="dot green" />Property Listing <em>{sourceSplit.withProp}</em></li>
+                  <li className="muted"><span className="dot amber" />Email Campaign <em>0</em></li>
+                  <li className="muted"><span className="dot purple" />Facebook/IG <em>0</em></li>
+                  <li className="muted"><span className="dot cyan" />SMS <em>0</em></li>
+                </ul>
+              </div>
+              <div className="chm-card-foot muted">
+                Primary channel
+                <strong>
+                  {sourceSplit.total === 0
+                    ? '—'
+                    : sourceSplit.withProp >= sourceSplit.general
+                      ? `${Math.round((sourceSplit.withProp / sourceSplit.total) * 100)}% Property Listing`
+                      : `${Math.round((sourceSplit.general / sourceSplit.total) * 100)}% Website / In-app`}
+                </strong>
               </div>
             </div>
 
@@ -1076,6 +1240,13 @@ const AdminChats = () => {
               {selected.size > 0 && (
                 <div className="chm-bulk">
                   <strong>{selected.size} selected</strong>
+                  <button
+                    type="button"
+                    className="chm-soft-btn"
+                    onClick={() => exportChatsCsv(filtered.filter((c) => selected.has(c._id)), 'selected')}
+                  >
+                    Export selected
+                  </button>
                   <button type="button" className="chm-soft-btn" onClick={() => setSelected(new Set())}>Clear</button>
                 </div>
               )}
@@ -1100,6 +1271,8 @@ const AdminChats = () => {
                         <th className="c-user">User</th>
                         <th className="c-prop">Property</th>
                         <th className="c-msg">Last Message</th>
+                        <th className="c-status">Status</th>
+                        <th className="c-cat">Category</th>
                         <th className="c-num">Msgs</th>
                         <th className="c-date">Activity</th>
                         <th className="c-act" />
@@ -1143,6 +1316,16 @@ const AdminChats = () => {
                               ) : <span className="chm-dash">—</span>}
                             </td>
                             <td className="c-msg"><span className="chm-trunc">{chat.lastMessage?.content || '—'}</span></td>
+                            <td className="c-status">
+                              <span className={`chm-pill-badge ${chat.isUnread ? 'unread' : 'read'}`}>
+                                {chat.isUnread ? 'Unread' : 'Read'}
+                              </span>
+                            </td>
+                            <td className="c-cat">
+                              <span className={`chm-pill-badge ${chat.property ? 'property' : 'general'}`}>
+                                {chat.property ? 'Property' : 'General'}
+                              </span>
+                            </td>
                             <td className="c-num"><strong>{chat.messageCount || 0}</strong></td>
                             <td className="c-date"><span className="chm-faint">{timeAgo(chat.updatedAt)}</span></td>
                             <td className="c-act" onClick={(e) => e.stopPropagation()}>
@@ -1216,10 +1399,47 @@ const AdminChats = () => {
                 )}
               </div>
 
+              <div className="chm-card chm-pad" id="chm-adv-filters">
+                <h3 className="chm-rail-title">Advanced Filters</h3>
+                <div className="chm-adv">
+                  <label>
+                    Property link
+                    <select value={advProperty} onChange={(e) => setAdvProperty(e.target.value)}>
+                      <option value="">Any</option>
+                      <option value="yes">Has property</option>
+                      <option value="no">No property</option>
+                    </select>
+                  </label>
+                  <label>
+                    Read status
+                    <select value={advUnread} onChange={(e) => setAdvUnread(e.target.value)}>
+                      <option value="">Any</option>
+                      <option value="unread">Unread</option>
+                      <option value="read">Read</option>
+                    </select>
+                  </label>
+                  <div className="chm-adv-actions">
+                    <button type="button" className="chm-amber-btn" onClick={() => showToast('Filters applied to table')}>
+                      Apply Filters
+                    </button>
+                    <button type="button" className="chm-soft-btn" onClick={clearAdvFilters}>
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="chm-card chm-pad">
                 <h3 className="chm-rail-title">Quick Actions</h3>
                 <div className="chm-qa">
                   <button type="button" className="hl" onClick={openAllChats}>Open All User Chats</button>
+                  <button type="button" className="hl" onClick={() => exportChatsCsv(filtered.length ? filtered : allChats, 'chats')}>
+                    Export All Chats (CSV)
+                  </button>
+                  <button type="button" className="hl" onClick={refresh}>Sync Latest Activity</button>
+                  <button type="button" className="hl" onClick={() => navigate('/admin/users')}>
+                    Browse Buyers
+                  </button>
                 </div>
               </div>
             </aside>
