@@ -90,6 +90,10 @@ input.bb-field::placeholder { color: #94A3B8; }
 .bb-bulk-text { font-size: 14px; line-height: 20px; font-weight: 500; }
 .bb-bulk-link { border: 0; background: none; padding: 0; color: #FCD34D; font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .bb-bulk-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 0; border-radius: 12px; color: #fff; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; transition: background-color .15s; }
+.bb-bulk-btn.blue { background: #2563EB; }
+.bb-bulk-btn.blue:hover:not(:disabled) { background: #1D4ED8; }
+.bb-bulk-btn.amber { background: #D97706; }
+.bb-bulk-btn.amber:hover:not(:disabled) { background: #B45309; }
 .bb-bulk-btn.emerald { background: #10B981; }
 .bb-bulk-btn.emerald:hover:not(:disabled) { background: #059669; }
 .bb-bulk-btn.slate { background: #1E293B; color: #E2E8F0; }
@@ -97,6 +101,74 @@ input.bb-field::placeholder { color: #94A3B8; }
 .bb-bulk-btn:disabled { opacity: .5; cursor: not-allowed; }
 .bb-bulk-cancel { padding: 6px 10px; border: 0; background: none; border-radius: 12px; color: #94A3B8; font-size: 12px; line-height: 16px; cursor: pointer; }
 .bb-bulk-cancel:hover { color: #fff; }
+
+/* Inline selection strip above the table (stays in place; floating bar is .bb-bulk) */
+.bb-select-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  background: linear-gradient(to bottom right, #F8FAFC, #fff);
+  box-shadow: 0 1px rgba(15, 23, 42, 0.04);
+}
+.bb-select-actions-left,
+.bb-select-actions-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bb-select-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+}
+.bb-select-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #B45309;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bb-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.bb-select-btn.email {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: rgba(147, 197, 253, 0.9);
+}
+.bb-select-btn.email:hover:not(:disabled) { background: #DBEAFE; }
+.bb-select-btn.sms {
+  background: #FFFBEB;
+  color: #B45309;
+  border-color: rgba(252, 211, 77, 0.9);
+}
+.bb-select-btn.sms:hover:not(:disabled) { background: #FEF3C7; }
+.bb-select-btn.matches {
+  background: #ECFDF5;
+  color: #047857;
+  border-color: rgba(110, 231, 183, 0.9);
+}
+.bb-select-btn.matches:hover:not(:disabled) { background: #D1FAE5; }
+.bb-select-btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ---------- Table card ---------- */
 .bb-card { background: #fff; border: 1px solid rgba(226, 232, 240, .9); border-radius: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); overflow: hidden; }
@@ -201,11 +273,13 @@ input.bb-field::placeholder { color: #94A3B8; }
 .bb-drawer-contact { margin-top: 2px; font-size: 12px; line-height: 16px; color: #64748B; overflow-wrap: anywhere; }
 .bb-quick { display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #F1F5F9; }
 .bb-quick-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1px solid; font-size: 12px; line-height: 16px; font-weight: 600; cursor: pointer; transition: background-color .15s; text-decoration: none; box-sizing: border-box; }
-.bb-quick-btn.email, .bb-quick-btn.whatsapp { flex: 1; }
+.bb-quick-btn.email, .bb-quick-btn.whatsapp, .bb-quick-btn.sms { flex: 1; }
 .bb-quick-btn.whatsapp { background: #ECFDF5; color: #047857; border-color: rgba(167, 243, 208, .7); }
 .bb-quick-btn.whatsapp:hover:not(:disabled) { background: #D1FAE5; }
 .bb-quick-btn.email { background: #EFF6FF; color: #1D4ED8; border-color: rgba(191, 219, 254, .7); }
 .bb-quick-btn.email:hover:not(:disabled) { background: #DBEAFE; }
+.bb-quick-btn.sms { background: #FFFBEB; color: #B45309; border-color: rgba(252, 211, 77, .9); }
+.bb-quick-btn.sms:hover:not(:disabled) { background: #FEF3C7; }
 .bb-quick-btn.plain { background: #F8FAFC; color: #334155; border-color: #E2E8F0; }
 .bb-quick-btn.plain:hover:not(:disabled) { background: #F1F5F9; }
 .bb-quick-btn:disabled { opacity: .5; cursor: not-allowed; }

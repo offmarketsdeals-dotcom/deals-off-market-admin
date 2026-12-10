@@ -557,6 +557,15 @@ function DetailPanel({ userId, caps, onClose, onCompose, onToast }) {
             </button>
             <button
               type="button"
+              className="bb-quick-btn sms"
+              disabled={!caps.sms}
+              title={caps.sms ? 'Send SMS' : 'SMS is not connected (GoHighLevel is not configured)'}
+              onClick={() => onCompose('sms', [d.userId])}
+            >
+              <IcoMsg size={14} /> Send SMS
+            </button>
+            <button
+              type="button"
               className="bb-quick-btn plain"
               title="Login as buyer"
               aria-label="Login as buyer"
@@ -908,6 +917,49 @@ export default function AdminBuyBoxes() {
       </div>
 
       {selected.size > 0 && (
+        <div className="bb-select-actions" role="region" aria-label="Contact selected buyers">
+          <div className="bb-select-actions-left">
+            <span className="bb-select-count">{selected.size} selected</span>
+            {selected.size < allIds.length && (
+              <button type="button" className="bb-select-link" onClick={selectAllFiltered}>
+                Select all {allIds.length} filtered
+              </button>
+            )}
+          </div>
+          <div className="bb-select-actions-right">
+            <button
+              type="button"
+              className="bb-select-btn email"
+              disabled={!caps.email}
+              onClick={() => openCompose('email', [...selected])}
+            >
+              <IcoMail size={14} /> Send Email
+            </button>
+            <button
+              type="button"
+              className="bb-select-btn sms"
+              disabled={!caps.sms}
+              title={caps.sms ? 'Send SMS' : 'SMS is not connected (GoHighLevel is not configured)'}
+              onClick={() => openCompose('sms', [...selected])}
+            >
+              <IcoMsg size={14} /> Send SMS
+            </button>
+            <button
+              type="button"
+              className="bb-select-btn matches"
+              disabled={!caps.email}
+              onClick={() => openCompose('email', [...selected], {
+                subject: 'Off-market deals matching your Buy Box',
+                message: 'Hi,\n\nWe found off-market listings that match your Buy Box. Reply to this email if you want details on any of them.\n\n— DealsOffMarket',
+              })}
+            >
+              <IcoSend size={14} /> Send Matching Deals
+            </button>
+          </div>
+        </div>
+      )}
+
+      {selected.size > 0 && (
         <div className="bb-bulk" role="region" aria-label="Bulk actions">
           <div className="bb-bulk-left">
             <span className="bb-bulk-badge">{selected.size}</span>
@@ -917,6 +969,23 @@ export default function AdminBuyBoxes() {
             )}
           </div>
           <div className="bb-bulk-right">
+            <button
+              type="button"
+              className="bb-bulk-btn blue"
+              disabled={!caps.email}
+              onClick={() => openCompose('email', [...selected])}
+            >
+              <IcoMail size={14} /> Send Email
+            </button>
+            <button
+              type="button"
+              className="bb-bulk-btn amber"
+              disabled={!caps.sms}
+              title={caps.sms ? 'Send SMS' : 'SMS is not connected (GoHighLevel is not configured)'}
+              onClick={() => openCompose('sms', [...selected])}
+            >
+              <IcoMsg size={14} /> Send SMS
+            </button>
             <button type="button" className="bb-bulk-btn emerald" disabled={!caps.email} onClick={() => openCompose('email', [...selected], {
               subject: 'Off-market deals matching your Buy Box',
               message: 'Hi,\n\nWe found off-market listings that match your Buy Box. Reply to this email if you want details on any of them.\n\n— DealsOffMarket',
