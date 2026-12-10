@@ -9,6 +9,24 @@ import './AdminPages.css'
 import './AdminBuyBoxes.css'
 
 const money = (n) => (n == null ? null : `$${Number(n).toLocaleString('en-US')}`)
+const moneyCompact = (n) => {
+  if (n == null || n === '') return null
+  const v = Number(n)
+  if (!Number.isFinite(v)) return null
+  const abs = Math.abs(v)
+  if (abs >= 1_000_000) {
+    const m = v / 1_000_000
+    const rounded = Math.abs(m) >= 10 ? Math.round(m) : Math.round(m * 10) / 10
+    return `$${rounded}M`
+  }
+  if (abs >= 1_000) {
+    const k = v / 1_000
+    const rounded = Math.abs(k) >= 10 ? Math.round(k) : Math.round(k * 10) / 10
+    return `$${rounded}K`
+  }
+  return `$${v.toLocaleString('en-US')}`
+}
+const fmtCount = (n) => Number(n).toLocaleString('en-US')
 
 /* Inline equivalents of the lucide icons used by the design reference. */
 const Ico = ({ size = 16, children }) => (
@@ -32,18 +50,20 @@ const IcoKey = (p) => <Ico {...p}><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1
 const IcoMore = (p) => <Ico {...p}><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></Ico>
 const IcoEye = (p) => <Ico {...p}><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></Ico>
 
-const priceLabel = (min, max) => {
+const priceLabel = (min, max, { compact = false } = {}) => {
+  const fmt = compact ? moneyCompact : money
   if (min == null && max == null) return 'Any price'
-  if (min != null && max != null) return `${money(min)} – ${money(max)}`
-  if (min != null) return `${money(min)}+`
-  return `Up to ${money(max)}`
+  if (min != null && max != null) return `${fmt(min)} – ${fmt(max)}`
+  if (min != null) return `${fmt(min)}+`
+  return `Up to ${fmt(max)}`
 }
 
-const rangeLabel = (min, max, unit = '') => {
+const rangeLabel = (min, max, unit = '', { locale = false } = {}) => {
   if (min == null && max == null) return null
-  if (min != null && max != null) return `${min}–${max}${unit}`
-  if (min != null) return `${min}+${unit}`
-  return `≤${max}${unit}`
+  const f = (n) => (locale ? fmtCount(n) : String(n))
+  if (min != null && max != null) return `${f(min)}–${f(max)}${unit}`
+  if (min != null) return `${f(min)}+${unit}`
+  return `≤${f(max)}${unit}`
 }
 
 const dateLabel = (d) => {
@@ -63,7 +83,7 @@ const otherCriteria = (row) => {
   const out = []
   if (row.beds) out.push(`${row.beds}+ bd`)
   if (row.bath) out.push(`${row.bath}+ ba`)
-  const sq = rangeLabel(row.minSqFeet, row.maxSqFeet, ' sqft')
+  const sq = rangeLabel(row.minSqFeet, row.maxSqFeet, ' sqft', { locale: true })
   if (sq) out.push(sq)
   const yr = rangeLabel(row.minYear, row.maxYear)
   if (yr) out.push(`Built ${yr}`)
@@ -1039,26 +1059,26 @@ export default function AdminBuyBoxes() {
                       {r.phone && <span className="bb-buyer-phone">{r.phone}</span>}
                     </div>
                   </div>
-                  <div className="bb-chips bb-c-markets">
+                  <div className="bb-chips bb-c-markets" data-label="Target Markets">
                     {markets.length === 0 && !(r.zipCodes || []).length && <span className="bb-mchip">Anywhere</span>}
                     {markets.map((m) => <span key={m} className="bb-mchip"><IcoPin size={12} />{m}</span>)}
                     {(r.zipCodes || []).map((z) => <span key={z} className="bb-tchip t-green">ZIP {z}</span>)}
                   </div>
-                  <div className="bb-chips bb-c-types">
+                  <div className="bb-chips bb-c-types" data-label="Property Types">
                     {(r.propertyType || []).length
                       ? r.propertyType.map((t) => <span key={t} className={`bb-tchip t-${typeTone(t)}`}>{t}</span>)
                       : <span className="bb-tchip t-slate">Any</span>}
                   </div>
-                  <div className="bb-nowrap">
-                    <span className={anyPrice ? 'bb-price any' : 'bb-price'}>{priceLabel(r.minPrice, r.maxPrice)}</span>
+                  <div className="bb-price-cell" data-label="Price Range" title={anyPrice ? 'Any price' : priceLabel(r.minPrice, r.maxPrice)}>
+                    <span className={anyPrice ? 'bb-price any' : 'bb-price'}>{priceLabel(r.minPrice, r.maxPrice, { compact: true })}</span>
                   </div>
-                  <div className="bb-chips bb-c-other">
+                  <div className="bb-chips bb-c-other" data-label="Other Criteria">
                     {other.length
                       ? other.map((c) => <span key={c} className="bb-spec">{c}</span>)
                       : <span className="bb-open">Open criteria</span>}
                   </div>
-                  <div className="bb-nowrap bb-date">{dateLabel(r.updatedAt)}</div>
-                  <div className="bb-nowrap">
+                  <div className="bb-nowrap bb-date" data-label="Updated">{dateLabel(r.updatedAt)}</div>
+                  <div className="bb-nowrap bb-match-cell" data-label="Matches">
                     {r.matchCount > 0 ? (
                       <button type="button" className="bb-matchpill has" onClick={(e) => { e.stopPropagation(); setDetail(r.userId) }} title="View matching listings">
                         <span>{r.matchCount >= 10 ? '🔥' : '✓'}</span>
@@ -1068,7 +1088,7 @@ export default function AdminBuyBoxes() {
                       <span className="bb-matchpill zero">0 listings</span>
                     )}
                   </div>
-                  <div className="bb-actions end" onClick={(e) => e.stopPropagation()}>
+                  <div className="bb-actions end" data-label="Actions" onClick={(e) => e.stopPropagation()}>
                     <button type="button" className="bb-view" onClick={() => setDetail(r.userId)}>View</button>
                     <button
                       type="button"
