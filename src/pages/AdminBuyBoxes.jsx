@@ -107,11 +107,45 @@ const csvEscape = (v) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+const PROPERTY_TYPE_OPTIONS = [
+  'Single Family',
+  'Multi Family',
+  'Condo',
+  'Townhouse',
+  'Land',
+  'Commercial',
+]
+
+const emptyCriteria = () => ({
+  city: '',
+  state: '',
+  country: 'USA',
+  zipCodes: '',
+  minPrice: '',
+  maxPrice: '',
+  beds: '',
+  bath: '',
+  minSqFeet: '',
+  maxSqFeet: '',
+  minYear: '',
+  maxYear: '',
+  propertyType: [],
+  status: 'Either',
+  emailAlerts: true,
+  smsAlerts: false,
+  frequency: 'instant',
+})
+
 function CreateBuyBoxModal({ onClose, onToast }) {
   const { apiCall } = useApiCall()
-  const impersonate = useImpersonateAdminUser()
+  const queryClient = useQueryClient()
+  const [step, setStep] = useState(1)
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState(null)
+  const [form, setForm] = useState(emptyCriteria)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'users', 'create-buybox'],
     queryFn: () => apiCall('/admin/users?page=1&limit=200'),
@@ -137,73 +171,251 @@ function CreateBuyBoxModal({ onClose, onToast }) {
       })
       .slice(0, 40)
   }, [data, q])
-  const hasBox = (id) => existingUserIds.has(String(id))
+  const hasBox = (id) => {
+    if (existingUserIds.has(String(id))) return true
+    const u = (data?.data || []).find((x) => String(x._id) === String(id))
+    return Boolean(u?.buyBoxCompleted)
+  }
 
-  const start = async () => {
+  const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+  const toggleType = (type) => {
+    setForm((f) => ({
+      ...f,
+      propertyType: f.propertyType.includes(type)
+        ? f.propertyType.filter((t) => t !== type)
+        : [...f.propertyType, type],
+    }))
+  }
+
+  const goCriteria = () => {
     if (!picked) return
+    setFormError('')
+    setStep(2)
+  }
+
+  const buildPayload = () => {
+    const city = form.city.trim()
+    const state = form.state.trim()
+    const country = form.country.trim() || 'USA'
+    const zips = form.zipCodes.split(/[\s,]+/).map((z) => z.trim()).filter(Boolean)
+    const locations = (city || state)
+      ? [{ type: 'Point', coordinates: [0, 0], address: { city, state, country } }]
+      : []
+    const num = (v) => (v === '' || v == null ? undefined : Number(v))
+    return {
+      locations,
+      zipCodes: zips,
+      minPrice: num(form.minPrice),
+      maxPrice: num(form.maxPrice),
+      beds: num(form.beds),
+      bath: num(form.bath),
+      minSqFeet: num(form.minSqFeet),
+      maxSqFeet: num(form.maxSqFeet),
+      minYear: num(form.minYear),
+      maxYear: num(form.maxYear),
+      propertyType: form.propertyType,
+      status: form.status || 'Either',
+      notificationPrefs: {
+        email: form.emailAlerts,
+        sms: form.smsAlerts,
+        frequency: form.frequency,
+      },
+    }
+  }
+
+  const save = async () => {
+    if (!picked) return
+    setFormError('')
+    const payload = buildPayload()
+    if (!(payload.locations || []).length && !(payload.zipCodes || []).length) {
+      setFormError('Add a city/state or at least one ZIP code')
+      return
+    }
+    setSaving(true)
     try {
-      const res = await impersonate.mutateAsync(picked._id)
-      const token = res?.data?.token || res?.token
-      if (!token) throw new Error('No impersonation token returned')
-      const base = config.weburl.replace(/\/+$/, '')
-      window.open(`${base}/user/buy-box?impersonate=${encodeURIComponent(token)}`, '_blank', 'noopener,noreferrer')
-      onToast(hasBox(picked._id)
-        ? `Opened ${picked.name || 'buyer'}'s Buy Box to edit`
-        : `Opened Buy Box setup for ${picked.name || 'buyer'}`)
+      const res = await apiCall(`/admin/buyboxes/${picked._id}`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      const matches = res?.data?.matchCount
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'buyboxes'] })
+      onToast(
+        matches == null
+          ? `Buy Box saved for ${picked.name || picked.email}`
+          : `Buy Box saved for ${picked.name || picked.email} · ${matches} matching listing${matches === 1 ? '' : 's'}`
+      )
       onClose()
     } catch (e) {
-      onToast(e?.message || 'Could not open Buy Box for this buyer')
+      setFormError(e?.message || 'Could not save Buy Box')
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
     <div className="bb-modal-backdrop bb-modal-top" onClick={onClose}>
-      <div className="bb-modal bb-create-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Create Buy Box">
-        <h3>Create Buy Box for a buyer</h3>
+      <div
+        className={`bb-modal bb-create-modal${step === 2 ? ' wide' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create Buy Box"
+      >
+        <h3>{step === 1 ? 'Create Buy Box for a buyer' : `Criteria for ${picked?.name || picked?.email || 'buyer'}`}</h3>
         <p className="bb-hint">
-          Buy Boxes are saved on the buyer account. Pick a buyer — you&apos;ll open their Buy Box page as them (impersonation) so the criteria are real, not sample data.
+          {step === 1
+            ? 'Pick a buyer, then set their criteria here. Saved directly to their account via the admin API — no impersonation.'
+            : 'These fields write to the same Buy Box document the buyer app uses.'}
         </p>
-        <label>
-          Search buyers
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Name or email"
-            autoFocus
-          />
-        </label>
-        <div className="bb-create-list" role="listbox" aria-label="Buyers">
-          {isLoading && <p className="bb-hint">Loading buyers…</p>}
-          {!isLoading && users.length === 0 && <p className="bb-hint">No buyers match that search.</p>}
-          {users.map((u) => {
-            const selected = picked && String(picked._id) === String(u._id)
-            return (
-              <button
-                key={u._id}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={`bb-create-row${selected ? ' selected' : ''}`}
-                onClick={() => setPicked(u)}
-              >
-                <BuyerAvatar name={u.name || u.email} size={32} />
-                <span className="bb-create-copy">
-                  <strong>{u.name || '—'}</strong>
-                  <em>{u.email}</em>
-                </span>
-                <span className={`bb-create-flag${hasBox(u._id) ? ' has' : ''}`}>
-                  {hasBox(u._id) ? 'Has Buy Box' : 'No Buy Box'}
-                </span>
+
+        {step === 1 && (
+          <>
+            <label>
+              Search buyers
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" autoFocus />
+            </label>
+            <div className="bb-create-list" role="listbox" aria-label="Buyers">
+              {isLoading && <p className="bb-hint">Loading buyers…</p>}
+              {!isLoading && users.length === 0 && <p className="bb-hint">No buyers match that search.</p>}
+              {users.map((u) => {
+                const selected = picked && String(picked._id) === String(u._id)
+                return (
+                  <button
+                    key={u._id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={`bb-create-row${selected ? ' selected' : ''}`}
+                    onClick={() => setPicked(u)}
+                  >
+                    <BuyerAvatar name={u.name || u.email} size={32} />
+                    <span className="bb-create-copy">
+                      <strong>{u.name || '—'}</strong>
+                      <em>{u.email}</em>
+                    </span>
+                    <span className={`bb-create-flag${hasBox(u._id) ? ' has' : ''}`}>
+                      {hasBox(u._id) ? 'Has Buy Box' : 'No Buy Box'}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="bb-modal-actions">
+              <button type="button" className="bb-btn" onClick={onClose}>Cancel</button>
+              <button type="button" className="bb-btn-gold" disabled={!picked} onClick={goCriteria}>
+                {picked && hasBox(picked._id) ? 'Edit criteria →' : 'Set criteria →'}
               </button>
-            )
-          })}
-        </div>
-        <div className="bb-modal-actions">
-          <button type="button" className="bb-btn" onClick={onClose} disabled={impersonate.isPending}>Cancel</button>
-          <button type="button" className="bb-btn-gold" disabled={!picked || impersonate.isPending} onClick={start}>
-            {impersonate.isPending ? 'Opening…' : picked && hasBox(picked._id) ? 'Open their Buy Box' : 'Create Buy Box as buyer'}
-          </button>
-        </div>
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="bb-create-grid">
+              <label>
+                City
+                <input value={form.city} onChange={(e) => setField('city', e.target.value)} placeholder="e.g. Cleveland" />
+              </label>
+              <label>
+                State
+                <input value={form.state} onChange={(e) => setField('state', e.target.value)} placeholder="e.g. OH" />
+              </label>
+              <label>
+                Country
+                <input value={form.country} onChange={(e) => setField('country', e.target.value)} placeholder="USA" />
+              </label>
+              <label className="span-2">
+                ZIP codes
+                <input value={form.zipCodes} onChange={(e) => setField('zipCodes', e.target.value)} placeholder="44101, 44102" />
+              </label>
+              <label>
+                Min price
+                <input type="number" min="0" value={form.minPrice} onChange={(e) => setField('minPrice', e.target.value)} />
+              </label>
+              <label>
+                Max price
+                <input type="number" min="0" value={form.maxPrice} onChange={(e) => setField('maxPrice', e.target.value)} />
+              </label>
+              <label>
+                Beds (min)
+                <input type="number" min="0" step="1" value={form.beds} onChange={(e) => setField('beds', e.target.value)} />
+              </label>
+              <label>
+                Baths (min)
+                <input type="number" min="0" step="0.5" value={form.bath} onChange={(e) => setField('bath', e.target.value)} />
+              </label>
+              <label>
+                Min sq ft
+                <input type="number" min="0" value={form.minSqFeet} onChange={(e) => setField('minSqFeet', e.target.value)} />
+              </label>
+              <label>
+                Max sq ft
+                <input type="number" min="0" value={form.maxSqFeet} onChange={(e) => setField('maxSqFeet', e.target.value)} />
+              </label>
+              <label>
+                Min year
+                <input type="number" min="1800" value={form.minYear} onChange={(e) => setField('minYear', e.target.value)} />
+              </label>
+              <label>
+                Max year
+                <input type="number" min="1800" value={form.maxYear} onChange={(e) => setField('maxYear', e.target.value)} />
+              </label>
+              <label>
+                Occupancy
+                <select value={form.status} onChange={(e) => setField('status', e.target.value)}>
+                  <option value="Either">Either</option>
+                  <option value="Vacant">Vacant</option>
+                  <option value="Occupied">Occupied</option>
+                </select>
+              </label>
+              <label>
+                Alert frequency
+                <select value={form.frequency} onChange={(e) => setField('frequency', e.target.value)}>
+                  <option value="instant">Instant</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="bb-create-types" role="group" aria-label="Property types">
+              <span className="bb-create-types-label">Property types</span>
+              <div className="bb-create-type-row">
+                {PROPERTY_TYPE_OPTIONS.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`bb-type-chip${form.propertyType.includes(t) ? ' on' : ''}`}
+                    onClick={() => toggleType(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bb-create-checks">
+              <label className="bb-check">
+                <input type="checkbox" checked={form.emailAlerts} onChange={(e) => setField('emailAlerts', e.target.checked)} />
+                Email alerts
+              </label>
+              <label className="bb-check">
+                <input type="checkbox" checked={form.smsAlerts} onChange={(e) => setField('smsAlerts', e.target.checked)} />
+                SMS alerts
+              </label>
+            </div>
+
+            {formError && <p className="bb-form-error" role="alert">{formError}</p>}
+
+            <div className="bb-modal-actions">
+              <button type="button" className="bb-btn" onClick={() => setStep(1)} disabled={saving}>← Back</button>
+              <button type="button" className="bb-btn" onClick={onClose} disabled={saving}>Cancel</button>
+              <button type="button" className="bb-btn-gold" onClick={save} disabled={saving}>
+                {saving ? 'Saving…' : hasBox(picked._id) ? 'Update Buy Box' : 'Save Buy Box'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
