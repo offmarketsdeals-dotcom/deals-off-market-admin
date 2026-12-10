@@ -49,6 +49,22 @@ const Icon = ({ name, size = 16 }) => (
   </svg>
 )
 
+const DRAWER_TAB_ICONS = {
+  overview: <><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>,
+  activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+  properties: <path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5z" />,
+  subscription: <><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></>,
+  messages: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  security: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></>,
+  notes: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></>,
+}
+
+const DrawerTabIcon = ({ name }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {DRAWER_TAB_ICONS[name]}
+  </svg>
+)
+
 const DEFAULT_FILTERS = {
   role: 'all',
   subscription: 'all',
@@ -755,18 +771,20 @@ const AdminUsers = () => {
       <AdminDrawer
         open={!!drawerUser}
         onClose={() => setDrawerUser(null)}
+        variant="profile"
+        coverSrc="/user-profile-slider-bg.jpeg"
         title={drawerUser?.name || 'User'}
-        subtitle={`${drawerUser?.role || ''} · ${drawerUser?.subscription || ''}`}
+        subtitle={[drawerUser?.role, drawerUser?.subscription ? `${drawerUser.subscription} Plan` : null].filter(Boolean).join(' · ')}
         badge={drawerUser?.status}
-        avatar={drawerUser ? { src: drawerUser.imgUrl, fallback: (drawerUser.name || '?').charAt(0) } : undefined}
+        avatar={drawerUser ? { src: drawerUser.imgUrl, fallback: (drawerUser.name || '?').charAt(0).toUpperCase() } : undefined}
         tabs={[
-          { id: 'profile', label: 'Overview' },
-          { id: 'activity', label: 'Activity' },
-          { id: 'marketplace', label: 'Properties' },
-          { id: 'subscription', label: 'Subscription' },
-          { id: 'comms', label: 'Messages' },
-          { id: 'security', label: 'Security' },
-          { id: 'notes', label: 'Notes' },
+          { id: 'profile', label: 'Overview', icon: <DrawerTabIcon name="overview" /> },
+          { id: 'activity', label: 'Activity', icon: <DrawerTabIcon name="activity" /> },
+          { id: 'marketplace', label: 'Properties', icon: <DrawerTabIcon name="properties" /> },
+          { id: 'subscription', label: 'Subscription', icon: <DrawerTabIcon name="subscription" /> },
+          { id: 'comms', label: 'Messages', icon: <DrawerTabIcon name="messages" /> },
+          { id: 'security', label: 'Security', icon: <DrawerTabIcon name="security" /> },
+          { id: 'notes', label: 'Notes', icon: <DrawerTabIcon name="notes" /> },
         ]}
         activeTab={drawerTab}
         onTabChange={(id) => {
@@ -775,88 +793,193 @@ const AdminUsers = () => {
         }}
         onPrev={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx > 0 ? () => { openDrawer(filtered[idx - 1]); } : null })()}
         onNext={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx >= 0 && idx < filtered.length - 1 ? () => { openDrawer(filtered[idx + 1]); } : null })()}
-        actions={
+        contactActions={
           <>
-            <button type="button" className="adrawer-btn" onClick={() => drawerUser && navigate(`/admin/users/${drawerUser._id}`)}>Full Profile</button>
-            <button type="button" className="adrawer-btn primary" onClick={() => drawerUser && handleAction('email', drawerUser)}>Email</button>
+            <button
+              type="button"
+              className="adrawer-icon-btn mail"
+              title="Send Email"
+              aria-label="Send Email"
+              onClick={() => drawerUser && handleAction('email', drawerUser)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="adrawer-icon-btn sms"
+              title={drawerUser?.phone ? 'Send SMS' : 'No phone on file'}
+              aria-label="Send SMS"
+              onClick={() => drawerUser && handleAction('sms', drawerUser)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.3 1.6.54 2.36a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.24 1.55.42 2.36.54A2 2 0 0 1 22 16.92z" />
+              </svg>
+            </button>
           </>
         }
-        width={680}
+        actions={
+          <button
+            type="button"
+            className="adrawer-btn primary"
+            onClick={() => drawerUser && navigate(`/admin/users/${drawerUser._id}`)}
+          >
+            Full Profile
+          </button>
+        }
+        width={690}
       >
-        {drawerUser && drawerTab === 'profile' && (
-          <>
-            <div className="adrawer-section">
-              <div className="adrawer-section-title">Contact</div>
-              <dl className="adrawer-kv">
-                <dt>Full Name</dt><dd>{drawerUser.name || '—'}</dd>
-                <dt>Email</dt><dd>{drawerUser.email || '—'}</dd>
-                <dt>Phone</dt><dd>{drawerUser.phone || '—'}</dd>
-                <dt>Role</dt><dd>{drawerUser.role}</dd>
-                <dt>Subscription</dt><dd>{drawerUser.subscription}</dd>
-                <dt>Member Since</dt><dd>{formatDate(drawerUser.registeredAt)}</dd>
-                <dt>Last Active</dt><dd>{timeAgo(drawerUser.lastActive)}</dd>
-                <dt>Country</dt><dd>{drawerUser.country}</dd>
-                <dt>Verified</dt><dd>{drawerUser.verified ? 'Yes ✓' : 'No'}</dd>
-              </dl>
-            </div>
-            <div className="adrawer-section">
-              <div className="adrawer-section-title">Quick Actions</div>
-              <div className="adrawer-actions">
-                {[
-                  { id: 'pause', label: 'Pause' },
-                  { id: 'suspend', label: 'Suspend' },
-                  { id: 'email', label: 'Email' },
-                  { id: 'upgrade', label: 'Upgrade' },
-                  { id: 'credit', label: 'Credit' },
-                ].map((a) => (
-                  <button key={a.id} type="button" className="adrawer-btn" onClick={() => handleAction(a.id, drawerUser)}>{a.label}</button>
-                ))}
+        {drawerUser && drawerTab === 'profile' && (() => {
+          const buyBoxPct = drawerUser.buyBoxCompleted ? 100 : 25
+          return (
+            <>
+              <div className="adrawer-two">
+                <div className="adrawer-card">
+                  <h3>Contact Info</h3>
+                  <div className="adrawer-detail">
+                    <span className="k">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                        <polyline points="22,6 12,13 2,6" />
+                      </svg>
+                      Email
+                    </span>
+                    <span className="v">{drawerUser.email || '—'}</span>
+                  </div>
+                  <div className="adrawer-detail">
+                    <span className="k">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.3 1.6.54 2.36a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.24 1.55.42 2.36.54A2 2 0 0 1 22 16.92z" />
+                      </svg>
+                      Phone
+                    </span>
+                    <span className="v">{drawerUser.phone || 'Not available'}</span>
+                  </div>
+                </div>
+                <div className="adrawer-card">
+                  <h3>Account Details</h3>
+                  <div className="adrawer-detail"><span className="k">Role</span><span className="v">{drawerUser.role || '—'}</span></div>
+                  <div className="adrawer-detail"><span className="k">Plan</span><span className="v">{drawerUser.subscription || '—'}</span></div>
+                  <div className="adrawer-detail"><span className="k">Member Since</span><span className="v">{formatDate(drawerUser.registeredAt)}</span></div>
+                  <div className="adrawer-detail"><span className="k">Last Active</span><span className="v">{timeAgo(drawerUser.lastActive)}</span></div>
+                  <div className="adrawer-detail">
+                    <span className="k">Verified</span>
+                    <span className={`v${drawerUser.verified ? ' ok' : ''}`}>{drawerUser.verified ? 'Yes ✓' : 'No'}</span>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="adrawer-section">
-              <div className="adrawer-section-title">Tags</div>
-              <div className="um-tags">
-                {TAG_OPTIONS.map((tag) => (
-                  <button key={tag} type="button" className={`um-tag${(drawerUser.tags || []).includes(tag) ? ' active' : ''}`} onClick={() => toggleTag(tag)}>{tag}</button>
-                ))}
+
+              <div className="adrawer-card">
+                <div className="adrawer-card-head">
+                  <h3>Buy Box Status</h3>
+                  <button
+                    type="button"
+                    className="adrawer-btn gold-outline"
+                    onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)}
+                  >
+                    Edit Buy Box
+                  </button>
+                </div>
+                <div className="adrawer-bb-row">
+                  <div className="adrawer-bb-meta">
+                    <strong>{drawerUser.buyBoxCompleted ? 'Complete' : 'Incomplete'}</strong>
+                    <span>{buyBoxPct}% complete</span>
+                  </div>
+                </div>
+                <div className="adrawer-progress" role="progressbar" aria-valuenow={buyBoxPct} aria-valuemin={0} aria-valuemax={100}>
+                  <i style={{ width: `${buyBoxPct}%` }} />
+                </div>
               </div>
-              <button type="button" className="adrawer-btn" style={{ marginTop: 10 }} onClick={() => setDrawerTab('notes')}>
-                Open Notes
-              </button>
-            </div>
-          </>
-        )}
+
+              <div className="adrawer-card">
+                <h3>Quick Actions</h3>
+                <div className="adrawer-actions">
+                  {[
+                    { id: 'pause', label: 'Pause' },
+                    { id: 'suspend', label: 'Suspend' },
+                    { id: 'email', label: 'Send Email' },
+                    { id: 'sms', label: 'Send SMS' },
+                    { id: 'upgrade', label: 'Upgrade' },
+                    { id: 'credit', label: 'Credit' },
+                  ].map((a) => (
+                    <button key={a.id} type="button" className="adrawer-btn" onClick={() => handleAction(a.id, drawerUser)}>
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="adrawer-card">
+                <h3>Recent Activity</h3>
+                <div className="adrawer-timeline-list">
+                  <div className="adrawer-timeline-row">
+                    <div className="adrawer-timeline-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
+                      </svg>
+                    </div>
+                    <div className="adrawer-timeline-copy">
+                      <strong>Logged in</strong>
+                      <span>{timeAgo(drawerUser.lastActive)}</span>
+                    </div>
+                  </div>
+                  <div className="adrawer-timeline-row">
+                    <div className="adrawer-timeline-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" />
+                      </svg>
+                    </div>
+                    <div className="adrawer-timeline-copy">
+                      <strong>Account registered</strong>
+                      <span>{formatDate(drawerUser.registeredAt)}</span>
+                    </div>
+                  </div>
+                  <div className="adrawer-timeline-row">
+                    <div className="adrawer-timeline-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                      </svg>
+                    </div>
+                    <div className="adrawer-timeline-copy">
+                      <strong>Profile created</strong>
+                      <span>{formatDate(drawerUser.registeredAt)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )
+        })()}
 
         {drawerUser && drawerTab === 'activity' && (
-          <div className="adrawer-section">
-            <dl className="adrawer-kv">
-              <dt>Last Active</dt><dd>{timeAgo(drawerUser.lastActive)}</dd>
-              <dt>Last IP</dt><dd>{drawerUser.lastIp}</dd>
-              <dt>Registered</dt><dd>{formatDate(drawerUser.registeredAt, true)}</dd>
-              <dt>Status</dt><dd>{drawerUser.status}</dd>
-            </dl>
+          <div className="adrawer-card">
+            <h3>Activity</h3>
+            <div className="adrawer-detail"><span className="k">Last Active</span><span className="v">{timeAgo(drawerUser.lastActive)}</span></div>
+            <div className="adrawer-detail"><span className="k">Last IP</span><span className="v">{drawerUser.lastIp || '—'}</span></div>
+            <div className="adrawer-detail"><span className="k">Registered</span><span className="v">{formatDate(drawerUser.registeredAt, true)}</span></div>
+            <div className="adrawer-detail"><span className="k">Status</span><span className="v">{drawerUser.status}</span></div>
             <button type="button" className="adrawer-btn" style={{ marginTop: 14 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=activity`)}>Open Full Activity</button>
           </div>
         )}
 
         {drawerUser && drawerTab === 'marketplace' && (
-          <div className="adrawer-section">
-            <dl className="adrawer-kv">
-              <dt>Listings</dt><dd>{drawerUser.listingsCount}</dd>
-              <dt>Buy Box</dt><dd>{drawerUser.buyBoxCompleted ? 'Completed' : 'Incomplete'}</dd>
-              <dt>Deal Alerts</dt><dd>{drawerUser.dealAlertsEnabled ? 'On' : 'Off'}</dd>
-            </dl>
+          <div className="adrawer-card">
+            <h3>Properties & Buy Box</h3>
+            <div className="adrawer-detail"><span className="k">Listings</span><span className="v">{drawerUser.listingsCount ?? 0}</span></div>
+            <div className="adrawer-detail"><span className="k">Buy Box</span><span className="v">{drawerUser.buyBoxCompleted ? 'Completed' : 'Incomplete'}</span></div>
+            <div className="adrawer-detail"><span className="k">Deal Alerts</span><span className="v">{drawerUser.dealAlertsEnabled ? 'On' : 'Off'}</span></div>
             <button type="button" className="adrawer-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)}>View Properties</button>
           </div>
         )}
 
         {drawerUser && drawerTab === 'subscription' && (
-          <div className="adrawer-section">
-            <dl className="adrawer-kv">
-              <dt>Plan</dt><dd>{drawerUser.subscription}</dd>
-              <dt>Status</dt><dd>{drawerUser.status}</dd>
-              <dt>Revenue</dt><dd>{money(drawerUser.revenue)}</dd>
-            </dl>
+          <div className="adrawer-card">
+            <h3>Subscription</h3>
+            <div className="adrawer-detail"><span className="k">Plan</span><span className="v">{drawerUser.subscription}</span></div>
+            <div className="adrawer-detail"><span className="k">Status</span><span className="v">{drawerUser.status}</span></div>
+            <div className="adrawer-detail"><span className="k">Revenue</span><span className="v">{money(drawerUser.revenue)}</span></div>
             <div className="adrawer-actions" style={{ marginTop: 12 }}>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('upgrade', drawerUser)}>Change Plan</button>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('coupon', drawerUser)}>Give Coupon</button>
@@ -866,7 +989,8 @@ const AdminUsers = () => {
         )}
 
         {drawerUser && drawerTab === 'comms' && (
-          <div className="adrawer-section">
+          <div className="adrawer-card">
+            <h3>Messages</h3>
             <div className="adrawer-actions">
               <button type="button" className="adrawer-btn" onClick={() => handleAction('email', drawerUser)}>Send Email</button>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('sms', drawerUser)}>Send SMS</button>
@@ -876,12 +1000,11 @@ const AdminUsers = () => {
         )}
 
         {drawerUser && drawerTab === 'security' && (
-          <div className="adrawer-section">
-            <dl className="adrawer-kv">
-              <dt>Last IP</dt><dd>{drawerUser.lastIp}</dd>
-              <dt>Verified</dt><dd>{drawerUser.verified ? 'Yes' : 'No'}</dd>
-              <dt>Status</dt><dd>{drawerUser.status}</dd>
-            </dl>
+          <div className="adrawer-card">
+            <h3>Security</h3>
+            <div className="adrawer-detail"><span className="k">Last IP</span><span className="v">{drawerUser.lastIp || '—'}</span></div>
+            <div className="adrawer-detail"><span className="k">Verified</span><span className={`v${drawerUser.verified ? ' ok' : ''}`}>{drawerUser.verified ? 'Yes' : 'No'}</span></div>
+            <div className="adrawer-detail"><span className="k">Status</span><span className="v">{drawerUser.status}</span></div>
             <div className="adrawer-actions" style={{ marginTop: 12 }}>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('resetPassword', drawerUser)}>Reset Password</button>
               <button type="button" className="adrawer-btn" onClick={() => handleAction('suspend', drawerUser)}>Suspend</button>
@@ -891,16 +1014,16 @@ const AdminUsers = () => {
         )}
 
         {drawerUser && drawerTab === 'notes' && (
-          <div className="adrawer-section">
-            <div className="adrawer-section-title">Admin Notes</div>
+          <div className="adrawer-card">
+            <h3>Admin Notes</h3>
             <textarea
               className="um-notes-ta"
               value={notesDraft}
               onChange={(e) => setNotesDraft(e.target.value)}
               placeholder="Internal notes for this user…"
-              style={{ width: '100%', minHeight: 140, border: '1px solid #ECEEF2', borderRadius: 10, padding: 12, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
+              style={{ width: '100%', minHeight: 140, border: '1px solid #E7ECE8', borderRadius: 12, padding: 12, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
             />
-            <div className="adrawer-section-title" style={{ marginTop: 14 }}>Tags</div>
+            <h3 style={{ marginTop: 16 }}>Tags</h3>
             <div className="um-tags">
               {TAG_OPTIONS.map((tag) => (
                 <button
@@ -914,8 +1037,8 @@ const AdminUsers = () => {
               ))}
             </div>
             {drawerUser.notes ? (
-              <div className="um-notes-saved" style={{ marginTop: 14, padding: 12, background: '#F9FAFB', border: '1px solid #ECEEF2', borderRadius: 10 }}>
-                <div className="adrawer-section-title" style={{ marginBottom: 6 }}>Saved note</div>
+              <div className="um-notes-saved" style={{ marginTop: 14, padding: 12, background: '#F8FAF9', border: '1px solid #E7ECE8', borderRadius: 12 }}>
+                <div style={{ marginBottom: 6, fontSize: 12, fontWeight: 700, color: '#073E2C' }}>Saved note</div>
                 <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{drawerUser.notes}</p>
               </div>
             ) : null}
