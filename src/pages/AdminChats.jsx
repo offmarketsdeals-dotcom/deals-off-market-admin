@@ -8,6 +8,7 @@ import {
   useAdminChatMessages,
   useAdminUserDetails,
   useSendAdminChatMessage,
+  useUpdateAdminUser,
 } from '../hooks/useAdminQueries'
 import config from '../api/config'
 import './AdminChats.css'
@@ -207,6 +208,7 @@ const AdminChats = () => {
   } = useAdminChatsInfinite(40)
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(drawer?._id, 1, 100)
   const sendChatMutation = useSendAdminChatMessage()
+  const updateUserMutation = useUpdateAdminUser()
 
   const showToast = (msg) => {
     setToast(msg)
@@ -478,29 +480,66 @@ const AdminChats = () => {
     return next
   })
 
-  const saveNote = () => {
+  const chatBuyer = (chat) =>
+    (chat?.participantDocs || []).find((p) => !p.isAdmin) || chat?.participantDocs?.[0] || null
+
+  const saveNote = async () => {
     if (!drawer) return
     if (!noteDraft.trim()) {
       showToast('Write a note first')
       return
     }
+    const text = noteDraft.trim()
+    const buyer = chatBuyer(drawer)
+    if (buyer?._id) {
+      try {
+        const existing = buyer.adminNotes || ''
+        const next = existing ? `${existing}\n\n[Chat ${new Date().toLocaleString()}] ${text}` : text
+        await updateUserMutation.mutateAsync({ userId: buyer._id, adminNotes: next })
+        setNotes((prev) => ({
+          ...prev,
+          [drawer._id]: [{ text, at: new Date().toISOString(), persisted: true }, ...(prev[drawer._id] || [])],
+        }))
+        setNoteDraft('')
+        showToast('Note saved to buyer profile')
+        return
+      } catch (e) {
+        showToast(e?.message || 'Could not save note')
+        return
+      }
+    }
     setNotes((prev) => ({
       ...prev,
-      [drawer._id]: [{ text: noteDraft.trim(), at: new Date().toISOString() }, ...(prev[drawer._id] || [])],
+      [drawer._id]: [{ text, at: new Date().toISOString(), persisted: false }, ...(prev[drawer._id] || [])],
     }))
     setNoteDraft('')
-    showToast('Saved private note')
+    showToast('Note kept for this session only — no buyer linked')
   }
 
-  const addTag = () => {
+  const addTag = async () => {
     const t = (tagDraft || '').trim()
     if (!drawer || !t) { setTagDraft(null); return }
+    const buyer = chatBuyer(drawer)
+    if (buyer?._id) {
+      try {
+        const cur = buyer.adminTags || tags[drawer._id] || []
+        const next = cur.includes(t) ? cur : [...cur, t]
+        await updateUserMutation.mutateAsync({ userId: buyer._id, adminTags: next })
+        setTags((prev) => ({ ...prev, [drawer._id]: next }))
+        setTagDraft(null)
+        showToast(`Tag saved on buyer: ${t}`)
+        return
+      } catch (e) {
+        showToast(e?.message || 'Could not save tag')
+        return
+      }
+    }
     setTags((prev) => {
       const cur = prev[drawer._id] || []
       return cur.includes(t) ? prev : { ...prev, [drawer._id]: [...cur, t] }
     })
     setTagDraft(null)
-    showToast(`Added tag: ${t}`)
+    showToast(`Tag kept for this session only: ${t}`)
   }
 
   const openChat = (chat) => {

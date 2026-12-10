@@ -284,18 +284,13 @@ const AdminEmailReport = () => {
     setSelectedCampaign(campaign)
     setCreateOpen(false)
     openCampaignDrawer(campaign, 'overview')
-    showToast('Draft campaign created')
+    showToast('UI draft only — not saved to the server. Use Buy Boxes → Email to send real campaigns.')
   }
 
   const resendSegment = (campaign, segment) => {
-    const list = campaign.logs || []
-    const targets = list.filter((l) => {
-      if (segment === 'non-openers') return !l.openedAt
-      if (segment === 'non-clickers') return l.openedAt && !l.clickedAt
-      return true
-    })
-    const count = targets.length || Math.max(1, Math.round((campaign.sent || 0) * (segment === 'non-openers' ? 0.55 : 0.35)))
-    showToast(`Resend queued to ${count} ${segment.replace('-', ' ')}`)
+    void campaign
+    void segment
+    showToast('Campaign resend is not wired to the mailer yet — nothing was sent. Use Buy Boxes → Email for live sends.')
   }
 
   const openCampaignDrawer = (campaign, tab = 'overview') => {
@@ -419,8 +414,7 @@ const AdminEmailReport = () => {
       return
     }
     if (actionId === 'resend') {
-      const email = recipient.recipientEmail || recipient.user?.name || 'recipient'
-      showToast(`Resend queued to ${email}`)
+      showToast('Per-recipient resend is not wired to the mailer yet — nothing was sent.')
       return
     }
     if (actionId === 'delete') {
@@ -503,7 +497,7 @@ const AdminEmailReport = () => {
     setCampaignDrawer(updated)
     setSelectedCampaign(updated)
     setEditDraft(null)
-    showToast('Campaign updated')
+    showToast('Draft updated in this browser only — email campaigns are not stored on the server yet.')
   }
 
   const campaignRecipients = useMemo(() => {

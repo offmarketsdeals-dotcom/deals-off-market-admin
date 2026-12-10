@@ -131,8 +131,11 @@ export const enrichUser = (user, { listingCount = 0, tier = null, revenue = 0, m
   const profile = m.profile || {}
   const role = profile.role || deriveRole(user, listingCount)
   const status = deriveStatus(user, m)
-  // Admin override (Change Plan) wins over control-center tier
-  const subscription = m.subscription || tierLabel(tier)
+  // Subscription comes from the control-center / Subscription docs — never invent from localStorage.
+  const subscription = tierLabel(tier)
+  // Prefer API fields (adminNotes / adminTags) over any leftover browser cache.
+  const tags = Array.isArray(user.adminTags) ? user.adminTags : (m.tags || [])
+  const notes = user.adminNotes != null ? String(user.adminNotes) : (m.notes || '')
   return {
     ...user,
     name: profile.name || user.name,
@@ -141,10 +144,8 @@ export const enrichUser = (user, { listingCount = 0, tier = null, revenue = 0, m
     role,
     status,
     subscription,
-    subscriptionTier: m.subscription
-      ? String(m.subscription).toLowerCase()
-      : (tier || 'basic'),
-    credits: m.credits ?? 0,
+    subscriptionTier: tier || 'basic',
+    credits: 0, // wallet credits have no billing backend yet
     tempPassword: null, // never persisted client-side
     verified: isVerified(user, m),
     country: displayCountry(user),
@@ -155,7 +156,7 @@ export const enrichUser = (user, { listingCount = 0, tier = null, revenue = 0, m
     buyBoxCount: user.buyBoxCompleted ? 1 : 0,
     revenue: revenue || 0,
     meta: m,
-    tags: m.tags || [],
-    notes: m.notes || '',
+    tags,
+    notes,
   }
 }

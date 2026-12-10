@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useAdminAllChats,
   useAdminChatMessages,
@@ -7,6 +7,7 @@ import {
   useAdminPendingQueue,
   useSendAdminChatMessage,
   useUpdateAdminProperty,
+  useUpdateAdminUser,
 } from '../hooks/useAdminQueries'
 import { Select } from '../components/ui'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
@@ -378,8 +379,102 @@ const buildTicketFromSupport = (msg) => {
   }
 }
 
+const buildTicketFromPhotos = (prop) => {
+  const user = prop.user && typeof prop.user === 'object' ? prop.user : { name: 'Seller', email: '' }
+  const convNum = `P-${String(prop._id).slice(-5).toUpperCase()}`
+  return {
+    id: `photos-${prop._id}`,
+    kind: 'photos',
+    convNum,
+    convId: `Conversation #${convNum}`,
+    user,
+    userTag: 'Seller',
+    type: 'Missing Photos',
+    category: 'Property Approval',
+    channel: 'In-App',
+    property: prop,
+    subject: `Missing photos: ${prop.title || 'Untitled property'}`,
+    helpScore: null,
+    waitingSince: prop.updatedAt || prop.createdAt,
+    messages: 0,
+    status: 'Unread',
+    isVip: false,
+    location: [prop.city, prop.state].filter(Boolean).join(', ') || '—',
+    buyBox: 'Photo Review',
+    matchScore: null,
+    online: false,
+    raw: prop,
+  }
+}
+
+const buildTicketFromBuybox = (user) => {
+  const convNum = `B-${String(user._id).slice(-5).toUpperCase()}`
+  return {
+    id: `buybox-${user._id}`,
+    kind: 'buybox',
+    convNum,
+    convId: `Conversation #${convNum}`,
+    user,
+    userTag: 'Buyer',
+    type: 'No Buy Box',
+    category: 'Buy Box Match',
+    channel: 'In-App',
+    property: null,
+    subject: `${user.name || user.email || 'User'} has no Buy Box yet`,
+    helpScore: null,
+    waitingSince: user.updatedAt || user.createdAt,
+    messages: 0,
+    status: 'Unread',
+    isVip: false,
+    location: '—',
+    buyBox: 'Not set',
+    matchScore: null,
+    online: false,
+    raw: user,
+  }
+}
+
+const buildTicketFromEmailBounce = (log) => {
+  const user = log.user && typeof log.user === 'object' ? log.user : { name: log.to || 'Recipient', email: log.to }
+  const convNum = `E-${String(log._id).slice(-5).toUpperCase()}`
+  return {
+    id: `email-${log._id}`,
+    kind: 'email',
+    convNum,
+    convId: `Conversation #${convNum}`,
+    user,
+    userTag: 'Recipient',
+    type: 'Failed Email',
+    category: 'Support',
+    channel: 'Email',
+    property: log.property || null,
+    subject: `Bounced: ${log.subject || log.to || 'email'}`,
+    helpScore: null,
+    waitingSince: log.bouncedAt || log.sentAt || log.createdAt,
+    messages: 0,
+    status: 'Unread',
+    isVip: false,
+    location: '—',
+    buyBox: 'Email Bounce',
+    matchScore: null,
+    online: false,
+    raw: log,
+  }
+}
+
+const TYPE_FROM_URL = {
+  approval: 'approval',
+  photos: 'photos',
+  buybox: 'buybox',
+  email: 'email',
+  support: 'support',
+  sms: 'sms',
+}
+
 export default function AdminPendingQueue() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const urlType = TYPE_FROM_URL[searchParams.get('type')] || 'all'
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
@@ -401,12 +496,22 @@ export default function AdminPendingQueue() {
   const [refreshing, setRefreshing] = useState(false)
   const fileInputRef = useRef(null)
 
+  useEffect(() => {
+    if (urlType === 'sms') {
+      navigate('/admin/sms', { replace: true })
+    }
+  }, [urlType, navigate])
+
   const { data: chatsData, isLoading: chatsLoading, refetch: refetchChats } = useAdminAllChats(1, 200)
   const { data: approvalData, isLoading: approvalLoading, refetch: refetchApprovals } = useAdminPendingQueue('approval')
   const { data: supportData, isLoading: supportLoading, refetch: refetchSupport } = useAdminPendingQueue('support')
+  const { data: photosData, isLoading: photosLoading, refetch: refetchPhotos } = useAdminPendingQueue('photos')
+  const { data: buyboxData, isLoading: buyboxLoading, refetch: refetchBuybox } = useAdminPendingQueue('buybox')
+  const { data: emailData, isLoading: emailLoading, refetch: refetchEmail } = useAdminPendingQueue('email')
   useAdminControlCenter()
   const sendChatMutation = useSendAdminChatMessage()
   const updatePropertyMutation = useUpdateAdminProperty()
+  const updateUserMutation = useUpdateAdminUser()
 
   const chatId = drawer?.kind === 'chat' ? drawer.raw._id : null
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(chatId, 1, 100)
@@ -477,9 +582,26 @@ export default function AdminPendingQueue() {
       .map(buildTicketFromChat)
     const approvalTickets = (approvalData?.data || []).map(buildTicketFromApproval)
     const supportTickets = (supportData?.data || []).map(buildTicketFromSupport)
-    return [...approvalTickets, ...supportTickets, ...chatTickets]
-      .sort((a, b) => new Date(b.waitingSince) - new Date(a.waitingSince))
-  }, [chatsData, approvalData, supportData])
+    const photoTickets = (photosData?.data || []).map(buildTicketFromPhotos)
+    const buyboxTickets = (buyboxData?.data || []).map(buildTicketFromBuybox)
+    const emailTickets = (emailData?.data || []).map(buildTicketFromEmailBounce)
+    const all = [
+      ...approvalTickets,
+      ...supportTickets,
+      ...chatTickets,
+      ...photoTickets,
+      ...buyboxTickets,
+      ...emailTickets,
+    ].sort((a, b) => new Date(b.waitingSince) - new Date(a.waitingSince))
+
+    if (urlType === 'all' || urlType === 'sms') return all
+    if (urlType === 'approval') return all.filter((t) => t.kind === 'approval')
+    if (urlType === 'photos') return all.filter((t) => t.kind === 'photos')
+    if (urlType === 'buybox') return all.filter((t) => t.kind === 'buybox')
+    if (urlType === 'email') return all.filter((t) => t.kind === 'email')
+    if (urlType === 'support') return all.filter((t) => t.kind === 'support' || t.kind === 'chat')
+    return all
+  }, [chatsData, approvalData, supportData, photosData, buyboxData, emailData, urlType])
 
   const queueUsers = useMemo(() => {
     const names = new Set()
@@ -567,7 +689,14 @@ export default function AdminPendingQueue() {
   const handleRefresh = async () => {
     setRefreshing(true)
     try {
-      await Promise.all([refetchChats(), refetchApprovals(), refetchSupport()])
+      await Promise.all([
+        refetchChats(),
+        refetchApprovals(),
+        refetchSupport(),
+        refetchPhotos(),
+        refetchBuybox(),
+        refetchEmail(),
+      ])
       showToast('Pending approvals & support queue synced')
     } catch (e) {
       showToast(e?.message || 'Could not refresh queue')
@@ -609,17 +738,36 @@ export default function AdminPendingQueue() {
     return next
   })
 
-  const saveNote = () => {
+  const saveNote = async () => {
     if (!drawer || !noteDraft.trim()) return
+    const text = noteDraft.trim()
+    const buyerId = drawer.user?._id
+    if (buyerId) {
+      try {
+        const existing = drawer.user.adminNotes || ''
+        const next = existing ? `${existing}\n\n[Queue ${new Date().toLocaleString()}] ${text}` : text
+        await updateUserMutation.mutateAsync({ userId: buyerId, adminNotes: next })
+        setNotes((prev) => ({
+          ...prev,
+          [drawer.id]: [...(prev[drawer.id] || []), { text, at: new Date().toISOString(), persisted: true }],
+        }))
+        setNoteDraft('')
+        showToast('Note saved to user profile')
+        return
+      } catch (e) {
+        showToast(e?.message || 'Could not save note')
+        return
+      }
+    }
     setNotes((prev) => ({
       ...prev,
-      [drawer.id]: [...(prev[drawer.id] || []), { text: noteDraft.trim(), at: new Date().toISOString() }],
+      [drawer.id]: [...(prev[drawer.id] || []), { text, at: new Date().toISOString(), persisted: false }],
     }))
     setNoteDraft('')
-    showToast('Note saved')
+    showToast('Note kept for this session only — no user linked')
   }
 
-  const isLoading = chatsLoading || approvalLoading || supportLoading
+  const isLoading = chatsLoading || approvalLoading || supportLoading || photosLoading || buyboxLoading || emailLoading
 
   return (
     <div className="paq">
@@ -1227,7 +1375,7 @@ export default function AdminPendingQueue() {
                 <button type="button" onClick={() => buyer?.email && window.open(`mailto:${buyer.email}`)}>
                   <Ico size={14} stroke="#64748B">{ICONS.mail}</Ico> Send Email
                 </button>
-                <button type="button" onClick={() => showToast('SMS queued')}>
+                <button type="button" onClick={() => (buyer?.phone ? navigate('/admin/sms') : showToast('No phone on file'))}>
                   <Ico size={14} stroke="#64748B">{ICONS.messageSquare}</Ico> Send SMS
                 </button>
                 <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>

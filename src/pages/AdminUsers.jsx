@@ -437,27 +437,26 @@ const AdminUsers = () => {
           showToast('No phone on file to verify')
           break
         }
-        bumpMeta(user._id, { phoneVerified: true })
-        showToast(`Phone marked verified for ${user.name || 'user'}`)
+        showToast('Phone verification is not tracked on the server yet — nothing was changed.')
         break
       case 'notes':
         setDrawerUser(user)
         setDrawerTab('notes')
-        setNotesDraft(user.notes || '')
+        setNotesDraft(user.notes || user.adminNotes || '')
         break
       case 'tags':
         setDrawerUser(user)
         setDrawerTab('notes')
         break
       default:
-        showToast('Action recorded')
+        showToast('Unknown action')
     }
   }
 
   const openDrawer = (user) => {
     setDrawerUser(user)
     setDrawerTab('profile')
-    setNotesDraft(user.notes || '')
+    setNotesDraft(user.notes || user.adminNotes || '')
   }
 
   const openAddUser = () => {
@@ -496,7 +495,6 @@ const AdminUsers = () => {
       })
       const created = res?.data || res
       if (created?._id) {
-        bumpMeta(created._id, { emailVerified: true })
         if (addUserDraft.plan && addUserDraft.plan !== 'Free') {
           const tier =
             addUserDraft.plan === 'VIP' ? 'vip' : 'premium'
@@ -523,19 +521,46 @@ const AdminUsers = () => {
     }
   }
 
-  const saveNotes = () => {
+  const saveNotes = async () => {
     if (!drawerUser) return
-    bumpMeta(drawerUser._id, { notes: notesDraft })
-    setDrawerTab('notes')
-    showToast('Admin notes saved')
+    try {
+      const res = await updateUserMutation.mutateAsync({
+        userId: drawerUser._id,
+        adminNotes: notesDraft,
+      })
+      const saved = res?.data || {}
+      patchUsersCache(drawerUser._id, {
+        adminNotes: saved.adminNotes ?? notesDraft,
+      })
+      setDrawerUser((u) => (u && String(u._id) === String(drawerUser._id)
+        ? { ...u, adminNotes: saved.adminNotes ?? notesDraft, notes: saved.adminNotes ?? notesDraft }
+        : u))
+      setDrawerTab('notes')
+      showToast('Admin notes saved')
+    } catch (e) {
+      showToast(e?.message || 'Could not save notes')
+    }
   }
 
-  const toggleTag = (tag) => {
+  const toggleTag = async (tag) => {
     if (!drawerUser) return
-    const tags = new Set(drawerUser.tags || [])
+    const tags = new Set(drawerUser.tags || drawerUser.adminTags || [])
     if (tags.has(tag)) tags.delete(tag)
     else tags.add(tag)
-    bumpMeta(drawerUser._id, { tags: [...tags] })
+    const nextTags = [...tags]
+    try {
+      const res = await updateUserMutation.mutateAsync({
+        userId: drawerUser._id,
+        adminTags: nextTags,
+      })
+      const saved = res?.data?.adminTags || nextTags
+      patchUsersCache(drawerUser._id, { adminTags: saved })
+      setDrawerUser((u) => (u && String(u._id) === String(drawerUser._id)
+        ? { ...u, adminTags: saved, tags: saved }
+        : u))
+    } catch (e) {
+      showToast(e?.message || 'Could not update tags')
+    }
   }
 
   const kpis = [
@@ -700,7 +725,7 @@ const AdminUsers = () => {
               if (emails.length) window.open(`mailto:${emails.join(',')}`)
               else showToast('No emails on selected users')
             }}>Send Email</button>
-            <button type="button" className="um-btn sm" onClick={() => showToast(`SMS blast queued for ${selected.size} users`)}>Send SMS</button>
+            <button type="button" className="um-btn sm" onClick={() => navigate('/admin/buyboxes')}>Send SMS</button>
             <button type="button" className="um-btn sm" onClick={() => exportUsers(selectedUsers)}>Export Selected</button>
             <button type="button" className="um-btn sm" onClick={() => bulkSetStatus(null)}>Activate</button>
             <button type="button" className="um-btn sm danger" onClick={() => bulkSetStatus('suspended')}>Suspend</button>

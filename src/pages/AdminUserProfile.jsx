@@ -1058,9 +1058,8 @@ const AdminUserProfile = () => {
                     onClick={() => {
                       const add = Math.max(0, parseInt(creditDraft, 10) || 0)
                       if (!add) return showToast('Enter a credit amount')
-                      patchMeta({ credits: Number(user.credits || 0) + add })
                       setModal(null)
-                      showToast(`Added ${formatWalletCredits(add)} wallet credit`)
+                      showToast('Wallet credits are not connected to billing yet — nothing was granted.')
                     }}
                   >
                     Add Credits

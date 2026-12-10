@@ -639,7 +639,7 @@ const AdminSmsReport = () => {
         })
         break
       case 'followup':
-        showToast(`Follow-up queued for non-clickers in “${campaign.name}”`)
+        showToast('Bulk follow-up is not auto-queued — open a log and use Resend (GHL) for a real send.')
         break
       case 'export':
         exportCampaignCsv(campaign)
@@ -673,7 +673,7 @@ const AdminSmsReport = () => {
     })
     setCampaignDrawer({ ...campaignDrawer, ...patch })
     setEditDraft(null)
-    showToast('Campaign updated')
+    showToast('Draft updated in this browser only — SMS campaign metadata is not stored on the server yet.')
   }
 
   const handleLogAction = (actionId, log) => {
@@ -725,7 +725,7 @@ const AdminSmsReport = () => {
         const note = window.prompt('Internal note for this SMS / buyer', notes[log.id] || '')
         if (note != null) {
           setNotes((prev) => ({ ...prev, [log.id]: note }))
-          showToast('Internal note saved')
+          showToast('Note kept for this session only — not synced to the server')
         }
         break
       }
@@ -745,7 +745,7 @@ const AdminSmsReport = () => {
       }],
     }))
     setNoteDraft('')
-    showToast('Note saved')
+    showToast('Note kept for this session only — not synced to the server')
   }
 
   const logDrawerIdx = logDrawer ? filteredLogs.findIndex((l) => l.id === logDrawer.id) : -1

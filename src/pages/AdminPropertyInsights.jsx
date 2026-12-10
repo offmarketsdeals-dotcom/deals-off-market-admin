@@ -604,7 +604,7 @@ export default function AdminPropertyInsights() {
                                 setBuyerCrm(b.id, { priority: !getBuyerCrm(b.id).priority })
                                 setCrmTick((t) => t + 1)
                                 setMenuId(null)
-                                showToast('Priority updated')
+                                showToast('Priority saved in this browser only — not synced to the server')
                               }}
                             >
                               Toggle priority

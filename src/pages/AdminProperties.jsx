@@ -242,6 +242,19 @@ const AdminProperties = () => {
     setStatusPill(statusFromSearch(searchParams))
   }, [searchParams])
 
+  // Deep-link from Insights "Edit Property" → open that listing in the drawer.
+  useEffect(() => {
+    const highlight = searchParams.get('highlight')
+    if (!highlight || !enriched.length) return
+    const match = enriched.find((p) => String(p._id) === String(highlight))
+    if (!match) return
+    setDrawer(match)
+    setDrawerTab('overview')
+    const next = new URLSearchParams(searchParams)
+    next.delete('highlight')
+    setSearchParams(next, { replace: true })
+  }, [enriched, searchParams, setSearchParams])
+
   const selectStatus = (id) => {
     const next = new URLSearchParams(searchParams)
     if (!id || id === 'all') next.delete('status')
