@@ -122,3 +122,73 @@
 .bb-view { border-radius: 10px; }
 .bb-matchpill { padding: 6px 12px; }
 .bb-chips { max-width: 230px; }
+
+/* =========================================================
+   Redesign: row cards, aligned filters, compact drawer
+   ========================================================= */
+.bb-page h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.bb-live { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: #ECFDF3; color: #15803D; border: 1px solid #BBF7D0; font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.bb-live i { width: 7px; height: 7px; border-radius: 50%; background: #16A34A; }
+
+.bb-filters { display: flex; flex-direction: column; gap: 12px; padding: 16px; flex-wrap: nowrap; }
+.bb-filters .bb-search { flex: none; width: 100%; height: 44px; }
+.bb-filter-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) auto; gap: 10px; align-items: center; }
+.bb-filter-row > * { min-width: 0; width: 100%; }
+.bb-filter-row input, .bb-filter-row select { height: 42px; width: 100%; }
+.bb-filters .bb-filter-row input[type='number'], .bb-filters .bb-filter-row input[placeholder='ZIP code'], .bb-filters .bb-filter-row input[placeholder='City'] { width: 100%; }
+.bb-reset { height: 42px; white-space: nowrap; width: auto; }
+
+.bb-card { padding: 0; }
+.bb-list { display: flex; flex-direction: column; }
+.bb-row {
+  display: grid; align-items: center; gap: 16px; padding: 16px 20px;
+  grid-template-columns: 28px minmax(200px, 1.5fr) minmax(150px, 1.3fr) minmax(150px, 1.2fr) minmax(140px, 1fr) 100px 72px;
+  border-bottom: 1px solid #EEF0F3; border-left: 3px solid transparent; transition: background .12s;
+}
+.bb-row:last-child { border-bottom: 0; }
+.bb-row:not(.bb-head):hover { background: #FAFBFC; }
+.bb-row.selected { background: var(--ui-gold-tint); }
+.bb-row.active { border-left-color: var(--ui-gold); background: #FFFCF3; }
+.bb-head { padding-top: 12px; padding-bottom: 12px; background: #F9FAFB; border-bottom: 1px solid #E8EAED; font-size: 11.5px; font-weight: 700; color: var(--ui-muted); text-transform: uppercase; letter-spacing: .05em; }
+.bb-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.bb-cell.end { align-items: flex-end; }
+.bb-row .bb-chips { max-width: none; }
+.bb-row input[type='checkbox'] { margin: 0; }
+.bb-muted { color: #9AA3B2; font-size: 13px; }
+.bb-other, .bb-updated { font-size: 12px; color: #8b95a7; }
+.bb-empty { text-align: center; color: #8b95a7; padding: 44px 14px; font-size: 14px; }
+.bb-matchpill { border-radius: 999px; }
+
+/* Drawer */
+.bb-crit-list { display: flex; flex-direction: column; margin-bottom: 14px; border: 1px solid var(--ui-border); border-radius: 14px; overflow: hidden; }
+.bb-crit-list .bb-crit { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: baseline; padding: 10px 14px; min-height: 0; background: #fff; border: 0; border-bottom: 1px solid #F1F2F5; border-radius: 0; margin: 0; }
+.bb-crit-list .bb-crit:last-of-type { border-bottom: 0; }
+.bb-crit-list .bb-crit dt { margin: 0; font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.bb-crit-list .bb-crit dd { margin: 0; font-size: 13px; }
+.bb-crit-note { padding: 10px 14px; background: #FAFAFB; margin: 0; }
+.bb-matches li { padding: 10px 12px; border-radius: 12px; }
+.bb-matches strong { font-size: 13.5px; }
+
+@media (max-width: 1280px) {
+  .bb-filter-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bb-reset { grid-column: -2 / -1; }
+}
+@media (max-width: 1100px) {
+  .bb-row { grid-template-columns: 28px minmax(180px, 1.4fr) minmax(130px, 1fr) minmax(130px, 1fr) minmax(120px, .9fr) 92px 64px; gap: 12px; padding: 14px 16px; }
+}
+@media (max-width: 900px) {
+  .bb-card { overflow: visible !important; }
+  .bb-head { display: none; }
+  .bb-row { grid-template-columns: 28px 1fr auto; grid-template-areas: 'chk buyer view' '. mk mk' '. ty ty' '. pr mt'; row-gap: 10px; }
+  .bb-row > :nth-child(1) { grid-area: chk; }
+  .bb-row > :nth-child(2) { grid-area: buyer; }
+  .bb-row > :nth-child(3) { grid-area: mk; }
+  .bb-row > :nth-child(4) { grid-area: ty; }
+  .bb-row > :nth-child(5) { grid-area: pr; }
+  .bb-row > :nth-child(6) { grid-area: mt; align-items: flex-end; }
+  .bb-row > :nth-child(7) { grid-area: view; }
+}
+@media (max-width: 700px) {
+  .bb-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bb-reset { grid-column: 1 / -1; }
+}

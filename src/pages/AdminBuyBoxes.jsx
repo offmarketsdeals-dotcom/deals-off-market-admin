@@ -126,22 +126,32 @@ function DetailPanel({ userId, onClose }) {
           <>
             <section>
               <h4>Saved criteria</h4>
-              <dl className="bb-dl">
-                <div className="bb-crit"><dt>Markets</dt><dd>{marketsOf(d).join(' · ') || 'Anywhere'}</dd></div>
-                <div className="bb-crit"><dt>ZIP codes</dt><dd>{d.zipCodes.length ? d.zipCodes.join(', ') : '—'}</dd></div>
-                <div className="bb-crit"><dt>Property types</dt><dd>{d.propertyType.length ? d.propertyType.join(', ') : 'Any'}</dd></div>
-                <div className="bb-crit"><dt>Price range</dt><dd>{priceLabel(d.minPrice, d.maxPrice)}</dd></div>
-                <div className="bb-crit"><dt>Bedrooms</dt><dd>{d.beds ? `${d.beds}+` : 'Any'}</dd></div>
-                <div className="bb-crit"><dt>Bathrooms</dt><dd>{d.bath ? `${d.bath}+` : 'Any'}</dd></div>
-                <div className="bb-crit"><dt>Square feet</dt><dd>{rangeLabel(d.minSqFeet, d.maxSqFeet) || 'Any'}</dd></div>
-                <div className="bb-crit"><dt>Year built</dt><dd>{rangeLabel(d.minYear, d.maxYear) || 'Any'}</dd></div>
-                <div className="bb-crit"><dt>Occupancy</dt><dd>{d.status || 'Either'}</dd></div>
-                <div className="bb-crit"><dt>Alerts</dt><dd>
-                  Email {d.notificationPrefs?.email === false ? 'off' : 'on'} · SMS {d.notificationPrefs?.sms ? 'on' : 'off'} · {d.notificationPrefs?.frequency || 'instant'}
-                </dd></div>
-                <div className="bb-crit"><dt>Created</dt><dd>{dateLabel(d.createdAt)}</dd></div>
-                <div className="bb-crit"><dt>Last updated</dt><dd>{dateLabel(d.updatedAt)}</dd></div>
-              </dl>
+              <div className="bb-crit-list">
+                {(() => {
+                  const rows = [
+                    ['Markets', marketsOf(d).join(' · ')],
+                    ['ZIP codes', d.zipCodes.length ? d.zipCodes.join(', ') : ''],
+                    ['Property types', d.propertyType.length ? d.propertyType.join(', ') : ''],
+                    ['Price range', d.minPrice != null || d.maxPrice != null ? priceLabel(d.minPrice, d.maxPrice) : ''],
+                    ['Bedrooms', d.beds ? `${d.beds}+` : ''],
+                    ['Bathrooms', d.bath ? `${d.bath}+` : ''],
+                    ['Square feet', rangeLabel(d.minSqFeet, d.maxSqFeet) || ''],
+                    ['Year built', rangeLabel(d.minYear, d.maxYear) || ''],
+                    ['Occupancy', d.status && d.status !== 'Either' ? d.status : ''],
+                    ['Alerts', `Email ${d.notificationPrefs?.email === false ? 'off' : 'on'} · SMS ${d.notificationPrefs?.sms ? 'on' : 'off'} · ${d.notificationPrefs?.frequency || 'instant'}`],
+                    ['Updated', dateLabel(d.updatedAt)],
+                  ].filter(([, v]) => v)
+                  const open = !marketsOf(d).length && !d.zipCodes.length && !d.propertyType.length
+                  return (
+                    <>
+                      {rows.map(([k, v]) => (
+                        <div key={k} className="bb-crit"><dt>{k}</dt><dd>{v}</dd></div>
+                      ))}
+                      {open && <p className="bb-hint bb-crit-note">No markets or property types set, so this buyer matches any location and type.</p>}
+                    </>
+                  )
+                })()}
+              </div>
               <button type="button" className="bb-btn" onClick={() => navigate(`/admin/users/${d.userId}`)}>Open user profile</button>
             </section>
             <section>
@@ -269,8 +279,8 @@ export default function AdminBuyBoxes() {
     <div className="admin-page bb-page">
       <div className="admin-page-header">
         <div>
-          <h1>Buy Boxes</h1>
-          <p>Find buyers by where and what they actually buy, then contact the group. Uses each buyer’s saved Buy Box, the same data the automatic matching uses.</p>
+          <h1>Buy Boxes <span className="bb-live"><i aria-hidden="true" />Auto-matching active</span></h1>
+          <p>Find buyers by where and what they buy, then contact the group. Uses each buyer’s saved Buy Box, the same data as automatic matching.</p>
         </div>
         <div className="admin-page-header-actions">
           <button type="button" className="bb-btn" onClick={() => refetch()} disabled={isFetching}>{isFetching ? 'Refreshing…' : 'Refresh'}</button>
@@ -284,27 +294,29 @@ export default function AdminBuyBoxes() {
       </KpiGrid>
 
       <div className="bb-filters">
-        <input className="bb-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search city, state, ZIP, property type, name or email (e.g. New York, Cleveland, 44105)" aria-label="Search buy boxes" />
-        <Select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
-          <option value="">All states</option>
-          {(d?.facets?.states || []).map((s) => <option key={s} value={s}>{s}</option>)}
-        </Select>
-        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" aria-label="City" list="bb-cities" />
-        <datalist id="bb-cities">{(d?.facets?.cities || []).map((c) => <option key={c} value={c} />)}</datalist>
-        <input value={zip} onChange={(e) => setZip(e.target.value)} placeholder="ZIP code" aria-label="ZIP code" inputMode="numeric" />
-        <Select value={propertyType} onChange={(e) => setPropertyType(e.target.value)} aria-label="Property type">
-          <option value="">All property types</option>
-          {(d?.facets?.propertyTypes || []).map((t) => <option key={t} value={t}>{t}</option>)}
-        </Select>
-        <input type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Min $" aria-label="Minimum price" />
-        <input type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Max $" aria-label="Maximum price" />
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Occupancy">
-          <option value="">Any occupancy</option>
-          <option value="vacant">Vacant</option>
-          <option value="occupied">Occupied</option>
-          <option value="either">Either</option>
-        </Select>
-        {hasFilters && <button type="button" className="bb-btn" onClick={resetFilters}>Reset</button>}
+        <input className="bb-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, email, city, state, ZIP or property type" aria-label="Search buy boxes" />
+        <div className="bb-filter-row">
+          <Select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+            <option value="">All states</option>
+            {(d?.facets?.states || []).map((s) => <option key={s} value={s}>{s}</option>)}
+          </Select>
+          <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" aria-label="City" list="bb-cities" />
+          <datalist id="bb-cities">{(d?.facets?.cities || []).map((c) => <option key={c} value={c} />)}</datalist>
+          <input value={zip} onChange={(e) => setZip(e.target.value)} placeholder="ZIP code" aria-label="ZIP code" inputMode="numeric" />
+          <Select value={propertyType} onChange={(e) => setPropertyType(e.target.value)} aria-label="Property type">
+            <option value="">All property types</option>
+            {(d?.facets?.propertyTypes || []).map((t) => <option key={t} value={t}>{t}</option>)}
+          </Select>
+          <input type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Min price" aria-label="Minimum price" />
+          <input type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Max price" aria-label="Maximum price" />
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Occupancy">
+            <option value="">Any occupancy</option>
+            <option value="vacant">Vacant</option>
+            <option value="occupied">Occupied</option>
+            <option value="either">Either</option>
+          </Select>
+          <button type="button" className="bb-btn bb-reset" onClick={resetFilters} disabled={!hasFilters}>Reset filters</button>
+        </div>
       </div>
 
       {selected.size > 0 && (
@@ -322,71 +334,62 @@ export default function AdminBuyBoxes() {
 
       <div className="bb-card">
         {error && <p className="bb-warn">Could not load buy boxes: {error.message}</p>}
-        <table className="bb-table">
-          <thead>
-            <tr>
-              <th style={{ width: 36 }}><input type="checkbox" checked={pageAllSelected} onChange={togglePage} aria-label="Select all on this page" /></th>
-              <th>Buyer</th>
-              <th>Markets</th>
-              <th>Property types</th>
-              <th>Price range</th>
-              <th>Other criteria</th>
-              <th>Updated</th>
-              <th>Matches</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && <tr><td colSpan={9} className="bb-empty">Loading…</td></tr>}
-            {!isLoading && rows.length === 0 && (
-              <tr><td colSpan={9} className="bb-empty">{hasFilters ? 'No buyers match these filters.' : 'No buy boxes have been created yet.'}</td></tr>
-            )}
-            {rows.map((r) => {
-              const markets = marketsOf(r)
-              const other = otherCriteria(r)
-              return (
-                <tr key={r.userId} className={selected.has(r.userId) ? 'selected' : ''}>
-                  <td><input type="checkbox" checked={selected.has(r.userId)} onChange={() => toggleOne(r.userId)} aria-label={`Select ${r.name}`} /></td>
-                  <td>
-                    <div className="bb-buyer">
-                      <Avatar name={r.name || r.email} size={36} />
-                      <div className="bb-buyer-copy">
-                        <strong>{r.name || '—'}</strong>
-                        <span className="bb-hint">{r.email}</span>
-                        {r.phone && <span className="bb-hint">{r.phone}</span>}
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="bb-chips">
-                      {markets.length === 0 && r.zipCodes.length === 0 && <span className="bb-hint">Anywhere</span>}
-                      {markets.map((m) => <Chip key={m} tone="blue">{m}</Chip>)}
-                      {r.zipCodes.map((z) => <Chip key={z} tone="green">ZIP {z}</Chip>)}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="bb-chips">
-                      {r.propertyType.length ? r.propertyType.map((t) => <Chip key={t} tone="purple">{t}</Chip>) : <span className="bb-hint">Any</span>}
-                    </div>
-                  </td>
-                  <td><span className="bb-price">{priceLabel(r.minPrice, r.maxPrice)}</span></td>
-                  <td>
-                    <div className="bb-chips">
-                      {other.length ? other.map((o) => <Chip key={o} tone="gray">{o}</Chip>) : <span className="bb-hint">—</span>}
-                    </div>
-                  </td>
-                  <td className="bb-nowrap">{dateLabel(r.updatedAt)}</td>
-                  <td>
-                    <button type="button" className={`bb-matchpill${r.matchCount ? ' has' : ''}`} onClick={() => setDetail(r.userId)} title="View matching listings">
-                      <b>{r.matchCount}</b> {r.matchCount === 1 ? 'listing' : 'listings'}
-                    </button>
-                  </td>
-                  <td><button type="button" className="bb-btn small bb-view" onClick={() => setDetail(r.userId)}>View</button></td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <div className="bb-list" role="table" aria-label="Buy boxes">
+          <div className="bb-row bb-head" role="row">
+            <span role="columnheader"><input type="checkbox" checked={pageAllSelected} onChange={togglePage} aria-label="Select all on this page" /></span>
+            <span role="columnheader">Buyer</span>
+            <span role="columnheader">Target markets</span>
+            <span role="columnheader">Property types</span>
+            <span role="columnheader">Price range</span>
+            <span role="columnheader">Matches</span>
+            <span role="columnheader" />
+          </div>
+          {isLoading && <div className="bb-empty">Loading…</div>}
+          {!isLoading && rows.length === 0 && (
+            <div className="bb-empty">{hasFilters ? 'No buyers match these filters.' : 'No buy boxes have been created yet.'}</div>
+          )}
+          {rows.map((r) => {
+            const markets = marketsOf(r)
+            const other = otherCriteria(r)
+            const isSel = selected.has(r.userId)
+            return (
+              <div key={r.userId} role="row" className={`bb-row${isSel ? ' selected' : ''}${detail === r.userId ? ' active' : ''}`}>
+                <span><input type="checkbox" checked={isSel} onChange={() => toggleOne(r.userId)} aria-label={`Select ${r.name}`} /></span>
+                <div className="bb-buyer">
+                  <Avatar name={r.name || r.email} size={38} />
+                  <div className="bb-buyer-copy">
+                    <strong>{r.name || '—'}</strong>
+                    <span className="bb-hint">{r.email}</span>
+                    {r.phone && <span className="bb-hint">{r.phone}</span>}
+                  </div>
+                </div>
+                <div className="bb-cell">
+                  <div className="bb-chips">
+                    {markets.length === 0 && r.zipCodes.length === 0 && <span className="bb-muted">Anywhere</span>}
+                    {markets.map((m) => <Chip key={m} tone="blue">{m}</Chip>)}
+                    {r.zipCodes.map((z) => <Chip key={z} tone="green">ZIP {z}</Chip>)}
+                  </div>
+                </div>
+                <div className="bb-cell">
+                  <div className="bb-chips">
+                    {r.propertyType.length ? r.propertyType.map((t) => <Chip key={t} tone="purple">{t}</Chip>) : <span className="bb-muted">Any type</span>}
+                  </div>
+                  {other.length > 0 && <div className="bb-other">{other.join(' · ')}</div>}
+                </div>
+                <div className="bb-cell">
+                  <span className="bb-price">{priceLabel(r.minPrice, r.maxPrice)}</span>
+                  <span className="bb-updated">Updated {dateLabel(r.updatedAt)}</span>
+                </div>
+                <div className="bb-cell">
+                  <button type="button" className={`bb-matchpill${r.matchCount ? ' has' : ''}`} onClick={() => setDetail(r.userId)} title="View matching listings">
+                    <b>{r.matchCount}</b> {r.matchCount === 1 ? 'match' : 'matches'}
+                  </button>
+                </div>
+                <div className="bb-cell end"><button type="button" className="bb-btn small bb-view" onClick={() => setDetail(r.userId)}>View</button></div>
+              </div>
+            )
+          })}
+        </div>
 
         <div className="bb-pager">
           <span className="bb-hint">{total === 0 ? '0 results' : `Showing ${(page - 1) * (d?.limit || 25) + 1}–${Math.min(page * (d?.limit || 25), total)} of ${total}`}</span>
