@@ -460,8 +460,12 @@ const AdminProperties = () => {
           <button type="button" className="pm-btn" onClick={() => exportCsv(filtered)}>
             <Icon name="download" size={14} /> Export
           </button>
-          <button type="button" className="pm-btn gold" onClick={() => showToast('Add Property — sellers create listings from the main app')}>
-            <Icon name="plus" size={14} /> Add Property
+          <button
+            type="button"
+            className="pm-btn gold"
+            onClick={() => showToast('Sellers create listings in the main app. Use Login as User on a seller profile to list for them.')}
+          >
+            <Icon name="plus" size={14} /> How to add a listing
           </button>
         </div>
       </header>

@@ -271,11 +271,38 @@ const Dashboard = () => {
             </select>
             <Icon name="chevron" size={14} />
           </label>
-          <button type="button" className="ds-btn ghost" onClick={() => { navigate('/admin/users'); showToast('Exported executive snapshot (CSV)') }}>
+          <button
+            type="button"
+            className="ds-btn ghost"
+            onClick={() => {
+              const lines = [
+                ['Metric', 'Value'],
+                ['Total users', String(metrics.totalUsers ?? '')],
+                ['Active deals', String(metrics.active ?? '')],
+                ['Active buy boxes', String(metrics.activeBuyBoxes ?? '')],
+                ['New chats today', String(exec.newChatsToday ?? mActivity.newConversationsToday ?? '')],
+                ['Exported at', new Date().toISOString()],
+              ].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+              const blob = new Blob([lines], { type: 'text/csv;charset=utf-8' })
+              const a = document.createElement('a')
+              a.href = URL.createObjectURL(blob)
+              a.download = `dashboard-${new Date().toISOString().slice(0, 10)}.csv`
+              a.click()
+              URL.revokeObjectURL(a.href)
+              showToast('Exported live dashboard metrics to CSV')
+            }}
+          >
             <Icon name="download" size={14} /> Export Data
           </button>
-          <button type="button" className="ds-btn gold" onClick={() => navigate('/admin/properties')}>
-            <Icon name="plus" size={14} /> Add Listing
+          <button
+            type="button"
+            className="ds-btn gold"
+            onClick={() => {
+              showToast('Listings are created by sellers in the main app. Opening Properties…')
+              navigate('/admin/properties')
+            }}
+          >
+            <Icon name="plus" size={14} /> View Listings
           </button>
           <button
             type="button"

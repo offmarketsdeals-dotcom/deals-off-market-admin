@@ -107,6 +107,108 @@ const csvEscape = (v) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+function CreateBuyBoxModal({ onClose, onToast }) {
+  const { apiCall } = useApiCall()
+  const impersonate = useImpersonateAdminUser()
+  const [q, setQ] = useState('')
+  const [picked, setPicked] = useState(null)
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin', 'users', 'create-buybox'],
+    queryFn: () => apiCall('/admin/users?page=1&limit=200'),
+    staleTime: 60 * 1000,
+  })
+  const { data: boxesMeta } = useQuery({
+    queryKey: ['admin', 'buyboxes', 'ids-for-create'],
+    queryFn: () => apiCall('/admin/buyboxes?limit=1'),
+    staleTime: 60 * 1000,
+  })
+  const existingUserIds = useMemo(
+    () => new Set((boxesMeta?.data?.filteredUserIds || []).map(String)),
+    [boxesMeta]
+  )
+  const users = useMemo(() => {
+    const list = data?.data || []
+    const needle = q.trim().toLowerCase()
+    return list
+      .filter((u) => !u.isAdmin)
+      .filter((u) => {
+        if (!needle) return true
+        return `${u.name || ''} ${u.email || ''}`.toLowerCase().includes(needle)
+      })
+      .slice(0, 40)
+  }, [data, q])
+  const hasBox = (id) => existingUserIds.has(String(id))
+
+  const start = async () => {
+    if (!picked) return
+    try {
+      const res = await impersonate.mutateAsync(picked._id)
+      const token = res?.data?.token || res?.token
+      if (!token) throw new Error('No impersonation token returned')
+      const base = config.weburl.replace(/\/+$/, '')
+      window.open(`${base}/user/buy-box?impersonate=${encodeURIComponent(token)}`, '_blank', 'noopener,noreferrer')
+      onToast(hasBox(picked._id)
+        ? `Opened ${picked.name || 'buyer'}'s Buy Box to edit`
+        : `Opened Buy Box setup for ${picked.name || 'buyer'}`)
+      onClose()
+    } catch (e) {
+      onToast(e?.message || 'Could not open Buy Box for this buyer')
+    }
+  }
+
+  return (
+    <div className="bb-modal-backdrop bb-modal-top" onClick={onClose}>
+      <div className="bb-modal bb-create-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Create Buy Box">
+        <h3>Create Buy Box for a buyer</h3>
+        <p className="bb-hint">
+          Buy Boxes are saved on the buyer account. Pick a buyer — you&apos;ll open their Buy Box page as them (impersonation) so the criteria are real, not sample data.
+        </p>
+        <label>
+          Search buyers
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Name or email"
+            autoFocus
+          />
+        </label>
+        <div className="bb-create-list" role="listbox" aria-label="Buyers">
+          {isLoading && <p className="bb-hint">Loading buyers…</p>}
+          {!isLoading && users.length === 0 && <p className="bb-hint">No buyers match that search.</p>}
+          {users.map((u) => {
+            const selected = picked && String(picked._id) === String(u._id)
+            return (
+              <button
+                key={u._id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={`bb-create-row${selected ? ' selected' : ''}`}
+                onClick={() => setPicked(u)}
+              >
+                <BuyerAvatar name={u.name || u.email} size={32} />
+                <span className="bb-create-copy">
+                  <strong>{u.name || '—'}</strong>
+                  <em>{u.email}</em>
+                </span>
+                <span className={`bb-create-flag${hasBox(u._id) ? ' has' : ''}`}>
+                  {hasBox(u._id) ? 'Has Buy Box' : 'No Buy Box'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="bb-modal-actions">
+          <button type="button" className="bb-btn" onClick={onClose} disabled={impersonate.isPending}>Cancel</button>
+          <button type="button" className="bb-btn-gold" disabled={!picked || impersonate.isPending} onClick={start}>
+            {impersonate.isPending ? 'Opening…' : picked && hasBox(picked._id) ? 'Open their Buy Box' : 'Create Buy Box as buyer'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ComposeModal({ kind, count, capabilities, onClose, onSend, busy, defaultSubject = '', defaultMessage = '' }) {
   const [subject, setSubject] = useState(defaultSubject)
   const [message, setMessage] = useState(defaultMessage)
@@ -380,6 +482,7 @@ export default function AdminBuyBoxes() {
   const [compose, setCompose] = useState(null) // { kind, ids, subject?, message? }
   const [detail, setDetail] = useState(null)
   const [menuFor, setMenuFor] = useState(null)
+  const [createOpen, setCreateOpen] = useState(false)
   const [toast, setToast] = useState('')
   const toastTimer = useRef(null)
 
@@ -482,11 +585,6 @@ export default function AdminBuyBoxes() {
     showToast(`Exported ${rows.length} Buy Box${rows.length === 1 ? '' : 'es'} to CSV`)
   }
 
-  const createBuyBox = () => {
-    showToast('Buy Boxes are created by buyers. Open a buyer profile → Login as User → set their Buy Box.')
-    navigate('/admin/users')
-  }
-
   const openCompose = (kind, ids, defaults = {}) => setCompose({ kind, ids, ...defaults })
 
   const from = total === 0 ? 0 : (page - 1) * limit + 1
@@ -499,7 +597,7 @@ export default function AdminBuyBoxes() {
         <div>
           <div className="bb-title-row">
             <h1>Buy Boxes</h1>
-            <span className="bb-live"><i aria-hidden="true" />Auto-Matching Active</span>
+            <span className="bb-live"><i aria-hidden="true" />Matching uses live Buy Boxes</span>
           </div>
           <p>Find buyers by where and what they actually buy, then contact the group. Uses each buyer’s saved Buy Box, the same data the automatic matching uses.</p>
         </div>
@@ -510,7 +608,7 @@ export default function AdminBuyBoxes() {
           <button type="button" className="bb-btn bb-btn-icon" onClick={exportCsv}>
             <IcoDownload size={14} /> Export
           </button>
-          <button type="button" className="bb-btn-gold" onClick={createBuyBox}>
+          <button type="button" className="bb-btn-gold" onClick={() => setCreateOpen(true)}>
             <IcoPlus size={16} /> Create Buy Box
           </button>
         </div>
@@ -552,9 +650,8 @@ export default function AdminBuyBoxes() {
             <div className="bb-kpi-label">Total Matches Found</div>
             <div className="bb-kpi-value">
               <span>{d ? totalMatches : '—'}</span>
-              {totalMatches >= 10 && <em>🔥 High Demand</em>}
             </div>
-            <div className="bb-kpi-sub">Across {buyersWithMatches} active buyer{buyersWithMatches === 1 ? '' : 's'}</div>
+            <div className="bb-kpi-sub">Across {buyersWithMatches} buyer{buyersWithMatches === 1 ? '' : 's'} with matches</div>
           </div>
           <div className="bb-kpi-icon"><IcoSparkles size={24} /></div>
         </div>
@@ -744,6 +841,12 @@ export default function AdminBuyBoxes() {
           defaultMessage={compose.message || ''}
           onClose={() => !sendMutation.isPending && setCompose(null)}
           onSend={(payload) => sendMutation.mutate({ kind: compose.kind, payload, ids: compose.ids })}
+        />
+      )}
+      {createOpen && (
+        <CreateBuyBoxModal
+          onClose={() => setCreateOpen(false)}
+          onToast={showToast}
         />
       )}
       {detail && (

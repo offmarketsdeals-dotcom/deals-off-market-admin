@@ -250,6 +250,38 @@ input.bb-field::placeholder { color: #94A3B8; }
 .bb-modal input, .bb-modal textarea { border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; resize: vertical; outline: none; }
 .bb-modal input:focus, .bb-modal textarea:focus { border-color: #FBBF24; box-shadow: 0 0 0 4px rgba(245, 158, 11, .1); }
 .bb-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.bb-create-modal { width: min(520px, 100%); }
+.bb-create-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 8px;
+  background: #F8FAFC;
+}
+.bb-create-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.bb-create-row:hover { border-color: #FDE68A; background: #FFFBEB; }
+.bb-create-row.selected { border-color: #F59E0B; background: #FFFBEB; box-shadow: inset 3px 0 0 #F59E0B; }
+.bb-create-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bb-create-copy strong { font-size: 13px; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-create-copy em { font-style: normal; font-size: 11px; color: #94A3B8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-create-flag { font-size: 10px; font-weight: 700; color: #B45309; background: #FEF3C7; border-radius: 999px; padding: 2px 8px; flex-shrink: 0; }
+.bb-create-flag.has { color: #047857; background: #D1FAE5; }
 
 /* ---------- Toast ---------- */
 .bb-toast { position: fixed; bottom: 20px; right: 20px; z-index: 1200; display: flex; align-items: center; gap: 10px; max-width: min(640px, 92vw); padding: 12px 16px; border-radius: 12px; background: #0F172A; color: #fff; font-size: 12px; line-height: 16px; font-weight: 500; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .1); }

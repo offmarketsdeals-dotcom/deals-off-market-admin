@@ -634,7 +634,14 @@ const AdminUserProfile = () => {
                     This buyer hasn&apos;t listed or saved any Off-Market deals yet. You can manually match a deal or create a Buy Box for them.
                   </p>
                   <div className="udp-empty-actions">
-                    <button type="button" className="udp-btn amber-outline" onClick={() => changeTab('buyboxes')}>
+                    <button
+                      type="button"
+                      className="udp-btn amber-outline"
+                      onClick={() => {
+                        setModal('impersonate')
+                        showToast('Continue as this buyer, then open My Buy Box on the site to set real criteria.')
+                      }}
+                    >
                       {L.plus(14)} Create Buy Box
                     </button>
                     <button type="button" className="udp-btn white" onClick={() => navigate('/admin/properties')}>

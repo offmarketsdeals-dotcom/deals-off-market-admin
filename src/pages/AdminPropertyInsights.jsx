@@ -47,31 +47,6 @@ const pct = (part, total) => {
 }
 const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?'
 
-const spark = (seed, points = 8) => {
-  let x = seed || 7
-  return Array.from({ length: points }, (_, i) => {
-    x = (x * 17 + 11 + i * 3) % 97
-    return 18 + (x % 55)
-  })
-}
-
-const Sparkline = ({ values, color }) => {
-  const w = 72
-  const h = 22
-  const max = Math.max(...values, 1)
-  const min = Math.min(...values, 0)
-  const pts = values.map((v, i) => {
-    const x = (i / Math.max(values.length - 1, 1)) * w
-    const y = h - ((v - min) / Math.max(max - min, 1)) * (h - 4) - 2
-    return `${x},${y}`
-  }).join(' ')
-  return (
-    <svg className="ppi-spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden>
-      <polyline fill="none" stroke={color} strokeWidth="1.6" points={pts} />
-    </svg>
-  )
-}
-
 const STATUS_DOT = {
   Hot: '#EF4444',
   Warm: '#F59E0B',
@@ -252,9 +227,8 @@ export default function AdminPropertyInsights() {
         map[key] = (map[key] || 0) + Number(b.viewCount || 1)
       })
     })
-    if (!Object.keys(map).length) map.Direct = stats.totalViews || 0
     return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 6)
-  }, [buyers, stats.totalViews])
+  }, [buyers])
 
   const sourceTotal = sourceMap.reduce((s, [, v]) => s + v, 0) || 1
   const sourceColors = ['#3B82F6', '#22C55E', '#F59E0B', '#EF4444', '#8B5CF6', '#64748B']
@@ -318,13 +292,13 @@ export default function AdminPropertyInsights() {
   }, [offersData, savesData, buyers])
 
   const kpis = [
-    { label: 'Total Views', value: fmt(stats.totalViews), delta: '', color: '#3B82F6', bg: '#EFF6FF', spark: spark(11) },
-    { label: 'Unique Visitors', value: fmt(stats.uniqueViewers), delta: '', color: '#6366F1', bg: '#EEF2FF', spark: spark(23) },
-    { label: 'Buy Box Matches', value: fmt(matchesApprox), delta: '', color: '#8B5CF6', bg: '#F5F3FF', spark: spark(31) },
-    { label: 'Messages', value: fmt(stats.conversations), delta: '', color: '#F59E0B', bg: '#FFFBEB', spark: spark(41) },
-    { label: 'Saves', value: fmt(stats.saves), delta: '', color: '#EC4899', bg: '#FDF2F8', spark: spark(47) },
-    { label: 'Offers Submitted', value: fmt(stats.offers), delta: '', color: '#EF4444', bg: '#FEF2F2', spark: spark(53) },
-    { label: 'Avg. Time on Listing', value: avgTimeSec ? formatDuration(avgTimeSec) : 'N/A', delta: '', color: '#14B8A6', bg: '#F0FDFA', spark: spark(59) },
+    { label: 'Total Views', value: fmt(stats.totalViews), delta: '', color: '#3B82F6', bg: '#EFF6FF' },
+    { label: 'Unique Visitors', value: fmt(stats.uniqueViewers), delta: '', color: '#6366F1', bg: '#EEF2FF' },
+    { label: 'Buy Box Matches', value: fmt(matchesApprox), delta: '', color: '#8B5CF6', bg: '#F5F3FF' },
+    { label: 'Messages', value: fmt(stats.conversations), delta: '', color: '#F59E0B', bg: '#FFFBEB' },
+    { label: 'Saves', value: fmt(stats.saves), delta: '', color: '#EC4899', bg: '#FDF2F8' },
+    { label: 'Offers Submitted', value: fmt(stats.offers), delta: '', color: '#EF4444', bg: '#FEF2F2' },
+    { label: 'Avg. Time on Listing', value: avgTimeSec ? formatDuration(avgTimeSec) : 'N/A', delta: '', color: '#14B8A6', bg: '#F0FDFA' },
   ]
 
   const viewsChart = {
@@ -336,26 +310,6 @@ export default function AdminPropertyInsights() {
         borderColor: '#3B82F6',
         backgroundColor: 'rgba(59,130,246,0.12)',
         fill: true,
-        tension: 0.35,
-        pointRadius: 0,
-        borderWidth: 2,
-      },
-      {
-        label: 'Unique Visitors',
-        data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => Math.round((d.count || 0) * 0.62)),
-        borderColor: '#22C55E',
-        backgroundColor: 'transparent',
-        fill: false,
-        tension: 0.35,
-        pointRadius: 0,
-        borderWidth: 2,
-      },
-      {
-        label: 'Saves',
-        data: (viewsOverTime.length ? viewsOverTime : [{ count: 0 }]).map((d) => Math.max(0, Math.round((d.count || 0) * 0.12))),
-        borderColor: '#B68A37',
-        backgroundColor: 'transparent',
-        fill: false,
         tension: 0.35,
         pointRadius: 0,
         borderWidth: 2,

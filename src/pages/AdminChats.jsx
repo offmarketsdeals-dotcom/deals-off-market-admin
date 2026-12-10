@@ -1154,11 +1154,8 @@ const AdminChats = () => {
                   </div>
                 </div>
                 <ul className="chm-source-legend">
-                  <li><span className="dot blue" />Website / In-app <em>{sourceSplit.general}</em></li>
+                  <li><span className="dot blue" />In-app / Website <em>{sourceSplit.general}</em></li>
                   <li><span className="dot green" />Property Listing <em>{sourceSplit.withProp}</em></li>
-                  <li className="muted"><span className="dot amber" />Email Campaign <em>0</em></li>
-                  <li className="muted"><span className="dot purple" />Facebook/IG <em>0</em></li>
-                  <li className="muted"><span className="dot cyan" />SMS <em>0</em></li>
                 </ul>
               </div>
               <div className="chm-card-foot muted">
