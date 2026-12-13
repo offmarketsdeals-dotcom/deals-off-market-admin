@@ -281,13 +281,13 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 }
 @media (min-width: 901px) and (max-width: 1599px) {
   .admin-content .paq-table th:nth-child(1) { width: 44px; }
-  .admin-content .paq-table th:nth-child(2) { width: 9%; }
-  .admin-content .paq-table th:nth-child(3) { width: 22%; }
-  .admin-content .paq-table th:nth-child(4) { width: 11%; }
-  .admin-content .paq-table th:nth-child(5) { width: 14%; }
+  .admin-content .paq-table th:nth-child(2) { width: 10%; }
+  .admin-content .paq-table th:nth-child(3) { width: 21%; }
+  .admin-content .paq-table th:nth-child(4) { width: 13%; }
+  .admin-content .paq-table th:nth-child(5) { width: 13%; }
   .admin-content .paq-table th:nth-child(6) { width: 18%; }
   .admin-content .paq-table th:nth-child(7) { width: 9%; }
-  .admin-content .paq-table th:nth-child(9) { width: 7%; }
+  .admin-content .paq-table th:nth-child(9) { width: 6%; }
   .admin-content .paq-table th:nth-child(11) { width: 10%; }
   .admin-content .paq-table .paq-user { min-width: 0; }
   .admin-content .paq-table .paq-user strong, .admin-content .paq-table .paq-email { max-width: 100%; }
@@ -296,3 +296,5 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
   .admin-content .paq-table .paq-subject { min-width: 0; }
   .admin-content .paq-table .paq-subject strong { max-width: 100%; }
 }
+
+.admin-content .paq-table th { overflow: visible; text-overflow: clip; white-space: nowrap; }
