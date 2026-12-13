@@ -69,7 +69,7 @@
 }
 
 .chm-gold:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
-.chm-gold:disabled { opacity: 0.55; }
+.chm-gold:disabled { opacity: 1; cursor: default; }
 .chm-gold.block { width: 100%; }
 
 /* Header */
