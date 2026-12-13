@@ -399,3 +399,10 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 .um-kpi { justify-content: flex-start; gap: 8px; }
 .um-kpi > :last-child:not(.um-kpi-top) { margin-top: 0; }
 .um-kpi-top { margin-bottom: 2px; }
+
+/* Buy Boxes list: rows, header and dividers span the full scrollable width, so the Actions column and the lines never get cut at the card edge. */
+.bb-scroll { overflow-x: auto !important; }
+.bb-list { width: max-content; min-width: 100%; box-sizing: border-box; }
+.bb-list .bb-row { box-sizing: border-box; width: 100%; min-width: 1180px; padding-left: 20px; padding-right: 24px; }
+.bb-list .bb-head .end { padding-right: 0; }
+.bb-list .bb-item { margin: 0; }
