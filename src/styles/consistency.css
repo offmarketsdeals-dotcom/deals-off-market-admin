@@ -410,3 +410,9 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
     grid-template-columns: 16px minmax(150px, 1.3fr) minmax(120px, 1.1fr) minmax(96px, .9fr) minmax(96px, .85fr) minmax(120px, 1.2fr) 88px 98px 88px;
   }
 }
+
+/* Buy Boxes: on short screens the flex column was squashing the table card to 1px instead of letting the page scroll.
+   Sections keep their natural height and the page scrolls. */
+.bb-page { height: auto; flex-shrink: 0; }
+.bb-page > * { flex-shrink: 0; }
+.bb-card { min-height: min-content; }
