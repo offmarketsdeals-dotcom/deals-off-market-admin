@@ -374,7 +374,7 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 /* Primary action: one colour on every page. */
 :is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
     .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
-  :is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary) {
+  :is(button, a):is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary):not(.x):not(.y) {
   background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
   border-color: transparent;
   color: #fff;
@@ -383,7 +383,7 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 }
 :is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
     .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
-  :is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary):hover:not(:disabled) {
+  :is(button, a):is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary):not(.x):not(.y):hover:not(:disabled) {
   background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
   border-color: transparent;
   filter: brightness(1.05);
