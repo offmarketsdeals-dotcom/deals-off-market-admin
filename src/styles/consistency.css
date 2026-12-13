@@ -269,3 +269,28 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 .um-table .um-user-copy strong, .um-table .um-user-copy span { overflow-wrap: anywhere; }
 .paq-subject strong { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
 .paq-subject em { line-height: 1.45; }
+
+/* Pending Approvals: below 1600px the table has 12 columns squeezed into ~1000px,
+   which cut every name and email to a few letters. Hide the three columns that
+   carry the least (Assigned, Msgs, SLA are shown in the drawer) and give the rest
+   room. Their values stay available when the row is opened. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .paq-table th:nth-child(8), .paq-table td:nth-child(8),
+  .paq-table th:nth-child(10), .paq-table td:nth-child(10),
+  .paq-table th:nth-child(12), .paq-table td:nth-child(12) { display: none; }
+}
+@media (min-width: 901px) {
+  .admin-content .paq-table th:nth-child(1) { width: 44px; }
+  .admin-content .paq-table th:nth-child(2) { width: 9%; }
+  .admin-content .paq-table th:nth-child(3) { width: 24%; }
+  .admin-content .paq-table th:nth-child(4) { width: 12%; }
+  .admin-content .paq-table th:nth-child(5) { width: 15%; }
+  .admin-content .paq-table th:nth-child(6) { width: 21%; }
+  .admin-content .paq-table th:nth-child(7) { width: 8%; }
+  .admin-content .paq-table .paq-user { min-width: 0; }
+  .admin-content .paq-table .paq-user strong, .admin-content .paq-table .paq-email { max-width: 100%; }
+  .admin-content .paq-table .paq-prop { min-width: 0; }
+  .admin-content .paq-table .paq-prop span:not(.paq-prop-thumb) { max-width: 100%; }
+  .admin-content .paq-table .paq-subject { min-width: 0; }
+  .admin-content .paq-table .paq-subject strong { max-width: 100%; }
+}
