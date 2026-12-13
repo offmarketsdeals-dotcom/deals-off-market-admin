@@ -663,3 +663,53 @@ button.pm-drawer-stat:hover {
   .pm-toolbar { padding: 12px; }
   .pm-pill { font-size: 11px; padding: 5px 10px; }
 }
+
+/* ---------- Sold Properties view ---------- */
+.pm-toast { z-index: 120; }
+.pm-kpi.k-teal { border-color: rgba(94, 234, 212, .8); background: linear-gradient(to bottom right, #CCFBF1, #F0FDFA 48%, #D1FAE5); }
+.pm-kpi.k-teal .pm-kpi-label { color: #0F766E; }
+.pm-kpi.k-teal .pm-kpi-icon { background: rgba(20, 184, 166, .22); color: #0F766E; }
+.pm-kpis.sold .pm-kpi { min-height: 104px; }
+.pm-kpis.sold .pm-kpi-head { flex-direction: row-reverse; justify-content: flex-end; gap: 12px; }
+.pm-kpis.sold .pm-kpi-label { font-size: 13px; font-weight: 600; color: #0F172A; white-space: normal; }
+.pm-kpis.sold .pm-kpi-icon { width: 34px; height: 34px; border-radius: 10px; }
+.pm-kpis.sold .pm-kpi-icon svg { width: 18px; height: 18px; }
+.pm-kpis.sold .pm-kpi-value { font-size: 30px; margin: 8px 0 2px; }
+.pm-kpis.sold .pm-kpi.k-amber .pm-kpi-sub { color: #92400E; }
+@media (min-width: 1280px) {
+  .pm-kpis.sold { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.pm-sold-select { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; color: #475569; }
+.pm-sold-select .um-select { border: 0; background: transparent; box-shadow: none; padding-left: 2px; }
+.pm-search-row:has(.pm-sold-select) { flex-wrap: wrap; }
+.pm-search-row:has(.pm-sold-select) .pm-search { min-width: 220px; }
+.um-table.pm-table.is-sold { min-width: 980px; }
+.um-table.pm-table.is-sold .pm-col-money { width: 104px; text-align: left; }
+.um-table.pm-table.is-sold .pm-col-date { width: 108px; }
+.um-table.pm-table.is-sold .pm-col-dom { width: 84px; text-align: center; white-space: normal; line-height: 1.25; }
+.um-table.pm-table.is-sold td:nth-child(3) { width: auto; max-width: none; }
+.um-table.pm-table.is-sold .pm-col-prop { width: 24%; }
+.um-table.pm-table.is-sold .pm-col-seller { width: 17%; }
+.um-table.pm-table.is-sold .pm-thumb { width: 66px; height: 50px; border-radius: 8px; }
+.um-table.pm-table.is-sold .pm-col-num { text-align: center; }
+.pm-money { font-size: 13px; font-weight: 500; color: #1E293B; }
+.pm-money.sale { font-weight: 800; color: #15803D; }
+@media (max-width: 1023px) {
+  .um-table.pm-table.is-sold .pm-col-date,
+  .um-table.pm-table.is-sold th.pm-col-date { display: table-cell; }
+}
+@media (max-width: 639px) {
+  .um-table.pm-table.is-sold td.pm-col-num:nth-child(7),
+  .um-table.pm-table.is-sold th.pm-col-num:nth-child(7) { display: table-cell; }
+}
+
+.pm-sale-wrap { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 16px; }
+.pm-sale-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); }
+.pm-sale { position: relative; width: min(440px, 100%); max-height: 100%; overflow-y: auto; background: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); }
+.pm-sale h3 { margin: 0; font-size: 18px; font-weight: 800; }
+.pm-sale p { margin: 0; font-size: 12.5px; color: #64748B; }
+.pm-sale label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: #475569; }
+.pm-sale input { padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 10px; font-size: 14px; color: #0F172A; background: #fff; }
+.pm-sale input:disabled { background: #F8FAFC; color: #475569; }
+.pm-sale-error { padding: 8px 10px; border-radius: 8px; background: #FEF2F2; color: #B91C1C; font-size: 12px; }
+.pm-sale-foot { display: flex; justify-content: flex-end; gap: 10px; }

@@ -69,6 +69,33 @@ const sellerBadges = (user, tier) => {
   if (user?.buyBoxCompleted) badges.push({ label: 'Pro Investor', tone: 'pro' })
   return badges
 }
+const RANGE_OPTIONS = [
+  { key: '7d', label: 'Last 7 days', tag: '7d', phrase: 'in the last 7 days', title: 'Last 7 days' },
+  { key: '30d', label: 'Last 30 days', tag: '30d', phrase: 'in the last 30 days', title: 'Last 30 days' },
+  { key: '90d', label: 'Last 90 days', tag: '90d', phrase: 'in the last 90 days', title: 'Last 90 days' },
+  { key: 'mtd', label: 'Month to date', tag: 'MTD', phrase: 'this month', title: 'This month' },
+  { key: 'qtd', label: 'Quarter to date', tag: 'QTD', phrase: 'this quarter', title: 'This quarter' },
+  { key: 'ytd', label: 'Year to date', tag: 'YTD', phrase: 'this year', title: 'This year' },
+  { key: 'custom', label: 'Custom range', tag: 'Range', phrase: 'in the selected range', title: 'Selected range' },
+]
+const isoDay = (d) => {
+  const x = new Date(d)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
+const fmtDay = (d) => new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+// Start of the selected window in the browser's timezone (only used as a fallback until the server answers).
+const localRangeStart = (key, from) => {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  if (key === '7d') d.setDate(d.getDate() - 6)
+  else if (key === '30d') d.setDate(d.getDate() - 29)
+  else if (key === '90d') d.setDate(d.getDate() - 89)
+  else if (key === 'mtd') d.setDate(1)
+  else if (key === 'qtd') { d.setMonth(Math.floor(d.getMonth() / 3) * 3, 1) }
+  else if (key === 'ytd') { d.setMonth(0, 1) }
+  else if (key === 'custom' && from) return new Date(`${from}T00:00:00`)
+  return d
+}
 const statusTone = (status) => {
   const s = String(status || '').toLowerCase()
   if (s === 'active') return 'green'
@@ -99,11 +126,22 @@ const Kpi = ({ tone, icon, label, value, sub, compact, wide, onClick }) => {
 const Dashboard = () => {
   const navigate = useNavigate()
   const [datePreset, setDatePreset] = useState('7d')
+  const [customFrom, setCustomFrom] = useState(() => isoDay(daysAgo(6)))
+  const [customTo, setCustomTo] = useState(() => isoDay(new Date()))
   const [toast, setToast] = useState('')
+
+  const customValid = !!customFrom && !!customTo && customFrom <= customTo
+  const rangeParam = useMemo(
+    () => (datePreset === 'custom'
+      ? (customValid ? { key: 'custom', from: customFrom, to: customTo } : { key: '7d' })
+      : { key: datePreset }),
+    [datePreset, customFrom, customTo, customValid],
+  )
+  const rangeOpt = RANGE_OPTIONS.find((o) => o.key === datePreset) || RANGE_OPTIONS[0]
 
   const { data: usersData } = useAdminUsers(1, 1000)
   const { data: propertiesData } = useAdminProperties(1, 1000)
-  const { data: ccData } = useAdminControlCenter()
+  const { data: ccData } = useAdminControlCenter(rangeParam)
   const cc = ccData?.data || {}
 
   const allUsers = useMemo(() => usersData?.data || [], [usersData])
@@ -115,8 +153,12 @@ const Dashboard = () => {
     const active = allProperties.filter((p) => p.propertyStatus === 'active').length
     const buyBoxUsers = allUsers.filter((u) => u.buyBoxCompleted)
     const withoutBuyBox = allUsers.filter((u) => !u.buyBoxCompleted).length
-    const newUsersThisWeek = allUsers.filter((u) => u.createdAt && new Date(u.createdAt) >= daysAgo(7)).length
-    const newPropsThisWeek = allProperties.filter((p) => p.createdAt && new Date(p.createdAt) >= daysAgo(7)).length
+    // Fallback counts for the selected range (the server's rangeStats take priority once loaded).
+    const rangeStart = localRangeStart(rangeParam.key, rangeParam.from)
+    const rangeEnd = rangeParam.key === 'custom' && rangeParam.to ? new Date(`${rangeParam.to}T23:59:59.999`) : new Date()
+    const inWindow = (v) => v && new Date(v) >= rangeStart && new Date(v) <= rangeEnd
+    const newUsersInRange = allUsers.filter((u) => inWindow(u.createdAt)).length
+    const newPropsInRange = allProperties.filter((p) => inWindow(p.createdAt)).length
 
     const userById = {}
     allUsers.forEach((u) => { userById[String(u._id)] = u })
@@ -137,23 +179,19 @@ const Dashboard = () => {
     freeUsers = Math.max(0, totalUsers - premiumUsers - vipUsers)
     const paidSubscribers = premiumUsers + vipUsers
 
-    const sellerMap = {}
+    const listingCountByOwner = {}
     allProperties.forEach((p) => {
       const ownerId = p.user ? String(p.user) : null
-      if (!ownerId) return
-      if (!sellerMap[ownerId]) {
-        sellerMap[ownerId] = {
-          userId: ownerId,
-          views: 0,
-          count: 0,
-          user: userById[ownerId] || null,
-          tier: tierByUser[ownerId] || null,
-        }
-      }
-      sellerMap[ownerId].views += p.totalViews || 0
-      sellerMap[ownerId].count += 1
+      if (ownerId) listingCountByOwner[ownerId] = (listingCountByOwner[ownerId] || 0) + 1
     })
-    const topSellers = Object.values(sellerMap).sort((a, b) => b.views - a.views).slice(0, 5)
+    // Top sellers by property views inside the selected range (server-side real counts).
+    const topSellers = (cc.rangeStats?.topSellers || []).map((r) => ({
+      userId: r.userId,
+      views: r.views || 0,
+      count: listingCountByOwner[r.userId] ?? r.listings ?? 0,
+      user: userById[r.userId] || { name: r.name, email: r.email, imgUrl: r.imgUrl },
+      tier: tierByUser[r.userId] || null,
+    }))
 
     const recent = [...allProperties]
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
@@ -175,13 +213,13 @@ const Dashboard = () => {
       active,
       activeBuyBoxes: buyBoxUsers.length,
       withoutBuyBox,
-      newUsersThisWeek,
-      newPropsThisWeek,
+      newUsersInRange,
+      newPropsInRange,
       topSellers,
       recent,
       subscribers: { total: paidSubscribers, free: freeUsers, premium: premiumUsers, vip: vipUsers },
     }
-  }, [allUsers, allProperties, usersData, propertiesData, cc.tierByUser, cc.business])
+  }, [allUsers, allProperties, usersData, propertiesData, cc.tierByUser, cc.business, cc.rangeStats, rangeParam])
 
   const pending = cc.pending || {}
   const health = cc.health || {}
@@ -193,7 +231,14 @@ const Dashboard = () => {
   const notifications = cc.notifications || []
   const systemStatus = cc.systemStatus || []
 
-  const weekRangeLabel = `${daysAgo(6).toLocaleString('en-US', { month: 'short', day: 'numeric' })} – ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+  const rs = cc.rangeStats || null
+  const rangeText = cc.range?.from
+    ? `${fmtDay(cc.range.from)} – ${fmtDay(cc.range.to)}`
+    : `${fmtDay(localRangeStart(rangeParam.key, rangeParam.from))} – ${fmtDay(rangeParam.key === 'custom' && rangeParam.to ? `${rangeParam.to}T00:00:00` : new Date())}`
+  const rangeTag = rangeOpt.tag
+  const newUsersR = rs?.newUsers ?? metrics.newUsersInRange
+  const newListingsR = rs?.newListings ?? metrics.newPropsInRange
+  const rangePhrase = datePreset === 'custom' ? `${rangeOpt.phrase} (${rangeText})` : rangeOpt.phrase
 
   const todayLabel = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
@@ -204,27 +249,27 @@ const Dashboard = () => {
   }
 
   const primary = [
-    { tone: 'sky', icon: 'users', label: 'Total Users', value: metrics.totalUsers, sub: `${metrics.newUsersThisWeek} new in the last 7 days`, href: '/admin/users' },
+    { tone: 'sky', icon: 'users', label: 'Total Users', value: metrics.totalUsers, sub: `${newUsersR.toLocaleString()} new ${rangePhrase}`, href: '/admin/users' },
     { tone: 'violet', icon: 'star', label: 'Subscribers', value: metrics.subscribers.total, sub: `${metrics.subscribers.free} Free · ${metrics.subscribers.premium} Premium · ${metrics.subscribers.vip} VIP`, href: '/admin/users?filter=subscribers' },
-    { tone: 'amber', icon: 'home', label: 'Active Deals', value: metrics.active, sub: `${metrics.newPropsThisWeek} new in the last 7 days`, href: '/admin/properties?status=active' },
+    { tone: 'amber', icon: 'home', label: 'Active Deals', value: metrics.active, sub: `${newListingsR.toLocaleString()} new ${rangePhrase}`, href: '/admin/properties?status=active' },
     { tone: 'emerald', icon: 'target', label: 'Active Buy Boxes', value: metrics.activeBuyBoxes, sub: 'Buyer criteria live', href: '/admin/buyboxes' },
     { tone: 'orange', icon: 'dollarCircle', label: 'Revenue (MTD)', value: moneyOrNA(business.revenueThisMonth), sub: business.revenueAvailable === false ? 'Stripe data unavailable' : 'Paid invoices this month', href: null, wide: true },
   ]
 
   const velocity = [
-    { tone: 'cyan', icon: 'eye', label: 'Properties Visited Today', value: mActivity.propertyViewsToday ?? 0, href: '/admin/views' },
-    { tone: 'indigo', icon: 'heart', label: 'Saved To Watchlist', value: mActivity.watchlistSavesToday ?? 0, href: '/admin/views' },
-    { tone: 'rose', icon: 'msgCircle', label: 'New Conversations', value: mActivity.newConversationsToday ?? exec.newChatsToday ?? 0, href: '/admin/chats' },
-    { tone: 'teal', icon: 'sparkles', label: 'Properties Matched', value: mActivity.buyBoxMatchesToday ?? exec.buyBoxMatchesToday ?? 0, href: '/admin/views' },
-    { tone: 'lime', icon: 'userPlus', label: 'New Users This Week', value: metrics.newUsersThisWeek, href: '/admin/users', wide: true },
+    { tone: 'cyan', icon: 'eye', label: `Properties Visited · ${rangeTag}`, value: rs?.propertyViews ?? mActivity.propertyViewsToday ?? 0, href: '/admin/views' },
+    { tone: 'indigo', icon: 'heart', label: `Saved To Watchlist · ${rangeTag}`, value: rs?.watchlistSaves ?? mActivity.watchlistSavesToday ?? 0, href: '/admin/views' },
+    { tone: 'rose', icon: 'msgCircle', label: `New Conversations · ${rangeTag}`, value: rs?.newConversations ?? mActivity.newConversationsToday ?? exec.newChatsToday ?? 0, href: '/admin/chats' },
+    { tone: 'teal', icon: 'sparkles', label: `Properties Matched · ${rangeTag}`, value: rs?.buyBoxMatches ?? mActivity.buyBoxMatchesToday ?? exec.buyBoxMatchesToday ?? 0, href: '/admin/views' },
+    { tone: 'lime', icon: 'userPlus', label: `New Users · ${rangeTag}`, value: newUsersR, href: '/admin/users', wide: true },
   ]
 
   const insights = [
-    { icon: 'eye', tone: 'sky', label: 'Property Views Today', sub: 'Across all active listings', value: mActivity.propertyViewsToday ?? 0, href: '/admin/views' },
-    { icon: 'heart', tone: 'rose', label: 'Saved To Watchlist', sub: 'Buyers tracking properties', value: mActivity.watchlistSavesToday ?? 0, href: '/admin/views' },
-    { icon: 'message', tone: 'indigo', label: 'Messages Sent Today', sub: 'Buyer and seller replies', value: mActivity.messagesSentToday ?? 0, href: '/admin/chats' },
-    { icon: 'tag', tone: 'amber', label: 'Offers Submitted Today', sub: 'Waiting on seller response', value: mActivity.offersSubmittedToday ?? 0, href: '/admin/views' },
-    { icon: 'userCheck', tone: 'emerald', label: 'Contact Requests', sub: 'New buyer leads captured', value: mActivity.contactRequestsToday ?? 0, href: '/admin/views' },
+    { icon: 'eye', tone: 'sky', label: 'Property Views', sub: 'Across all active listings', value: rs?.propertyViews ?? mActivity.propertyViewsToday ?? 0, href: '/admin/views' },
+    { icon: 'heart', tone: 'rose', label: 'Saved To Watchlist', sub: 'Buyers tracking properties', value: rs?.watchlistSaves ?? mActivity.watchlistSavesToday ?? 0, href: '/admin/views' },
+    { icon: 'message', tone: 'indigo', label: 'Messages Sent', sub: 'Buyer and seller replies', value: rs?.messagesSent ?? mActivity.messagesSentToday ?? 0, href: '/admin/chats' },
+    { icon: 'tag', tone: 'amber', label: 'Offers Submitted', sub: 'Waiting on seller response', value: rs?.offersSubmitted ?? mActivity.offersSubmittedToday ?? 0, href: '/admin/views' },
+    { icon: 'userCheck', tone: 'emerald', label: 'Contact Requests', sub: 'New buyer leads captured', value: rs?.contactRequests ?? mActivity.contactRequestsToday ?? 0, href: '/admin/views' },
   ]
 
   const queue = [
@@ -258,28 +303,40 @@ const Dashboard = () => {
           <p>Welcome back, here&apos;s what&apos;s happening across OffMarket Deals.</p>
         </div>
         <div className="ds-head-actions">
-          <label className="ds-date">
+          <label className="ds-date" title={rangeText}>
             <Icon name="calendar" size={14} />
             <select
               aria-label="Date range"
               value={datePreset}
-              onChange={(e) => { setDatePreset(e.target.value); showToast(`Date window: ${e.target.options[e.target.selectedIndex].text}`) }}
+              onChange={(e) => setDatePreset(e.target.value)}
             >
-              <option value="7d">{weekRangeLabel}</option>
-              <option value="30d">Last 30 days</option>
-              <option value="qtd">Quarter to date</option>
+              {RANGE_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
             <Icon name="chevron" size={14} />
           </label>
+          {datePreset === 'custom' ? (
+            <span className="ds-date-custom">
+              <input type="date" aria-label="From date" value={customFrom} max={customTo || undefined} onChange={(e) => setCustomFrom(e.target.value)} />
+              <i>–</i>
+              <input type="date" aria-label="To date" value={customTo} min={customFrom || undefined} max={isoDay(new Date())} onChange={(e) => setCustomTo(e.target.value)} />
+            </span>
+          ) : null}
           <button
             type="button"
             className="ds-btn ghost"
             onClick={() => {
               const lines = [
                 ['Metric', 'Value'],
+                ['Date range', rangeText],
                 ['Total users', String(metrics.totalUsers ?? '')],
+                ['New users in range', String(newUsersR)],
                 ['Active deals', String(metrics.active ?? '')],
+                ['New listings in range', String(newListingsR)],
                 ['Active buy boxes', String(metrics.activeBuyBoxes ?? '')],
+                ['Property views in range', String(rs?.propertyViews ?? '')],
+                ['Watchlist saves in range', String(rs?.watchlistSaves ?? '')],
+                ['New conversations in range', String(rs?.newConversations ?? '')],
+                ['Offers submitted in range', String(rs?.offersSubmitted ?? '')],
                 ['New chats today', String(exec.newChatsToday ?? mActivity.newConversationsToday ?? '')],
                 ['Exported at', new Date().toISOString()],
               ].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -297,10 +354,7 @@ const Dashboard = () => {
           <button
             type="button"
             className="ds-btn gold"
-            onClick={() => {
-              showToast('Listings are created by sellers in the main app. Opening Properties…')
-              navigate('/admin/properties')
-            }}
+            onClick={() => navigate('/admin/properties')}
           >
             <Icon name="plus" size={14} /> View Listings
           </button>
@@ -377,7 +431,7 @@ const Dashboard = () => {
           <div className="ds-card-head">
             <div>
               <h2>Marketplace Insights</h2>
-              <p>Today</p>
+              <p>{rangeOpt.title}</p>
             </div>
           </div>
           <div className="ds-insights">
@@ -466,7 +520,7 @@ const Dashboard = () => {
           <div className="ds-card-head">
             <div>
               <h2>Top Sellers</h2>
-              <p>This month</p>
+              <p>{rangeOpt.title} · by property views</p>
             </div>
             <button type="button" className="ds-link" onClick={() => navigate('/admin/users')}>View all →</button>
           </div>
@@ -492,7 +546,7 @@ const Dashboard = () => {
               })}
             </div>
           ) : (
-            <div className="ds-empty"><p>No sellers yet</p><span>Seller rankings will appear here</span></div>
+            <div className="ds-empty"><p>No seller views in this range</p><span>Seller rankings will appear here</span></div>
           )}
         </article>
 

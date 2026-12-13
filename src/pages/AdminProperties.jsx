@@ -5,15 +5,14 @@ import {
   useAdminProperties,
   useAdminUsers,
   useAdminPropertyInsights,
-  useAdminPropertyViewers,
-  useAdminPropertyQuestions,
-  useAdminPropertyOffers,
   useAdminControlCenter,
   useUpdateAdminProperty,
   useDeleteAdminProperty,
   useDuplicateAdminProperty,
 } from '../hooks/useAdminQueries'
 import AdminPropertiesTable from '../components/Tables/AdminPropertiesTable'
+import PropertyDrawer from '../components/PropertyDrawer'
+import { useRecordPropertySale } from '../hooks/usePropertyDrawer'
 import config from '../api/config'
 import {
   enrichProperty,
@@ -46,6 +45,11 @@ const ICONS = {
   arrowRight: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
   x: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
   chart: <><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></>,
+  calendar: <><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></>,
+  clock: <><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>,
+  layers: <><path d="m12 2 10 5-10 5L2 7z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></>,
+  pin: <><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></>,
+  user: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
   house: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /><path d="M9 20v-6h6v6" /></>,
 }
 
@@ -94,16 +98,19 @@ const AdminProperties = () => {
   const [drawerTab, setDrawerTab] = useState('overview')
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
+  const [soldRange, setSoldRange] = useState('all')
+  const [saleModal, setSaleModal] = useState(null)
+  const [saleForm, setSaleForm] = useState({ propertyId: '', price: '', date: '' })
+  const [saleError, setSaleError] = useState('')
+  const soldView = statusPill === 'sold'
 
   const queryClient = useQueryClient()
   const { error, refetch, isFetching } = useAdminProperties(1, 10)
   const { data: allData, isLoading, refetch: refetchAll } = useAdminProperties(1, 1000)
   const { data: usersData } = useAdminUsers(1, 1000)
   const { data: ccData } = useAdminControlCenter()
-  const { data: insightsData, isLoading: insightsLoading } = useAdminPropertyInsights(drawer?._id)
-  const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(drawer?._id, !!drawer)
-  const { data: questionsData } = useAdminPropertyQuestions(drawer?._id, !!drawer)
-  const { data: offersData } = useAdminPropertyOffers(drawer?._id, !!drawer)
+  const { data: insightsData } = useAdminPropertyInsights(drawer?._id)
+  const recordSale = useRecordPropertySale()
   const updatePropertyMutation = useUpdateAdminProperty()
   const deletePropertyMutation = useDeleteAdminProperty()
   const duplicatePropertyMutation = useDuplicateAdminProperty()
@@ -183,6 +190,26 @@ const AdminProperties = () => {
     }
   }, [enriched, allData])
 
+  const soldStats = useMemo(() => {
+    const sold = enriched.filter((p) => p.displayStatus === 'sold')
+    const now = new Date()
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    const yearStart = new Date(now.getFullYear(), 0, 1).getTime()
+    const dated = sold.filter((p) => p.soldAt)
+    const dom = dated
+      .map((p) => Math.floor((new Date(p.soldAt) - new Date(p.createdAt)) / 86400000))
+      .filter((d) => Number.isFinite(d) && d >= 0)
+    const priced = sold.filter((p) => p.salePrice != null)
+    return {
+      total: sold.length,
+      month: dated.filter((p) => new Date(p.soldAt).getTime() >= monthStart).length,
+      year: dated.filter((p) => new Date(p.soldAt).getTime() >= yearStart).length,
+      avgDays: dom.length ? Math.round(dom.reduce((a, b) => a + b, 0) / dom.length) : null,
+      volume: priced.length ? priced.reduce((a, p) => a + Number(p.salePrice), 0) : null,
+      pricedCount: priced.length,
+    }
+  }, [enriched])
+
   const states = useMemo(() => {
     const set = new Set(enriched.map((p) => p.location?.address?.state).filter(Boolean))
     return [...set].sort()
@@ -199,7 +226,7 @@ const AdminProperties = () => {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const now = Date.now()
-    return enriched.filter((p) => {
+    const out = enriched.filter((p) => {
       if (statusPill !== 'all' && p.displayStatus !== statusPill) return false
 
       if (q) {
@@ -221,6 +248,16 @@ const AdminProperties = () => {
       if (filters.priceMin && Number(p.price) < Number(filters.priceMin)) return false
       if (filters.priceMax && Number(p.price) > Number(filters.priceMax)) return false
 
+      if (statusPill === 'sold' && soldRange !== 'all') {
+        if (!p.soldAt) return false
+        const t = new Date(p.soldAt).getTime()
+        const n = new Date()
+        if (soldRange === 'month' && t < new Date(n.getFullYear(), n.getMonth(), 1).getTime()) return false
+        if (soldRange === '30d' && now - t > 30 * 86400000) return false
+        if (soldRange === 'year' && t < new Date(n.getFullYear(), 0, 1).getTime()) return false
+        if (soldRange === 'lastyear' && (t < new Date(n.getFullYear() - 1, 0, 1).getTime() || t >= new Date(n.getFullYear(), 0, 1).getTime())) return false
+      }
+
       if (filters.listed !== 'all' && p.createdAt) {
         const age = now - new Date(p.createdAt).getTime()
         const day = 86400000
@@ -231,7 +268,10 @@ const AdminProperties = () => {
 
       return true
     })
-  }, [enriched, search, statusPill, filters])
+    return statusPill === 'sold'
+      ? out.sort((a, b) => new Date(b.soldAt || 0) - new Date(a.soldAt || 0))
+      : out
+  }, [enriched, search, statusPill, filters, soldRange])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize) || 1)
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
@@ -271,11 +311,12 @@ const AdminProperties = () => {
 
   const resetFilters = () => {
     setSearch('')
+    setSoldRange('all')
     setFilters({
       type: 'all', listingType: 'all', featured: 'all', beds: 'all', baths: 'all',
       state: 'all', seller: 'all', priceMin: '', priceMax: '', listed: 'all',
     })
-    selectStatus('all')
+    if (!soldView) selectStatus('all')
   }
 
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
@@ -349,6 +390,40 @@ const AdminProperties = () => {
     )
   }
 
+  const openSale = (property) => {
+    setSaleError('')
+    if (property) {
+      setSaleForm({
+        propertyId: property._id,
+        price: property.salePrice != null ? String(property.salePrice) : '',
+        date: property.soldAt ? new Date(property.soldAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+      })
+      setSaleModal({ mode: property.displayStatus === 'sold' ? 'edit' : 'mark', property })
+    } else {
+      setSaleForm({ propertyId: '', price: '', date: new Date().toISOString().slice(0, 10) })
+      setSaleModal({ mode: 'add', property: null })
+    }
+  }
+
+  const submitSale = async () => {
+    setSaleError('')
+    if (!saleForm.propertyId) { setSaleError('Choose a property.'); return }
+    if (saleForm.price !== '' && (!Number.isFinite(Number(saleForm.price)) || Number(saleForm.price) < 0)) { setSaleError('Enter a valid sale price.'); return }
+    if (!saleForm.date) { setSaleError('Pick the sold date.'); return }
+    try {
+      const res = await recordSale.mutateAsync({
+        propertyId: saleForm.propertyId,
+        salePrice: saleForm.price === '' ? undefined : Number(saleForm.price),
+        soldAt: saleForm.date,
+      })
+      patchPropertyCache(saleForm.propertyId, res?.data || {})
+      showToast('Sale recorded')
+      setSaleModal(null)
+    } catch (e) {
+      setSaleError(e?.message || 'Could not record the sale')
+    }
+  }
+
   const handleAction = (actionId, property) => {
     switch (actionId) {
       case 'view':
@@ -412,6 +487,9 @@ const AdminProperties = () => {
           })
           .catch((e) => showToast(e?.message || 'Could not delete'))
         break
+      case 'sale':
+        openSale(property)
+        break
       case 'insights':
         navigate(`/admin/properties/${property._id}/insights`)
         break
@@ -421,18 +499,6 @@ const AdminProperties = () => {
   }
 
   const drawerIdx = drawer ? filtered.findIndex((p) => p._id === drawer._id) : -1
-  const liveStats = insightsData?.data?.stats
-  const drawerEng = liveStats
-    ? {
-        views: liveStats.totalViews ?? drawer?.engagement?.views,
-        unique: liveStats.uniqueViewers ?? drawer?.engagement?.unique,
-        saves: liveStats.saves ?? 0,
-        leads: liveStats.questions ?? 0,
-        offers: liveStats.offers ?? 0,
-        matches: null, // not measured on this page; see Property Views for real match counts
-      }
-    : drawer?.engagement
-
   const kpis = [
     { tone: 'sky', icon: 'home', label: 'Total Properties', value: stats.total, delta: stats.totalDelta, status: 'all' },
     { tone: 'violet', icon: 'active', label: 'Active Properties', value: stats.active, sub: 'Live on marketplace', status: 'active' },
@@ -440,6 +506,21 @@ const AdminProperties = () => {
     { tone: 'amber', icon: 'sold', label: 'Sold Properties', value: stats.sold, sub: 'Closed deals', status: 'sold', emphasize: true },
     { tone: 'cyan', icon: 'views', label: 'Total Views', value: stats.totalViews, sub: 'Across all listings' },
     { tone: 'rose', icon: 'leads', label: 'Total Inquiries', value: stats.totalLeads, sub: 'Buyer messages' },
+  ]
+
+  const soldKpis = [
+    { tone: 'amber', icon: 'active', label: 'Total Sold Properties', value: soldStats.total },
+    { tone: 'emerald', icon: 'calendar', label: 'Sold This Month', value: soldStats.month },
+    { tone: 'sky', icon: 'calendar', label: 'Sold This Year', value: soldStats.year },
+    { tone: 'violet', icon: 'clock', label: 'Avg. Days on Market', value: soldStats.avgDays, raw: soldStats.avgDays == null ? '—' : null },
+    {
+      tone: 'teal',
+      icon: 'layers',
+      label: 'Total Sales Volume',
+      value: soldStats.volume,
+      raw: soldStats.volume == null ? '—' : formatMoney(soldStats.volume),
+      sub: soldStats.pricedCount && soldStats.pricedCount < soldStats.total ? `${soldStats.pricedCount} of ${soldStats.total} with a sale price` : null,
+    },
   ]
 
   const pillCounts = {
@@ -457,8 +538,8 @@ const AdminProperties = () => {
     <div className="um pm-page">
       <header className="pm-head">
         <div>
-          <h1>All Properties</h1>
-          <p>Manage marketplace listings, sellers, and performance.</p>
+          <h1>{soldView ? 'Sold Properties' : 'All Properties'}</h1>
+          <p>{soldView ? 'A complete history of closed deals and performance.' : 'Manage marketplace listings, sellers, and performance.'}</p>
         </div>
         <div className="pm-head-actions">
           <button
@@ -473,18 +554,24 @@ const AdminProperties = () => {
           <button type="button" className="pm-btn" onClick={() => exportCsv(filtered)}>
             <Icon name="download" size={14} /> Export
           </button>
-          <button
-            type="button"
-            className="pm-btn gold"
-            onClick={() => showToast('Sellers create listings in the main app. Use Login as User on a seller profile to list for them.')}
-          >
-            <Icon name="plus" size={14} /> How to add a listing
-          </button>
+          {soldView ? (
+            <button type="button" className="pm-btn gold" onClick={() => openSale(null)}>
+              <Icon name="plus" size={14} /> Add Sold Property
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pm-btn gold"
+              onClick={() => showToast('Sellers create listings in the main app. Use Login as User on a seller profile to list for them.')}
+            >
+              <Icon name="plus" size={14} /> How to add a listing
+            </button>
+          )}
         </div>
       </header>
 
-      <section className="pm-kpis" aria-label="Properties Summary Metrics">
-        {kpis.map((k) => (
+      <section className={`pm-kpis${soldView ? ' sold' : ''}`} aria-label={soldView ? 'Sold Properties Summary Metrics' : 'Properties Summary Metrics'}>
+        {(soldView ? soldKpis : kpis).map((k) => (
           <button
             key={k.label}
             type="button"
@@ -496,7 +583,7 @@ const AdminProperties = () => {
               <span className="pm-kpi-label">{k.label}</span>
               <span className="pm-kpi-icon"><Icon name={k.icon} size={14} /></span>
             </span>
-            <span className="pm-kpi-value">{isLoading ? '…' : Number(k.value).toLocaleString()}</span>
+            <span className="pm-kpi-value">{isLoading ? '…' : (k.raw != null ? k.raw : Number(k.value).toLocaleString())}</span>
             {k.delta != null ? (
               <span className={`pm-kpi-delta${k.delta >= 0 ? ' up' : ' down'}`}>
                 {k.delta >= 0 ? '+' : ''}{k.delta}% vs last 7 days
@@ -519,6 +606,34 @@ const AdminProperties = () => {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+          {soldView && (
+            <>
+              <label className="pm-sold-select">
+                <Icon name="calendar" size={15} />
+                <Select className="um-select" value={soldRange} onChange={(e) => setSoldRange(e.target.value)} aria-label="Sold date">
+                  <option value="all">Sold Date: All Time</option>
+                  <option value="month">Sold Date: This Month</option>
+                  <option value="30d">Sold Date: Last 30 Days</option>
+                  <option value="year">Sold Date: This Year</option>
+                  <option value="lastyear">Sold Date: Last Year</option>
+                </Select>
+              </label>
+              <label className="pm-sold-select">
+                <Icon name="pin" size={15} />
+                <Select className="um-select" value={filters.state} onChange={(e) => setFilter('state', e.target.value)} aria-label="Location">
+                  <option value="all">All Locations</option>
+                  {states.map((st) => <option key={st} value={st}>{st}</option>)}
+                </Select>
+              </label>
+              <label className="pm-sold-select">
+                <Icon name="user" size={15} />
+                <Select className="um-select" value={filters.seller} onChange={(e) => setFilter('seller', e.target.value)} aria-label="Seller">
+                  <option value="all">All Sellers</option>
+                  {sellers.map((sl) => <option key={sl._id} value={sl._id}>{sl.name || sl.email}</option>)}
+                </Select>
+              </label>
+            </>
+          )}
           <button type="button" className="pm-btn pm-more-btn" onClick={() => setShowMore((v) => !v)} aria-expanded={showMore}>
             <Icon name="sliders" size={14} />
             More Filters
@@ -566,15 +681,15 @@ const AdminProperties = () => {
         </div>
 
         <div className="pm-pills">
-          {STATUS_PILLS.map((s) => (
+          {(soldView ? [{ id: 'all-sold', label: 'All' }, { id: 'sold', label: 'Sold' }] : STATUS_PILLS).map((s) => (
             <button
               key={s.id}
               type="button"
               className={`pm-pill${statusPill === s.id ? ' active' : ''}`}
-              onClick={() => selectStatus(s.id)}
+              onClick={() => (s.id === 'all-sold' ? resetFilters() : selectStatus(s.id))}
             >
               {s.label}
-              <span className="count">{pillCounts[s.id] ?? 0}</span>
+              <span className="count">{s.id === 'all-sold' ? stats.sold : (pillCounts[s.id] ?? 0)}</span>
             </button>
           ))}
         </div>
@@ -616,6 +731,7 @@ const AdminProperties = () => {
       )}
 
       <AdminPropertiesTable
+        variant={soldView ? 'sold' : 'all'}
         properties={pageItems}
         loading={isLoading}
         error={error}
@@ -635,312 +751,61 @@ const AdminProperties = () => {
       />
 
       {drawer && (
-        <>
-          <div className="um-drawer-backdrop" onClick={() => setDrawer(null)} />
-          <aside className="um-drawer pm-drawer" role="dialog" aria-label="Property details">
-            <div className="um-drawer-nav">
-              <button
-                type="button"
-                disabled={drawerIdx <= 0}
-                onClick={() => {
-                  if (drawerIdx > 0) { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('overview') }
-                }}
-              >
-                <Icon name="arrowLeft" size={14} /> Prev
-              </button>
-              <span className="pm-drawer-index">
-                {drawerIdx >= 0
-                  ? `${statusPill === 'sold' ? 'Sold Listing' : 'Listing'} ${drawerIdx + 1} of ${filtered.length}`
-                  : 'Listing'}
-              </span>
-              <button
-                type="button"
-                disabled={drawerIdx < 0 || drawerIdx >= filtered.length - 1}
-                onClick={() => {
-                  if (drawerIdx >= 0 && drawerIdx < filtered.length - 1) { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('overview') }
-                }}
-              >
-                Next <Icon name="arrowRight" size={14} />
-              </button>
+        <PropertyDrawer
+          key={drawer._id}
+          property={drawer}
+          index={drawerIdx}
+          total={filtered.length}
+          soldView={statusPill === 'sold'}
+          tab={drawerTab}
+          onTab={setDrawerTab}
+          onPrev={() => { if (drawerIdx > 0) { setDrawer(filtered[drawerIdx - 1]); setDrawerTab('overview') } }}
+          onNext={() => { if (drawerIdx >= 0 && drawerIdx < filtered.length - 1) { setDrawer(filtered[drawerIdx + 1]); setDrawerTab('overview') } }}
+          onClose={() => setDrawer(null)}
+          allProperties={enriched}
+          onSelectProperty={(p) => { setDrawer(p); setDrawerTab('overview') }}
+          onAction={handleAction}
+          onSale={(p) => openSale(p)}
+          onOpenInsights={(p) => navigate(`/admin/properties/${p._id}/insights`)}
+          onOpenProfile={(uid) => navigate(`/admin/users/${uid}`)}
+          onToast={showToast}
+        />
+      )}
+
+      {saleModal && (
+        <div className="pm-sale-wrap" role="dialog" aria-modal="true" aria-label="Record sale">
+          <div className="pm-sale-backdrop" onClick={() => setSaleModal(null)} />
+          <div className="pm-sale">
+            <h3>{saleModal.mode === 'add' ? 'Add Sold Property' : saleModal.mode === 'edit' ? 'Edit Sale Details' : 'Mark as Sold'}</h3>
+            <p>Record the real closing price and date. Leave the price blank if it is not known.</p>
+            <label>
+              Property
+              {saleModal.property ? (
+                <input value={saleModal.property.title || saleModal.property.address} disabled />
+              ) : (
+                <Select className="um-select" value={saleForm.propertyId} onChange={(e) => setSaleForm((f) => ({ ...f, propertyId: e.target.value }))}>
+                  <option value="">Select a listing…</option>
+                  {enriched.filter((p) => p.displayStatus !== 'sold').map((p) => (
+                    <option key={p._id} value={p._id}>{(p.title || 'Untitled')} — {p.cityState}</option>
+                  ))}
+                </Select>
+              )}
+            </label>
+            <label>
+              Sale price (USD)
+              <input type="number" min="0" step="1" inputMode="numeric" placeholder="e.g. 410000" value={saleForm.price} onChange={(e) => setSaleForm((f) => ({ ...f, price: e.target.value }))} />
+            </label>
+            <label>
+              Sold date
+              <input type="date" max={new Date().toISOString().slice(0, 10)} value={saleForm.date} onChange={(e) => setSaleForm((f) => ({ ...f, date: e.target.value }))} />
+            </label>
+            {saleError && <div className="pm-sale-error" role="alert">{saleError}</div>}
+            <div className="pm-sale-foot">
+              <button type="button" className="pm-btn" onClick={() => setSaleModal(null)}>Cancel</button>
+              <button type="button" className="pm-btn gold" onClick={submitSale} disabled={recordSale.isPending}>{recordSale.isPending ? 'Saving…' : 'Save'}</button>
             </div>
-
-            <div className="um-drawer-head">
-              <div className="um-drawer-head-copy">
-                <h3>Property Details</h3>
-                <p>{drawer.cityState || drawer.address}</p>
-              </div>
-              <button type="button" className="um-drawer-close" onClick={() => setDrawer(null)} aria-label="Close property details">
-                <Icon name="x" size={20} />
-              </button>
-            </div>
-
-            <div className="um-drawer-tabs um-drawer-tabs-line">
-              {[
-                { id: 'overview', label: 'Overview' },
-                { id: 'analytics', label: 'Analytics' },
-                { id: 'viewers', label: 'Viewers' },
-                { id: 'messages', label: 'Messages' },
-                { id: 'offers', label: 'Offers' },
-                { id: 'activity', label: 'Activity' },
-                { id: 'seller', label: 'Seller' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={drawerTab === t.id ? 'active' : ''}
-                  onClick={() => setDrawerTab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="um-drawer-body">
-              {drawerTab === 'overview' && (
-                <>
-                  <div className={`pm-hero st-${drawer.displayStatus}`}>
-                    <div className="pm-hero-icon">
-                      {drawer.image ? <img src={drawer.image} alt="" /> : <Icon name="house" size={26} />}
-                    </div>
-                    <div className="pm-hero-copy">
-                      <div className="pm-hero-chips">
-                        <span className={`pm-hero-status ${drawer.displayStatus}`}>{String(drawer.displayStatus).replace(/_/g, ' ')}</span>
-                        <span className="pm-hero-type">{listingTypeLabel(drawer.listingType)}</span>
-                      </div>
-                      <h3>{drawer.title || 'Untitled'}</h3>
-                      <div className="pm-price">{formatMoney(drawer.price)}</div>
-                      <div className="pm-hero-loc">{drawer.cityState || drawer.address}</div>
-                    </div>
-                  </div>
-
-                  <div className="pm-drawer-stats">
-                    {[
-                      { tone: 'blue', label: 'Views', value: drawerEng?.views, insight: 'views' },
-                      { tone: 'pink', label: 'Saved', value: drawerEng?.saves, insight: 'saves' },
-                      { tone: 'green', label: 'Buy Box Matches', value: drawerEng?.matches, insight: 'views' },
-                      { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
-                      { tone: 'purple', label: 'Inquiries', value: drawerEng?.leads, insight: 'questions' },
-                      { tone: 'cyan', label: 'Unique Visitors', value: drawerEng?.unique, insight: 'views' },
-                    ].map((s) => (
-                      <button
-                        key={s.label}
-                        type="button"
-                        className={`pm-drawer-stat t-${s.tone}`}
-                        title={`Open ${s.label} analytics`}
-                        onClick={() => navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)}
-                      >
-                        <strong>{insightsLoading && !liveStats ? '…' : (s.value == null ? 'N/A' : Number(s.value || 0).toLocaleString())}</strong>
-                        <em>{s.label}</em>
-                      </button>
-                    ))}
-                  </div>
-
-                  {drawer.owner && (
-                    <div className="pm-section">
-                      <h4 className="um-section-title">Seller</h4>
-                      <div className="pm-seller-card">
-                        {drawer.owner.imgUrl ? (
-                          <img className="um-avatar" src={drawer.owner.imgUrl} alt="" />
-                        ) : (
-                          <span className="um-avatar">{(drawer.owner.name || '?').charAt(0).toUpperCase()}</span>
-                        )}
-                        <div className="um-user-copy">
-                          <strong>{drawer.owner.name || 'Unknown'}</strong>
-                          <span>{drawer.owner.email}</span>
-                        </div>
-                        <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>
-                          View Profile
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pm-section">
-                    <h4 className="um-section-title">Listing Info</h4>
-                    <div className="um-kv">
-                      {[
-                        ['Listing Type', listingTypeLabel(drawer.listingType)],
-                        ['Date Listed', formatDate(drawer.createdAt)],
-                        ['Days on Market', drawer.createdAt ? `${Math.max(0, Math.floor(((drawer.displayStatus === 'sold' && drawer.updatedAt ? new Date(drawer.updatedAt).getTime() : Date.now()) - new Date(drawer.createdAt).getTime()) / 86400000))} days${drawer.displayStatus === 'sold' ? ' (until sold)' : ''}` : '—'],
-                        ['Beds / Baths', `${drawer.bedrooms ?? '—'} / ${drawer.bathrooms ?? '—'}`],
-                        ['Sqft', drawer.area >= 300 ? Number(drawer.area).toLocaleString() : '—'],
-                        ['Price / Sqft', drawer.area >= 300 && drawer.price ? formatMoney(Math.round(drawer.price / drawer.area)) : '—'],
-                        ['Last Updated', formatDate(drawer.updatedAt, true)],
-                        ['Property ID', drawer._id],
-                      ].map(([k, v]) => (
-                        <div className="um-kv-row" key={k}><span>{k}</span><b className={k === 'Property ID' ? 'mono' : undefined}>{v}</b></div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pm-section">
-                    <h4 className="um-section-title">Admin Quick Actions</h4>
-                    <div className="um-quick-grid">
-                      <button type="button" onClick={() => handleAction('approve', drawer)}>Approve</button>
-                      <button type="button" onClick={() => handleAction('feature', drawer)}>Feature Listing</button>
-                      <button type="button" onClick={() => handleAction('pause', drawer)}>Pause / Off</button>
-                      <button type="button" onClick={() => handleAction('insights', drawer)}>Full Analytics</button>
-                      <button type="button" onClick={() => handleAction('link', drawer)}>Copy Link</button>
-                      <button type="button" onClick={() => handleAction('view', drawer)}>View Public</button>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {drawerTab === 'analytics' && (
-                <>
-                  <div className="pm-drawer-stats">
-                    {[
-                      { tone: 'blue', label: 'Total Views', value: liveStats?.totalViews },
-                      { tone: 'green', label: 'Unique Visitors', value: liveStats?.uniqueViewers },
-                      { tone: 'pink', label: 'Saved', value: liveStats?.saves },
-                      { tone: 'orange', label: 'Buy Box Matches', value: drawerEng?.matches },
-                      { tone: 'purple', label: 'Messages', value: liveStats?.conversations },
-                      { tone: 'cyan', label: 'Offers', value: liveStats?.offers },
-                    ].map((s) => (
-                      <div key={s.label} className={`pm-drawer-stat t-${s.tone}`}>
-                        <strong>{insightsLoading && !liveStats ? '…' : (s.value == null ? 'N/A' : Number(s.value || 0).toLocaleString())}</strong>
-                        <em>{s.label}</em>
-                      </div>
-                    ))}
-                  </div>
-                  <button type="button" className="pm-btn gold" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
-                    Open Full Analytics
-                  </button>
-                </>
-              )}
-
-              {drawerTab === 'viewers' && (
-                viewersLoading ? (
-                  <div className="um-empty">Loading viewers…</div>
-                ) : (viewersData?.data?.viewers || []).length === 0 ? (
-                  <div className="um-empty">No identified viewers yet</div>
-                ) : (
-                  <div className="up-list">
-                    {(viewersData?.data?.viewers || []).slice(0, 20).map((v) => {
-                      const u = v.user || {}
-                      return (
-                        <div key={v._id} className="up-list-row" style={{ cursor: 'default' }}>
-                          <div className="um-user-cell">
-                            {u.imgUrl ? <img className="um-avatar" src={u.imgUrl} alt="" /> : <span className="um-avatar">{(u.name || '?').charAt(0)}</span>}
-                            <div className="um-user-copy">
-                              <strong>{u.name || 'Anonymous'}</strong>
-                              <span>{u.email || v.city || '—'}</span>
-                            </div>
-                          </div>
-                          <span className="um-num">{v.viewCount || 1}×</span>
-                          {u._id && (
-                            <button type="button" className="um-btn sm" onClick={() => navigate(`/admin/users/${u._id}`)}>Profile</button>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )
-              )}
-
-              {drawerTab === 'messages' && (
-                (questionsData?.data || []).length === 0 ? (
-                  <div className="um-empty">No messages for this property</div>
-                ) : (
-                  <div className="up-list">
-                    {(questionsData?.data || []).map((chat) => (
-                      <div key={chat._id} className="up-list-row" style={{ cursor: 'default' }}>
-                        <div>
-                          <strong style={{ display: 'block', fontSize: 13 }}>{(chat.participants || []).map((p) => p.name).join(' ↔ ') || 'Conversation'}</strong>
-                          <span className="um-muted">{chat.messages?.[0]?.content || `${chat.messageCount || 0} messages`}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )
-              )}
-
-              {drawerTab === 'offers' && (
-                (offersData?.data || []).length === 0 ? (
-                  <div className="um-empty">No offers submitted</div>
-                ) : (
-                  <div className="up-list">
-                    {(offersData?.data || []).map((o, i) => (
-                      <div key={i} className="up-list-row" style={{ cursor: 'default' }}>
-                        <div>
-                          <strong style={{ display: 'block', fontSize: 13 }}>{o.user?.name || 'Anonymous'}</strong>
-                          <span className="um-muted">{o.kind === 'inquiry' ? 'Offer Inquiry' : 'Button Click'} · {new Date(o.at).toLocaleString()}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )
-              )}
-
-              {drawerTab === 'activity' && (
-                <div className="up-timeline">
-                  <div className="up-tl-item">
-                    <span className="up-tl-dot" />
-                    <div><strong style={{ fontSize: 13 }}>Property listed</strong></div>
-                    <span className="um-muted">{formatDate(drawer.createdAt)}</span>
-                  </div>
-                  {liveStats?.totalViews > 0 && (
-                    <div className="up-tl-item">
-                      <span className="up-tl-dot" />
-                      <div><strong style={{ fontSize: 13 }}>{liveStats.totalViews} total views</strong></div>
-                      <span className="um-muted">Accumulated</span>
-                    </div>
-                  )}
-                  {liveStats?.saves > 0 && (
-                    <div className="up-tl-item">
-                      <span className="up-tl-dot" />
-                      <div><strong style={{ fontSize: 13 }}>{liveStats.saves} saves</strong></div>
-                      <span className="um-muted">Accumulated</span>
-                    </div>
-                  )}
-                  {liveStats?.offers > 0 && (
-                    <div className="up-tl-item">
-                      <span className="up-tl-dot" />
-                      <div><strong style={{ fontSize: 13 }}>{liveStats.offers} offers</strong></div>
-                      <span className="um-muted">Accumulated</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {drawerTab === 'seller' && (
-                drawer.owner ? (
-                  <div>
-                    <div className="pm-seller-card">
-                      {drawer.owner.imgUrl ? (
-                        <img className="um-avatar" src={drawer.owner.imgUrl} alt="" />
-                      ) : (
-                        <span className="um-avatar">{(drawer.owner.name || '?').charAt(0).toUpperCase()}</span>
-                      )}
-                      <div className="um-user-copy">
-                        <strong>{drawer.owner.name || 'Unknown'}</strong>
-                        <span>{drawer.owner.email}</span>
-                      </div>
-                    </div>
-                    <div className="um-kv" style={{ marginTop: 14 }}>
-                      <div className="um-kv-row"><span>Phone</span><b>{drawer.owner.phone || '—'}</b></div>
-                      <div className="um-kv-row"><span>Joined</span><b>{drawer.owner.createdAt ? new Date(drawer.owner.createdAt).toLocaleDateString() : '—'}</b></div>
-                    </div>
-                    <button type="button" className="um-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>
-                      View Full Profile
-                    </button>
-                  </div>
-                ) : (
-                  <div className="um-empty">No seller info available</div>
-                )
-              )}
-            </div>
-
-            <div className="pm-drawer-foot">
-              <button type="button" className="pm-btn" onClick={() => setDrawer(null)}>Close</button>
-              <button type="button" className="pm-btn gold" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>
-                <Icon name="chart" size={14} />
-                Open Insights
-              </button>
-            </div>
-          </aside>
-        </>
+          </div>
+        </div>
       )}
 
       {toast && (

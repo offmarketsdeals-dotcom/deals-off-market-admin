@@ -12,6 +12,7 @@ const MENU = [
       { id: 'suspend', label: 'Suspend Account', danger: true },
       { id: 'reactivate', label: 'Reactivate Account' },
       { id: 'impersonate', label: 'Login as User (Impersonate)' },
+      { id: 'delete', label: 'Delete User', danger: true },
     ],
   },
   {

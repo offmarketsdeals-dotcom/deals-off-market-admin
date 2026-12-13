@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatDate, listingTypeLabel } from '../../utils/propertyAdmin'
+import { formatDate, formatMoney, listingTypeLabel } from '../../utils/propertyAdmin'
 import { Select } from '../ui'
 
 const MENU = [
@@ -14,6 +14,8 @@ const MENU = [
   { id: 'duplicate', label: 'Duplicate Listing' },
   { id: 'delete', label: 'Delete Listing', danger: true },
 ]
+
+const SOLD_MENU_ITEM = { id: 'sale', label: 'Edit Sale Details' }
 
 const Svg = ({ children, size = 14 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -40,7 +42,11 @@ const AdminPropertiesTable = ({
   openId,
   onAction,
   onSellerClick,
+  variant = 'all',
 }) => {
+  const sold = variant === 'sold'
+  const cols = sold ? 11 : 10
+  const menuItems = sold ? [SOLD_MENU_ITEM, ...MENU] : MENU
   const [menuId, setMenuId] = useState(null)
   const menuRef = useRef(null)
 
@@ -80,7 +86,7 @@ const AdminPropertiesTable = ({
   return (
     <div className="um-table-card pm-table-card pm-surface-card">
       <div className="pm-table-wrap">
-        <table className="um-table pm-table">
+        <table className={`um-table pm-table${sold ? ' is-sold' : ''}`}>
           <thead>
             <tr>
               <th className="pm-col-check">
@@ -93,12 +99,24 @@ const AdminPropertiesTable = ({
                 />
               </th>
               <th className="pm-col-prop">Property</th>
-              <th className="pm-col-seller">Owner / Seller</th>
-              <th className="pm-col-type">Type</th>
-              <th className="pm-col-date">Listed</th>
-              <th className="pm-col-num">Views</th>
-              <th className="pm-col-num">Saved</th>
-              <th className="pm-col-num">Offers</th>
+              <th className="pm-col-seller">{sold ? 'Seller' : 'Owner / Seller'}</th>
+              {sold ? (
+                <>
+                  <th className="pm-col-money">List Price</th>
+                  <th className="pm-col-money">Sale Price</th>
+                  <th className="pm-col-date">Sold Date</th>
+                  <th className="pm-col-num pm-col-dom">Days on Market</th>
+                  <th className="pm-col-num">Views</th>
+                </>
+              ) : (
+                <>
+                  <th className="pm-col-type">Type</th>
+                  <th className="pm-col-date">Listed</th>
+                  <th className="pm-col-num">Views</th>
+                  <th className="pm-col-num">Saved</th>
+                  <th className="pm-col-num">Offers</th>
+                </>
+              )}
               <th className="pm-col-status">Status</th>
               <th className="pm-col-menu" />
             </tr>
@@ -107,12 +125,12 @@ const AdminPropertiesTable = ({
             {loading && properties.length === 0 ? (
               [...Array(6)].map((_, i) => (
                 <tr key={i}>
-                  <td colSpan={10}><div className="um-skel" style={{ height: 40, margin: '6px 0' }} /></td>
+                  <td colSpan={cols}><div className="um-skel" style={{ height: 40, margin: '6px 0' }} /></td>
                 </tr>
               ))
             ) : properties.length === 0 ? (
               <tr>
-                <td colSpan={10}>
+                <td colSpan={cols}>
                   <div className="um-empty pm-empty">No properties match the active filters.</div>
                 </td>
               </tr>
@@ -137,7 +155,7 @@ const AdminPropertiesTable = ({
                       <div className="pm-prop">
                         <div className={`pm-thumb st-${p.displayStatus}`}>
                           {p.image ? (
-                            <img src={p.image} alt="" />
+                            <img src={p.image} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                           ) : (
                             <Svg size={18}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></Svg>
                           )}
@@ -169,13 +187,25 @@ const AdminPropertiesTable = ({
                         <span className="um-muted">—</span>
                       )}
                     </td>
-                    <td className="pm-col-type">
-                      <span className={`pm-type ${p.listingType}`}>{listingTypeLabel(p.listingType)}</span>
-                    </td>
-                    <td className="pm-col-date"><span className="um-muted">{formatDate(p.createdAt)}</span></td>
-                    <td className="pm-col-num"><span className="um-num">{Number(eng.views || 0).toLocaleString()}</span></td>
-                    <td className="pm-col-num"><span className="um-num">{Number(eng.saves || 0).toLocaleString()}</span></td>
-                    <td className="pm-col-num"><span className="um-num">{Number(eng.offers || 0).toLocaleString()}</span></td>
+                    {sold ? (
+                      <>
+                        <td className="pm-col-money"><span className="pm-money">{formatMoney(p.price)}</span></td>
+                        <td className="pm-col-money"><span className="pm-money sale">{p.salePrice != null ? formatMoney(p.salePrice) : '—'}</span></td>
+                        <td className="pm-col-date"><span className="pm-money">{p.soldAt ? formatDate(p.soldAt) : '—'}</span></td>
+                        <td className="pm-col-num pm-col-dom"><span className="um-num">{p.soldAt && p.createdAt ? Math.max(0, Math.floor((new Date(p.soldAt) - new Date(p.createdAt)) / 86400000)) : '—'}</span></td>
+                        <td className="pm-col-num"><span className="um-num">{Number(eng.views || 0).toLocaleString()}</span></td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="pm-col-type">
+                          <span className={`pm-type ${p.listingType}`}>{listingTypeLabel(p.listingType)}</span>
+                        </td>
+                        <td className="pm-col-date"><span className="um-muted">{formatDate(p.createdAt)}</span></td>
+                        <td className="pm-col-num"><span className="um-num">{Number(eng.views || 0).toLocaleString()}</span></td>
+                        <td className="pm-col-num"><span className="um-num">{Number(eng.saves || 0).toLocaleString()}</span></td>
+                        <td className="pm-col-num"><span className="um-num">{Number(eng.offers || 0).toLocaleString()}</span></td>
+                      </>
+                    )}
                     <td className="pm-col-status">
                       <span className={`pm-status ${p.displayStatus}`}>{statusLabel(p.displayStatus)}</span>
                     </td>
@@ -185,8 +215,8 @@ const AdminPropertiesTable = ({
                           type="button"
                           className="um-edit-btn"
                           aria-label={`Edit ${p.title || 'listing'}`}
-                          title="Edit property"
-                          onClick={() => onAction('edit', p)}
+                          title={sold ? 'Edit sale details' : 'Edit property'}
+                          onClick={() => onAction(sold ? 'sale' : 'edit', p)}
                         >
                           <Svg size={15}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></Svg>
                         </button>
@@ -200,7 +230,7 @@ const AdminPropertiesTable = ({
                         </button>
                         {menuId === p._id && (
                           <div className="um-menu">
-                            {MENU.map((item) => (
+                            {menuItems.map((item) => (
                               <button
                                 key={item.id}
                                 type="button"
