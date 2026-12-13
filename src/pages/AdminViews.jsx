@@ -318,7 +318,7 @@ const AdminViews = () => {
     return {
       total,
       rows: rows.map((r) => {
-        const m = SOURCE_META[r.source] || { label: cap(r.source), color: SOURCE_META.other.color }
+        const m = SOURCE_META[r.source] || { label: cap(r.source) || "Direct", color: SOURCE_META.other.color }
         return { ...r, label: m.label, color: m.color, pct: pct(r.count, total) }
       }),
     }

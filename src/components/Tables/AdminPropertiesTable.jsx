@@ -272,7 +272,7 @@ const AdminPropertiesTable = ({
               <Svg><path d="m9 18 6-6-6-6" /></Svg>
             </button>
           </div>
-          <Select className="um-select" value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
+          <Select className="um-select" aria-label="Rows per page" value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
             {[5, 8, 10, 25].map((n) => <option key={n} value={n}>{n} per page</option>)}
           </Select>
         </div>
