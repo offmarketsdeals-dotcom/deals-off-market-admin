@@ -243,7 +243,7 @@ const OutreachModal = ({ channel, recipients, defaultSubject, defaultMessage, on
           {recipients.length > 3 ? ` +${recipients.length - 3} more` : ''}
         </div>
         {!isSms && (
-          <input className="pdr-input" placeholder="Subject" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} />
+          <input className="pdr-input" placeholder="Subject" aria-label="Subject" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} />
         )}
         <textarea
           className="pdr-input pdr-textarea" rows={6} placeholder={isSms ? 'Write your text message…' : 'Write your message…'}
@@ -784,7 +784,7 @@ const PropertyDrawer = ({
                   <button type="button" className="pdr-iconbtn" aria-label="Search conversations" onClick={() => setChatSearchOpen((v) => !v)}><Icon name="search" size={18} /></button>
                 </div>
                 {chatSearchOpen && (
-                  <input className="pdr-input pdr-chat-search" autoFocus placeholder="Search conversations…" value={chatSearch} onChange={(e) => setChatSearch(e.target.value)} />
+                  <input className="pdr-input pdr-chat-search" autoFocus placeholder="Search conversations…" aria-label="Search conversations" value={chatSearch} onChange={(e) => setChatSearch(e.target.value)} />
                 )}
                 {questions.isLoading ? <div className="pdr-empty-sm">Loading conversations…</div>
                   : chats.length === 0 ? <div className="pdr-empty-sm">No messages for this property yet.</div>
@@ -831,7 +831,7 @@ const PropertyDrawer = ({
                             </div>
                             <div className="pdr-composer">
                               <input
-                                className="pdr-input" placeholder="Type a message…" value={draft}
+                                className="pdr-input" placeholder="Type a message…" aria-label="Type a message" value={draft}
                                 onChange={(e) => setDraft(e.target.value)}
                                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitReply() } }}
                               />

@@ -1543,7 +1543,7 @@ const AdminSmsReport = () => {
             <div className="smsa-edit-form">
               <textarea
                 rows={3}
-                placeholder="Add internal note…"
+                placeholder="Add internal note…" aria-label="Add internal note"
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
               />
@@ -1657,7 +1657,7 @@ const AdminSmsReport = () => {
                 <input
                   value={createDraft.name}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, name: e.target.value }))}
-                  placeholder="e.g. Cleveland Cash Buyers Blast"
+                  placeholder="e.g. Cleveland Cash Buyers Blast" aria-label="e.g. Cleveland Cash Buyers Blast"
                 />
               </label>
               <label>Audience
@@ -1682,14 +1682,14 @@ const AdminSmsReport = () => {
                 <input
                   value={createDraft.phone}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, phone: e.target.value }))}
-                  placeholder="+12165550100"
+                  placeholder="+12165550100" aria-label="+12165550100"
                 />
               </label>
               <label>Recipient email (optional)
                 <input
                   value={createDraft.email}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, email: e.target.value }))}
-                  placeholder="buyer@example.com"
+                  placeholder="buyer@example.com" aria-label="buyer@example.com"
                 />
               </label>
               <label className="smsa-checkbox-label">

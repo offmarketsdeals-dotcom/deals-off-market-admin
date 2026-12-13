@@ -714,7 +714,7 @@ const AdminEmailReport = () => {
               <h3>All Campaigns <em>({filteredCampaigns.length})</em></h3>
               <div className="emc-search">
                 <input
-                  placeholder="Search campaigns…"
+                  placeholder="Search campaigns…" aria-label="Search campaigns"
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1) }}
                 />
@@ -1381,7 +1381,7 @@ const AdminEmailReport = () => {
                 <input
                   value={createDraft.name}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, name: e.target.value }))}
-                  placeholder="e.g. Cleveland Cash Buyers — March"
+                  placeholder="e.g. Cleveland Cash Buyers — March" aria-label="e.g. Cleveland Cash Buyers — March"
                 />
               </label>
               <label>
@@ -1389,7 +1389,7 @@ const AdminEmailReport = () => {
                 <input
                   value={createDraft.subject}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, subject: e.target.value }))}
-                  placeholder="Email subject"
+                  placeholder="Email subject" aria-label="Email subject"
                 />
               </label>
               <label>

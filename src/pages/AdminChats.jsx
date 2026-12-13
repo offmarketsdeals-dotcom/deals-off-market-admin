@@ -903,7 +903,7 @@ const AdminChats = () => {
                 </button>
                 <input
                   type="text"
-                  placeholder="Write a message..."
+                  placeholder="Write a message..." aria-label="Write a message"
                   value={replyDraft}
                   onChange={(e) => setReplyDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -1016,7 +1016,7 @@ const AdminChats = () => {
                         className="chm-tag-input"
                         autoFocus
                         maxLength={30}
-                        placeholder="Tag name"
+                        placeholder="Tag name" aria-label="Tag name"
                         value={tagDraft}
                         onChange={(e) => setTagDraft(e.target.value)}
                         onBlur={addTag}
@@ -1057,7 +1057,7 @@ const AdminChats = () => {
                       className="chm-note-area"
                       rows={2}
                       maxLength={5000}
-                      placeholder="Add a private note..."
+                      placeholder="Add a private note..." aria-label="Add a private note"
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
                     />

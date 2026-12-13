@@ -115,3 +115,102 @@ td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margi
     padding-right: max(28px, calc((100% - 1640px) / 2)) !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Accessibility and readability layer (product review pass)
+------------------------------------------------------------------- */
+
+/* Visible keyboard focus everywhere. The old global `button { outline: none }`
+   hid it; mouse clicks never show this ring, keyboard users always do. */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+select:focus-visible,
+summary:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--ui-gold, #B68A37);
+  outline-offset: 2px;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ui-gold, #B68A37);
+  outline-offset: 1px;
+}
+.admin-content:focus { outline: none; }
+
+/* Skip link: first tab stop, visible only when focused. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #111827;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 0.15s ease;
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* Text that was too faint to read (contrast under 4.5:1). */
+.ds-kpi-sub, .pm-kpi-sub, .ui-kpi-sub, .bb-kpi-sub, .um-kpi-sub, .chm-kpi-sub { color: #5B6472 !important; }
+.ds-kpi.k-sky .ds-kpi-sub, .ds-kpi.k-amber .ds-kpi-sub { color: #047857 !important; }
+.um-table th, .pm-table th, .pv-table th, .paq-table th, .chm-table th, .emc-table th, .smsa-table th { color: #475467 !important; }
+.pm-table th, .smsa-table th { font-size: 11px !important; }
+.paq-dash, .um-dash, .pm-dash, .pv-dash { color: #6B7280 !important; }
+.bb-open, .chm-thread-time { color: #5B6472 !important; }
+.bb-matchpill.zero { color: #6B7280 !important; }
+
+/* Nothing below 11px. */
+.ds-kpi-label, .pm-kpi-label, .ds-pill, .pm-pill .count { font-size: 11px; }
+
+/* Small controls get a comfortable hit area without changing how they look. */
+.sidebar-collapse { width: 32px; height: 32px; }
+.ds-link, .chm-crumb button, .chm-link, .udp-crumb, .emc-aud { min-height: 28px; display: inline-flex; align-items: center; }
+.pm-pill { min-height: 32px; }
+input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px; height: 18px; }
+
+/* Phones: stat labels wrap instead of being cut off ("Properties Visite…"). */
+@media (max-width: 640px) {
+  .ds-kpi-label, .pm-kpi-label, .chm-kpi-label, .ui-kpi-label {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.25;
+  }
+  .ds-kpi-sub, .pm-kpi-sub, .chm-kpi-sub, .ui-kpi-sub {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+
+/* Respect "reduce motion" everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Declutter: on laptop widths the Email Logs side rail steals a third of the
+   table. Below 1600px the rail drops under the table as a tidy two-column
+   row, so the campaign table gets the full width and the cards breathe. */
+@media (max-width: 1600px) {
+  .emc-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .emc-rail { position: static !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .emc-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .emc-table:not(.recipients) th, .emc-table:not(.recipients) td { white-space: nowrap; }
+  .emc-table:not(.recipients) th { overflow: visible; text-overflow: clip; }
+}
+@media (max-width: 768px) {
+  .emc-rail { grid-template-columns: 1fr !important; }
+  .emc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

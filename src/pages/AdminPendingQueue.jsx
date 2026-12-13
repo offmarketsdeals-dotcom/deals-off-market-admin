@@ -973,7 +973,7 @@ export default function AdminPendingQueue() {
             <input
               id="paq-search-input"
               className="paq-search"
-              placeholder="Search conversations, ticket ID, user, or listing..."
+              placeholder="Search conversations, ticket ID, user, or listing..." aria-label="Search conversations, ticket ID, user, or listing"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1) }}
             />
@@ -1420,7 +1420,7 @@ export default function AdminPendingQueue() {
                     )}
 
                     <textarea
-                      placeholder="Type your reply to the seller or include approval notes..."
+                      placeholder="Type your reply to the seller or include approval notes..." aria-label="Type your reply to the seller or include approval notes"
                       value={replyDraft}
                       onChange={(e) => setReplyDraft(e.target.value)}
                       rows={3}
@@ -1493,7 +1493,7 @@ export default function AdminPendingQueue() {
                     </div>
                     <NotesFeed list={allNotes.slice(-3)} />
                     <textarea
-                      placeholder="Add a private note for your team..."
+                      placeholder="Add a private note for your team..." aria-label="Add a private note for your team"
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
                       rows={2}
@@ -1683,7 +1683,7 @@ export default function AdminPendingQueue() {
                     </div>
                     <div className="paq-note-form">
                       <textarea
-                        placeholder="Add a private note for your team..."
+                        placeholder="Add a private note for your team..." aria-label="Add a private note for your team"
                         value={noteDraft}
                         onChange={(e) => setNoteDraft(e.target.value)}
                         rows={3}

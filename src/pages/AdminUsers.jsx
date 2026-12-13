@@ -667,7 +667,7 @@ const AdminUsers = () => {
           <Icon name="search" size={15} />
           <input
             type="search"
-            placeholder="Search by name, email, or role…"
+            placeholder="Search by name, email, or role…" aria-label="Search by name, email, or role"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -928,7 +928,7 @@ const AdminUsers = () => {
                     : `Apply a coupon to ${modal.user?.name || 'this user'}.`}
                 </p>
                 <label>Coupon code</label>
-                <input id="um-coupon" placeholder="e.g. VIP20" defaultValue="" />
+                <input id="um-coupon" placeholder="e.g. VIP20" aria-label="e.g. VIP20" defaultValue="" />
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
@@ -1117,7 +1117,7 @@ const AdminUsers = () => {
                 <input
                   value={addUserDraft.name}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, name: capitalizeWords(e.target.value) }))}
-                  placeholder="Jane Buyer"
+                  placeholder="Jane Buyer" aria-label="Jane Buyer"
                   autoFocus
                 />
                 <label>Email</label>
@@ -1125,20 +1125,20 @@ const AdminUsers = () => {
                   type="email"
                   value={addUserDraft.email}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, email: e.target.value }))}
-                  placeholder="jane@example.com"
+                  placeholder="jane@example.com" aria-label="jane@example.com"
                 />
                 <label>Phone <em>(optional)</em></label>
                 <input
                   value={addUserDraft.phone}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, phone: e.target.value }))}
-                  placeholder="+1 (216) 555-0100"
+                  placeholder="+1 (216) 555-0100" aria-label="+1 (216) 555-0100"
                 />
                 <label>Password <em>(optional — defaults to email)</em></label>
                 <input
                   type="text"
                   value={addUserDraft.password}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, password: e.target.value }))}
-                  placeholder="Leave blank to use email as password"
+                  placeholder="Leave blank to use email as password" aria-label="Leave blank to use email as password"
                 />
                 <label>Plan</label>
                 <Select

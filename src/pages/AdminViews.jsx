@@ -993,7 +993,7 @@ const AdminViews = () => {
       <div className="um-toolbar">
         <div className="um-search">
           <Icon name="search" size={15} />
-          <input type="search" placeholder="Search address, ID, or seller…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Search address, ID, or seller…" aria-label="Search address, ID, or seller" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         {activeKpi && (
           <button type="button" className="um-btn sm" onClick={() => { setActiveKpi(null); showToast('Filter cleared') }}>
@@ -1037,8 +1037,8 @@ const AdminViews = () => {
             <option value="all">Has Messages</option>
             <option value="yes">With messages</option>
           </Select>
-          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Min views" value={filters.minViews} onChange={(e) => setFilter('minViews', e.target.value)} />
-          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Max views" value={filters.maxViews} onChange={(e) => setFilter('maxViews', e.target.value)} />
+          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Min views" aria-label="Min views" value={filters.minViews} onChange={(e) => setFilter('minViews', e.target.value)} />
+          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Max views" aria-label="Max views" value={filters.maxViews} onChange={(e) => setFilter('maxViews', e.target.value)} />
         </div>
       </div>
 
@@ -1070,6 +1070,7 @@ const AdminViews = () => {
                   <input
                     type="checkbox"
                     className="um-check"
+                    aria-label="Select all on this page"
                     checked={pageItems.length > 0 && pageItems.every((p) => selected.has(p._id))}
                     onChange={(e) => {
                       setSelected((prev) => {
@@ -1111,6 +1112,7 @@ const AdminViews = () => {
                       <input
                         type="checkbox"
                         className="um-check"
+                        aria-label={`Select ${p.title || p.address || "listing"}`}
                         checked={selected.has(p._id)}
                         onChange={() => setSelected((prev) => {
                           const next = new Set(prev)
@@ -1293,7 +1295,7 @@ const AdminViews = () => {
                 <div className="pv-filters">
                   <label className="pv-fsearch">
                     <Icon name="search" size={19} />
-                    <input type="search" placeholder="Search buyer, email, or phone..." value={vSearch} onChange={(e) => setVSearch(e.target.value)} />
+                    <input type="search" placeholder="Search buyer, email, or phone..." aria-label="Search buyer, email, or phone" value={vSearch} onChange={(e) => setVSearch(e.target.value)} />
                   </label>
                   <Select className="pv-fsel" value={vVisitor} onChange={(e) => setVVisitor(e.target.value)} aria-label="Visitor type">
                     <option value="all">All Visitors</option>
@@ -1331,7 +1333,7 @@ const AdminViews = () => {
 
                 <div className="pv-bulkrow">
                   <label className="pv-selall">
-                    <input type="checkbox" className="um-check" checked={allPicked} disabled={selectable.length === 0} onChange={(e) => toggleAllPicked(e.target.checked)} />
+                    <input type="checkbox" className="um-check" aria-label="Select all viewers" checked={allPicked} disabled={selectable.length === 0} onChange={(e) => toggleAllPicked(e.target.checked)} />
                     Select All ({pickedViewers.size})
                   </label>
                   <button type="button" className="pv-bbtn" disabled={pickedViewers.size === 0} onClick={() => setCompose({ kind: 'email', users: toUsers(pickedList) })}><Icon name="mail" size={18} /> Email</button>

@@ -601,7 +601,7 @@ const AdminProperties = () => {
             <Icon name="search" size={16} />
             <input
               type="search"
-              placeholder="Search by address, property ID, seller, city, or ZIP.."
+              placeholder="Search by address, property ID, seller, city, or ZIP.." aria-label="Search by address, property ID, seller, city, or ZIP"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -675,8 +675,8 @@ const AdminProperties = () => {
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
           </Select>
-          <input className="um-select pm-price-input" type="number" placeholder="Min $" value={filters.priceMin} onChange={(e) => setFilter('priceMin', e.target.value)} />
-          <input className="um-select pm-price-input" type="number" placeholder="Max $" value={filters.priceMax} onChange={(e) => setFilter('priceMax', e.target.value)} />
+          <input className="um-select pm-price-input" type="number" placeholder="Min $" aria-label="Min $" value={filters.priceMin} onChange={(e) => setFilter('priceMin', e.target.value)} />
+          <input className="um-select pm-price-input" type="number" placeholder="Max $" aria-label="Max $" value={filters.priceMax} onChange={(e) => setFilter('priceMax', e.target.value)} />
           <button type="button" className="pm-reset" onClick={resetFilters}>Reset Filters</button>
         </div>
 
@@ -793,7 +793,7 @@ const AdminProperties = () => {
             </label>
             <label>
               Sale price (USD)
-              <input type="number" min="0" step="1" inputMode="numeric" placeholder="e.g. 410000" value={saleForm.price} onChange={(e) => setSaleForm((f) => ({ ...f, price: e.target.value }))} />
+              <input type="number" min="0" step="1" inputMode="numeric" placeholder="e.g. 410000" aria-label="e.g. 410000" value={saleForm.price} onChange={(e) => setSaleForm((f) => ({ ...f, price: e.target.value }))} />
             </label>
             <label>
               Sold date

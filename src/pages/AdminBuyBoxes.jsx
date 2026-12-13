@@ -292,7 +292,7 @@ function CreateBuyBoxModal({ onClose, onToast }) {
           <>
             <label>
               Search buyers
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" autoFocus />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" aria-label="Name or email" autoFocus />
             </label>
             <div className="bb-create-list" role="listbox" aria-label="Buyers">
               {isLoading && <p className="bb-hint">Loading buyers…</p>}
@@ -334,19 +334,19 @@ function CreateBuyBoxModal({ onClose, onToast }) {
             <div className="bb-create-grid">
               <label>
                 City
-                <input value={form.city} onChange={(e) => setField('city', e.target.value)} placeholder="e.g. Cleveland" />
+                <input value={form.city} onChange={(e) => setField('city', e.target.value)} placeholder="e.g. Cleveland" aria-label="e.g. Cleveland" />
               </label>
               <label>
                 State
-                <input value={form.state} onChange={(e) => setField('state', e.target.value)} placeholder="e.g. OH" />
+                <input value={form.state} onChange={(e) => setField('state', e.target.value)} placeholder="e.g. OH" aria-label="e.g. OH" />
               </label>
               <label>
                 Country
-                <input value={form.country} onChange={(e) => setField('country', e.target.value)} placeholder="USA" />
+                <input value={form.country} onChange={(e) => setField('country', e.target.value)} placeholder="USA" aria-label="USA" />
               </label>
               <label className="span-2">
                 ZIP codes
-                <input value={form.zipCodes} onChange={(e) => setField('zipCodes', e.target.value)} placeholder="44101, 44102" />
+                <input value={form.zipCodes} onChange={(e) => setField('zipCodes', e.target.value)} placeholder="44101, 44102" aria-label="44101, 44102" />
               </label>
               <label>
                 Min price
@@ -454,7 +454,7 @@ function ComposeModal({ kind, count, capabilities, onClose, onSend, busy, defaul
         {isEmail && (
           <label>
             Subject
-            <input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" autoFocus />
+            <input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" aria-label="Subject" autoFocus />
           </label>
         )}
         <label>

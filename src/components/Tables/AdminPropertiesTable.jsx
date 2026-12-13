@@ -147,6 +147,7 @@ const AdminPropertiesTable = ({
                       <input
                         type="checkbox"
                         className="um-check"
+                        aria-label={`Select ${p.title || p.address || "listing"}`}
                         checked={selected.has(p._id)}
                         onChange={() => onToggle(p._id)}
                       />
