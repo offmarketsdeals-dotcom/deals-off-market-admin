@@ -886,22 +886,20 @@ export default function AdminPendingQueue() {
           <p>Manage, respond and resolve all support conversations and property approvals in one place.</p>
         </div>
         <div className="paq-head-actions">
-          <div className="paq-select-wrap">
-            <select
-              className="paq-native-select"
-              value={timeframe}
-              onChange={(e) => {
-                setTimeframe(e.target.value)
-                showToast(`Timeframe set to ${e.target.options[e.target.selectedIndex].text}`)
-              }}
-              aria-label="Select timeframe"
-            >
-              <option value="7">Last 7 days</option>
-              <option value="1">Last 24 hours</option>
-              <option value="30">Last 30 days</option>
-            </select>
-            <span className="paq-select-chevron"><Ico size={14} stroke="#475569">{ICONS.chevronDown}</Ico></span>
-          </div>
+          <Select
+            className="ui-select-fit"
+            value={timeframe}
+            onChange={(e) => {
+              setTimeframe(e.target.value)
+              const label = { 7: 'Last 7 days', 1: 'Last 24 hours', 30: 'Last 30 days' }[e.target.value]
+              showToast(`Timeframe set to ${label}`)
+            }}
+            aria-label="Select timeframe"
+          >
+            <option value="7">Last 7 days</option>
+            <option value="1">Last 24 hours</option>
+            <option value="30">Last 30 days</option>
+          </Select>
           <button type="button" className="paq-btn" onClick={() => document.getElementById('paq-search-input')?.focus()}>
             <Ico size={14} stroke="#334155">{ICONS.listFilter}</Ico>
             Filters
@@ -1118,16 +1116,12 @@ export default function AdminPendingQueue() {
             Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} conversations
           </span>
           <div className="paq-pager-ctl">
-            <div className="paq-pager-size">
-              <select
-                value={pageSize}
+            <Select className="ui-select-fit" value={pageSize}
                 aria-label="Rows per page"
                 onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1) }}
               >
                 {PAGE_SIZES.map((n) => <option key={n} value={n}>{n} / page</option>)}
-              </select>
-              <span className="paq-pager-chev"><Ico size={12} stroke="#475569">{ICONS.chevronDown}</Ico></span>
-            </div>
+              </Select>
             <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               <Ico size={14}>{ICONS.chevronLeft}</Ico>
             </button>

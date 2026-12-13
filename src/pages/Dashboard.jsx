@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Select } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
 import {
   useAdminUsers,
@@ -303,17 +304,13 @@ const Dashboard = () => {
           <p>Welcome back, here&apos;s what&apos;s happening across OffMarket Deals.</p>
         </div>
         <div className="ds-head-actions">
-          <label className="ds-date" title={rangeText}>
-            <Icon name="calendar" size={14} />
-            <select
+          <Select className="ui-select-fit"
               aria-label="Date range"
               value={datePreset}
               onChange={(e) => setDatePreset(e.target.value)}
             >
               {RANGE_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-            </select>
-            <Icon name="chevron" size={14} />
-          </label>
+            </Select>
           {datePreset === 'custom' ? (
             <span className="ds-date-custom">
               <input type="date" aria-label="From date" value={customFrom} max={customTo || undefined} onChange={(e) => setCustomFrom(e.target.value)} />

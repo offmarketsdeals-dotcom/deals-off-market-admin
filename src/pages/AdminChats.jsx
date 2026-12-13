@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Select } from '../components/ui'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useAdminAllChats,
@@ -290,6 +291,7 @@ const AdminChats = () => {
 
   useEffect(() => {
     const close = (e) => {
+      if (e.target.closest && e.target.closest('.ui-select-list')) return
       if (filtersRef.current && !filtersRef.current.contains(e.target)) setFiltersOpen(false)
       if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false)
     }
@@ -603,17 +605,13 @@ const AdminChats = () => {
           <p>Monitor and manage all user conversations and inquiries.</p>
         </div>
         <div className="chm-head-actions">
-          <label className="chm-select" title="Date range used when exporting conversations">
-            <span className="sr-only">Date range</span>
-            <select
+          <Select className="ui-select-fit"
               aria-label="Select date range"
               value={String(range)}
               onChange={(e) => setRange(Number(e.target.value))}
             >
               {RANGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <Icon name="chevron-down" size={16} className="chm-select-ico" />
-          </label>
+            </Select>
           <button type="button" className="chm-btn" onClick={refresh} aria-label="Refresh chats">
             <Icon name="rotate-cw" size={16} className={spinning ? 'chm-spin' : ''} />
             Refresh
@@ -633,19 +631,19 @@ const AdminChats = () => {
               <div className="chm-pop" role="dialog" aria-label="Conversation filters">
                 <label>
                   Property link
-                  <select value={advProperty} onChange={(e) => setAdvProperty(e.target.value)}>
+                  <Select value={advProperty} onChange={(e) => setAdvProperty(e.target.value)} aria-label="Property link">
                     <option value="">Any</option>
                     <option value="yes">Has property</option>
                     <option value="no">No property</option>
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   Read status
-                  <select value={advUnread} onChange={(e) => setAdvUnread(e.target.value)}>
+                  <Select value={advUnread} onChange={(e) => setAdvUnread(e.target.value)} aria-label="Read status">
                     <option value="">Any</option>
                     <option value="unread">Unread</option>
                     <option value="read">Read</option>
-                  </select>
+                  </Select>
                 </label>
                 <button
                   type="button"

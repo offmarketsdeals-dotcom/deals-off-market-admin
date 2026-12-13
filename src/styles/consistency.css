@@ -270,34 +270,28 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 .paq-subject strong { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
 .paq-subject em { line-height: 1.45; }
 
-/* Pending Approvals: below 1600px the table has 12 columns squeezed into ~1000px,
-   which cut every name and email to a few letters. Hide the three columns that
-   carry the least (Assigned, Msgs, SLA are shown in the drawer) and give the rest
-   room. Their values stay available when the row is opened. */
-@media (min-width: 901px) and (max-width: 1599px) {
-  .paq-table th:nth-child(8), .paq-table td:nth-child(8),
-  .paq-table th:nth-child(10), .paq-table td:nth-child(10),
-  .paq-table th:nth-child(12), .paq-table td:nth-child(12) { display: none; }
-}
-@media (min-width: 901px) and (max-width: 1599px) {
+/* Pending Approvals: every column stays visible (Assigned, Wait, Msgs, Status, SLA).
+   Instead of squeezing 12 columns into the screen, the table keeps a readable
+   width and scrolls sideways inside its card when the screen is narrower. */
+@media (min-width: 901px) {
+  .admin-content .paq-table-wrap { overflow-x: auto !important; overscroll-behavior-x: contain; }
+  .admin-content table.paq-table { width: 100% !important; min-width: 1500px !important; table-layout: fixed; }
   .admin-content .paq-table th:nth-child(1) { width: 44px; }
-  .admin-content .paq-table th:nth-child(2) { width: 10%; }
-  .admin-content .paq-table th:nth-child(3) { width: 21%; }
-  .admin-content .paq-table th:nth-child(4) { width: 13%; }
-  .admin-content .paq-table th:nth-child(5) { width: 13%; }
-  .admin-content .paq-table th:nth-child(6) { width: 18%; }
-  .admin-content .paq-table th:nth-child(7) { width: 9%; }
-  .admin-content .paq-table th:nth-child(9) { width: 6%; }
-  .admin-content .paq-table th:nth-child(11) { width: 10%; }
+  .admin-content .paq-table th:nth-child(2) { width: 120px; }
+  .admin-content .paq-table th:nth-child(3) { width: 270px; }
+  .admin-content .paq-table th:nth-child(4) { width: 150px; }
+  .admin-content .paq-table th:nth-child(5) { width: 170px; }
+  .admin-content .paq-table th:nth-child(6) { width: 250px; }
+  .admin-content .paq-table th:nth-child(7) { width: 100px; }
+  .admin-content .paq-table th:nth-child(8) { width: 130px; }
+  .admin-content .paq-table th:nth-child(9) { width: 80px; }
+  .admin-content .paq-table th:nth-child(10) { width: 70px; }
+  .admin-content .paq-table th:nth-child(11) { width: 110px; }
+  .admin-content .paq-table th:nth-child(12) { width: 70px; }
+  .admin-content .paq-table th { overflow: visible; text-overflow: clip; white-space: nowrap; }
   .admin-content .paq-table .paq-user { min-width: 0; }
-  .admin-content .paq-table .paq-user strong, .admin-content .paq-table .paq-email { max-width: 100%; }
   .admin-content .paq-table .paq-prop { min-width: 0; }
-  .admin-content .paq-table .paq-prop span:not(.paq-prop-thumb) { max-width: 100%; }
-  .admin-content .paq-table .paq-subject { min-width: 0; }
-  .admin-content .paq-table .paq-subject strong { max-width: 100%; }
 }
-
-.admin-content .paq-table th { overflow: visible; text-overflow: clip; white-space: nowrap; }
 
 /* Properties: owner column needs room for name + full email + phone. */
 .um-table.pm-table .pm-col-prop { width: 26%; }
@@ -305,3 +299,14 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 .um-table.pm-table.is-sold .pm-col-prop { width: 24%; }
 .um-table.pm-table.is-sold .pm-col-seller { width: 22%; }
 .um-table.pm-table .um-user-copy span { white-space: normal; overflow-wrap: anywhere; }
+
+/* One dropdown look everywhere: every select is the shared Select component. */
+.ui-select-fit { min-width: 168px; }
+.ui-select-fit .ui-select-btn { min-height: 40px; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.bb-select { min-width: 150px; }
+.bb-select .ui-select-btn { min-height: 40px; border-radius: 12px; font-size: 12px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.ds-head-actions .ui-select, .chm-head-actions .ui-select, .paq-head-actions .ui-select { flex-shrink: 0; }
+.chm-pop .ui-select { display: block; width: 100%; margin-top: 6px; }
+.pdr-card-head .ui-select-fit, .up-filters .ui-select-fit { min-width: 140px; }
+.pdr-card-head .ui-select-btn, .up-filters .ui-select-btn { min-height: 34px; font-size: 12px; }
+@media (max-width: 640px) { .ui-select-fit { min-width: 0; } }

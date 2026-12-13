@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Select } from '../components/ui'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -525,12 +526,9 @@ export default function AdminPropertyInsights() {
           <span>Back to Properties</span>
         </Link>
         <h1 className="li-page-title">Listing Insights</h1>
-        <label className="li-range">
-          <select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Views Over Time range">
+        <Select className="ui-select-fit" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Views Over Time range">
             {RANGES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
-          <Icon name="down" size={16} className="li-range-caret" />
-        </label>
+          </Select>
       </div>
 
       {/* Property header card */}

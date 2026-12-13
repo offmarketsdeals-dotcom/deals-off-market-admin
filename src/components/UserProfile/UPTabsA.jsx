@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Select } from '../ui'
 import {
   useUserSummary,
   useUserActivity,
@@ -188,18 +189,12 @@ export const ActivityTab = ({ user, go }) => {
             <p className="up-desc">A timeline of this user's recent actions.</p>
           </div>
           <div className="up-filters">
-            <label className="up-pill-select">
-              <select value={category} onChange={(e) => { setCategory(e.target.value); setLimit(30) }} aria-label="Filter by type">
+            <Select className="ui-select-fit" value={category} onChange={(e) => { setCategory(e.target.value); setLimit(30) }} aria-label="Filter by type">
                 {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <UPIcon name="chevDown" size={14} />
-            </label>
-            <label className="up-pill-select">
-              <select value={days} onChange={(e) => { setDays(e.target.value); setLimit(30) }} aria-label="Filter by date">
+              </Select>
+            <Select className="ui-select-fit" value={days} onChange={(e) => { setDays(e.target.value); setLimit(30) }} aria-label="Filter by date">
                 {RANGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <UPIcon name="chevDown" size={14} />
-            </label>
+              </Select>
           </div>
         </div>
 

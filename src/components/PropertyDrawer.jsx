@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Select } from './ui'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useAdminPropertyInsights,
@@ -640,14 +641,11 @@ const PropertyDrawer = ({
               <div className="pdr-card">
                 <div className="pdr-card-head">
                   <h4 className="pdr-card-title">Views Over Time</h4>
-                  <label className="pdr-select">
-                    <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Date range">
+                  <Select className="ui-select-fit" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Date range">
                       <option value={7}>Last 7 Days</option>
                       <option value={30}>Last 30 Days</option>
                       <option value={90}>Last 90 Days</option>
-                    </select>
-                    <Icon name="chevD" size={14} />
-                  </label>
+                    </Select>
                 </div>
                 {analytics.isLoading ? <div className="pdr-empty-sm">Loading…</div>
                   : analytics.isError ? <div className="pdr-empty-sm">Could not load analytics.</div>
@@ -699,15 +697,12 @@ const PropertyDrawer = ({
                   <button type="button" className={viewerFilter === 'registered' ? 'on' : ''} onClick={() => setViewerFilter('registered')}>Registered ({regCount})</button>
                   <button type="button" className={viewerFilter === 'anonymous' ? 'on' : ''} onClick={() => setViewerFilter('anonymous')}>Anonymous ({anonCount})</button>
                 </div>
-                <label className="pdr-select">
-                  <select value={viewerRange} onChange={(e) => setViewerRange(e.target.value)} aria-label="Date range">
+                <Select className="ui-select-fit" value={viewerRange} onChange={(e) => setViewerRange(e.target.value)} aria-label="Date range">
                     <option value="all">All time</option>
                     <option value="7">Last 7 Days</option>
                     <option value="30">Last 30 Days</option>
                     <option value="90">Last 90 Days</option>
-                  </select>
-                  <Icon name="chevD" size={14} />
-                </label>
+                  </Select>
               </div>
 
               {viewers.isLoading ? <div className="pdr-empty">Loading viewers…</div>
@@ -922,12 +917,9 @@ const PropertyDrawer = ({
               <div className="pdr-card pdr-activity">
                 <div className="pdr-card-head">
                   <h4 className="pdr-section-title">Activity</h4>
-                  <label className="pdr-select">
-                    <select value={actFilter} onChange={(e) => setActFilter(e.target.value)} aria-label="Filter activity">
+                  <Select className="ui-select-fit" value={actFilter} onChange={(e) => setActFilter(e.target.value)} aria-label="Filter activity">
                       {ACTIVITY_FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-                    </select>
-                    <Icon name="chevD" size={14} />
-                  </label>
+                    </Select>
                 </div>
                 {activity.isLoading ? <div className="pdr-empty-sm">Loading activity…</div>
                   : activity.isError ? <div className="pdr-empty-sm">Could not load activity.</div>
