@@ -394,3 +394,8 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
   :is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
       .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) { width: 100%; }
 }
+
+/* KPI cards: label, value and note always start at the same height, whether or not a card has a note line. */
+.um-kpi { justify-content: flex-start; gap: 8px; }
+.um-kpi > :last-child:not(.um-kpi-top) { margin-top: 0; }
+.um-kpi-top { margin-bottom: 2px; }
