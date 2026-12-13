@@ -298,3 +298,10 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 }
 
 .admin-content .paq-table th { overflow: visible; text-overflow: clip; white-space: nowrap; }
+
+/* Properties: owner column needs room for name + full email + phone. */
+.um-table.pm-table .pm-col-prop { width: 26%; }
+.um-table.pm-table .pm-col-seller { width: 27%; }
+.um-table.pm-table.is-sold .pm-col-prop { width: 24%; }
+.um-table.pm-table.is-sold .pm-col-seller { width: 22%; }
+.um-table.pm-table .um-user-copy span { white-space: normal; overflow-wrap: anywhere; }
