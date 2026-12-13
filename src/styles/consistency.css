@@ -275,19 +275,22 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
    width and scrolls sideways inside its card when the screen is narrower. */
 @media (min-width: 901px) {
   .admin-content .paq-table-wrap { overflow-x: auto !important; overscroll-behavior-x: contain; }
-  .admin-content table.paq-table { width: 100% !important; min-width: 1500px !important; table-layout: fixed; }
-  .admin-content .paq-table th:nth-child(1) { width: 44px; }
-  .admin-content .paq-table th:nth-child(2) { width: 120px; }
-  .admin-content .paq-table th:nth-child(3) { width: 270px; }
-  .admin-content .paq-table th:nth-child(4) { width: 150px; }
-  .admin-content .paq-table th:nth-child(5) { width: 170px; }
-  .admin-content .paq-table th:nth-child(6) { width: 250px; }
-  .admin-content .paq-table th:nth-child(7) { width: 100px; }
-  .admin-content .paq-table th:nth-child(8) { width: 130px; }
-  .admin-content .paq-table th:nth-child(9) { width: 80px; }
-  .admin-content .paq-table th:nth-child(10) { width: 70px; }
-  .admin-content .paq-table th:nth-child(11) { width: 110px; }
-  .admin-content .paq-table th:nth-child(12) { width: 70px; }
+  .admin-content table.paq-table { width: 100% !important; min-width: 1130px !important; table-layout: fixed; }
+  .admin-content .paq-table th:nth-child(1) { width: 40px; }
+  .admin-content .paq-table th:nth-child(2) { width: 88px; }
+  .admin-content .paq-table th:nth-child(3) { width: 200px; }
+  .admin-content .paq-table th:nth-child(4) { width: 116px; }
+  .admin-content .paq-table th:nth-child(5) { width: 126px; }
+  .admin-content .paq-table th:nth-child(6) { width: 160px; }
+  .admin-content .paq-table th:nth-child(7) { width: 78px; }
+  .admin-content .paq-table th:nth-child(8) { width: 96px; }
+  .admin-content .paq-table th:nth-child(9) { width: 52px; }
+  .admin-content .paq-table th:nth-child(10) { width: 44px; }
+  .admin-content .paq-table th:nth-child(11) { width: 86px; }
+  .admin-content .paq-table th:nth-child(12) { width: 44px; }
+  .admin-content .paq-table th, .admin-content .paq-table td { padding-left: 8px; padding-right: 8px; }
+  .admin-content .paq-table td:first-child, .admin-content .paq-table th:first-child { padding-left: 14px; }
+  .admin-content .paq-table .paq-chip { padding-left: 8px; padding-right: 8px; font-size: 12px; }
   .admin-content .paq-table th { overflow: visible; text-overflow: clip; white-space: nowrap; }
   .admin-content .paq-table .paq-user { min-width: 0; }
   .admin-content .paq-table .paq-prop { min-width: 0; }
