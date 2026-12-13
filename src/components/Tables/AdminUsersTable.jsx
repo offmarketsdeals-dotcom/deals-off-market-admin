@@ -206,6 +206,7 @@ const AdminUsersTable = ({
                         <div className="um-user-copy">
                           <strong>{u.name || 'Unnamed user'}</strong>
                           <span>{u.email || '—'}</span>
+                          {u.phone ? <span className="um-user-phone">{u.phone}</span> : null}
                         </div>
                       </div>
                     </td>

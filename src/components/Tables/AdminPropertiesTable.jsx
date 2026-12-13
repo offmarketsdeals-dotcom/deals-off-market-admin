@@ -182,6 +182,8 @@ const AdminPropertiesTable = ({
                           )}
                           <div className="um-user-copy">
                             <strong>{p.owner.name || 'Unknown'}</strong>
+                            {p.owner.email ? <span>{p.owner.email}</span> : null}
+                            {p.owner.phone ? <span className="um-user-phone">{p.owner.phone}</span> : null}
                           </div>
                         </button>
                       ) : (

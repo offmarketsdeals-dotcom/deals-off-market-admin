@@ -1068,6 +1068,7 @@ export default function AdminPendingQueue() {
                           <div>
                             <strong>{t.user?.name || t.user?.fullName || 'Unknown'}</strong>
                             <em className="paq-email">{t.user?.email || '—'}</em>
+                            {t.user?.phone ? <em className="paq-email paq-phone">{t.user.phone}</em> : null}
                             <span className={`paq-tag ${t.isVip ? 'vip' : ''}`}>{t.userTag}</span>
                           </div>
                         </div>
