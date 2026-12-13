@@ -313,3 +313,84 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 .pdr-card-head .ui-select-fit, .up-filters .ui-select-fit { min-width: 140px; }
 .pdr-card-head .ui-select-btn, .up-filters .ui-select-btn { min-height: 34px; font-size: 12px; }
 @media (max-width: 640px) { .ui-select-fit { min-width: 0; } }
+
+/* ------------------------------------------------------------------
+   One control system for every page header (Refresh, Export, Filters,
+   date range, primary action, icon buttons):
+   same height, radius, type, border, hover; one primary colour.
+------------------------------------------------------------------- */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(button, a.ui-btn, a.um-btn, a.li-btn, .ui-select-btn):not(:is(.chm-pop, .um-menu, [role=menu], [role=listbox], .ui-select-list) *) {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid #E1E4EA;
+  background: #fff;
+  color: #1F2937;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(button, a.ui-btn, a.um-btn, a.li-btn, .ui-select-btn):not(:is(.chm-pop, .um-menu, [role=menu], [role=listbox], .ui-select-list) *):hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #D0D5DD;
+  transform: none;
+  filter: none;
+}
+/* The dropdown inside a header keeps its own width, same height as the buttons. */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) .ui-select { min-width: 168px; }
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) .ui-select-btn { justify-content: space-between; }
+
+/* Icon-only buttons (notifications, more) are 40px squares. */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions)
+  :is(button.ds-icon-btn, button.paq-btn-icon, button.icon-only) {
+  width: 40px;
+  padding: 0;
+}
+
+/* Primary action: one colour on every page. */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary) {
+  background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -2px rgba(180, 83, 9, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary):hover:not(:disabled) {
+  background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+  border-color: transparent;
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  :is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+      .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) { width: 100%; }
+}
