@@ -279,14 +279,16 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
   .paq-table th:nth-child(10), .paq-table td:nth-child(10),
   .paq-table th:nth-child(12), .paq-table td:nth-child(12) { display: none; }
 }
-@media (min-width: 901px) {
+@media (min-width: 901px) and (max-width: 1599px) {
   .admin-content .paq-table th:nth-child(1) { width: 44px; }
   .admin-content .paq-table th:nth-child(2) { width: 9%; }
-  .admin-content .paq-table th:nth-child(3) { width: 24%; }
-  .admin-content .paq-table th:nth-child(4) { width: 12%; }
-  .admin-content .paq-table th:nth-child(5) { width: 15%; }
-  .admin-content .paq-table th:nth-child(6) { width: 21%; }
-  .admin-content .paq-table th:nth-child(7) { width: 8%; }
+  .admin-content .paq-table th:nth-child(3) { width: 22%; }
+  .admin-content .paq-table th:nth-child(4) { width: 11%; }
+  .admin-content .paq-table th:nth-child(5) { width: 14%; }
+  .admin-content .paq-table th:nth-child(6) { width: 18%; }
+  .admin-content .paq-table th:nth-child(7) { width: 9%; }
+  .admin-content .paq-table th:nth-child(9) { width: 7%; }
+  .admin-content .paq-table th:nth-child(11) { width: 10%; }
   .admin-content .paq-table .paq-user { min-width: 0; }
   .admin-content .paq-table .paq-user strong, .admin-content .paq-table .paq-email { max-width: 100%; }
   .admin-content .paq-table .paq-prop { min-width: 0; }
