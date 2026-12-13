@@ -403,7 +403,7 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 /* Buy Boxes list: tighter columns so the whole table fits a normal laptop screen without a sideways scrollbar
    (it only scrolls when the screen is genuinely narrower than the columns need). */
 @media (min-width: 901px) {
-  .bb-scroll { overflow-x: auto; overflow-y: hidden; }
+
   .bb-list { width: 100%; min-width: 1020px; box-sizing: border-box; }
   .bb-list .bb-row {
     box-sizing: border-box; column-gap: 14px; padding-left: 16px; padding-right: 18px;
@@ -416,3 +416,27 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 .bb-page { height: auto; flex-shrink: 0; }
 .bb-page > * { flex-shrink: 0; }
 .bb-card { min-height: min-content; }
+
+/* ------------------------------------------------------------------
+   TableScroll (components/ui): one scroll area for every data table.
+   Capped height, pinned header, sideways scroll only when really needed.
+------------------------------------------------------------------- */
+.admin-content .ui-table-scroll.ui-table-scroll {
+  max-height: var(--ui-table-max, clamp(360px, 70vh, 760px));
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: auto;
+}
+.ui-table-scroll thead th,
+.ui-table-scroll .bb-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: #F8FAFC;
+  box-shadow: inset 0 -1px 0 #E2E8F0;
+}
+/* Phones show tables as stacked cards: let the page scroll instead of a box inside a box. */
+@media (max-width: 900px) {
+  .admin-content .ui-table-scroll.ui-table-scroll { max-height: none; overflow-y: visible !important; }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, formatMoney, listingTypeLabel } from '../../utils/propertyAdmin'
-import { Select } from '../ui'
+import { Select, TableScroll } from '../ui'
 
 const MENU = [
   { id: 'view', label: 'View Property' },
@@ -85,7 +85,7 @@ const AdminPropertiesTable = ({
 
   return (
     <div className="um-table-card pm-table-card pm-surface-card">
-      <div className="pm-table-wrap">
+      <TableScroll className="pm-table-wrap">
         <table className={`um-table pm-table${sold ? ' is-sold' : ''}`}>
           <thead>
             <tr>
@@ -256,7 +256,7 @@ const AdminPropertiesTable = ({
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <div className="um-pager pm-pager">
         <div className="um-pager-info">

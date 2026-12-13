@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApiCall } from '../hooks/useApiCall'
 import { useImpersonateAdminUser } from '../hooks/useAdminQueries'
-import { ImageWithPlaceholder, Select } from '../components/ui'
+import { ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
 import config from '../api/config'
 import './AdminPages.css'
 import './AdminBuyBoxes.css'
@@ -1022,7 +1022,7 @@ export default function AdminBuyBoxes() {
 
       <div className="bb-card">
         {error && <p className="bb-warn bb-card-warn">Could not load buy boxes: {error.message}</p>}
-        <div className="bb-scroll">
+        <TableScroll className="bb-scroll">
           <div className="bb-list" role="table" aria-label="Buy boxes">
             <div className="bb-row bb-head" role="row">
               <span role="columnheader"><input type="checkbox" checked={pageAllSelected} onChange={togglePage} aria-label="Select all on this page" /></span>
@@ -1116,7 +1116,7 @@ export default function AdminBuyBoxes() {
               )
             })}
           </div>
-        </div>
+        </TableScroll>
 
         <div className="bb-pager">
           <div>

@@ -27,7 +27,7 @@ import {
   cityState,
   addressLine,
 } from '../utils/propertyAdmin'
-import { Modal, KpiGrid, KpiCard, ActionButton, Avatar, ImageWithPlaceholder, Select } from '../components/ui'
+import { Modal, KpiGrid, KpiCard, ActionButton, Avatar, ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 import './AdminViews.css'
@@ -1062,7 +1062,7 @@ const AdminViews = () => {
       )}
 
       <div className="um-table-card pv-table-card" id="pv-listings-table">
-        <div className="pv-table-wrap">
+        <TableScroll className="pv-table-wrap">
           <table className="um-table pv-table">
             <thead>
               <tr>
@@ -1172,7 +1172,7 @@ const AdminViews = () => {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <div className="um-pager">
           <div className="um-pager-info">Showing {from}–{to} of {filtered.length.toLocaleString()}</div>
           <div className="um-pager-controls">

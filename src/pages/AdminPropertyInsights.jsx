@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Select } from '../components/ui'
+import { Select, TableScroll } from '../components/ui'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -666,7 +666,7 @@ export default function AdminPropertyInsights() {
               <h3>Who Viewed This Property</h3>
               <span className="li-hint">{buyers.length} {buyers.length === 1 ? 'buyer' : 'buyers'}</span>
             </div>
-            <div className="li-table-wrap">
+            <TableScroll className="li-table-wrap">
               <table className="li-table">
                 <thead>
                   <tr>
@@ -735,7 +735,7 @@ export default function AdminPropertyInsights() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {buyers.length > 8 ? (
               <button type="button" className="li-link-btn" onClick={() => setShowAllBuyers((v) => !v)}>
                 {showAllBuyers ? 'Show fewer' : `Show all ${buyers.length} buyers`}

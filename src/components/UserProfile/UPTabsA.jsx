@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Select } from '../ui'
+import { Select, TableScroll } from '../ui'
 import {
   useUserSummary,
   useUserActivity,
@@ -482,7 +482,7 @@ export const SubscriptionTab = ({ user, go, act }) => {
         {!d.billing.length ? (
           <div className="up-empty">{plan.hasBilling ? 'No invoices found for this customer.' : 'No billing history yet. This user has not made a payment.'}</div>
         ) : (
-          <div className="up-table-wrap">
+          <TableScroll className="up-table-wrap">
             <table className="up-table">
               <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
               <tbody>
@@ -496,7 +496,7 @@ export const SubscriptionTab = ({ user, go, act }) => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         {d.planHistory.length > 0 && (

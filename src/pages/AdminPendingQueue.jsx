@@ -9,7 +9,7 @@ import {
   useUpdateAdminProperty,
   useUpdateAdminUser,
 } from '../hooks/useAdminQueries'
-import { Select } from '../components/ui'
+import { Select, TableScroll } from '../components/ui'
 import config from '../api/config'
 import './AdminPendingQueue.css'
 
@@ -1013,7 +1013,7 @@ export default function AdminPendingQueue() {
           </div>
         )}
 
-        <div className="paq-table-wrap">
+        <TableScroll className="paq-table-wrap">
           {isLoading ? (
             <div className="paq-empty">Loading queue…</div>
           ) : pageItems.length === 0 ? (
@@ -1109,7 +1109,7 @@ export default function AdminPendingQueue() {
               </tbody>
             </table>
           )}
-        </div>
+        </TableScroll>
 
         <div className="paq-pager">
           <span>

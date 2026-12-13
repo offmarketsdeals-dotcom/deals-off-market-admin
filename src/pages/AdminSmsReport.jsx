@@ -13,7 +13,7 @@ import {
   useSendAdminSms,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
-import { KpiGrid, KpiCard, Select } from '../components/ui'
+import { KpiGrid, KpiCard, Select, TableScroll } from '../components/ui'
 import './AdminUsers.css'
 import './AdminSmsReport.css'
 
@@ -987,7 +987,7 @@ const AdminSmsReport = () => {
               <div className="smsa-panel-head">
                 <h3>Campaign Performance <em>({filteredCampaigns.length})</em></h3>
               </div>
-              <div className="smsa-table-wrap">
+              <TableScroll className="smsa-table-wrap">
                 <table className="smsa-table">
                   <thead>
                     <tr>
@@ -1046,7 +1046,7 @@ const AdminSmsReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           )}
 
@@ -1055,7 +1055,7 @@ const AdminSmsReport = () => {
               <div className="smsa-panel-head">
                 <h3>Recipients / Buyer Intelligence <em>({recipients.length})</em></h3>
               </div>
-              <div className="smsa-table-wrap">
+              <TableScroll className="smsa-table-wrap">
                 <table className="smsa-table recipients">
                   <thead>
                     <tr>
@@ -1087,7 +1087,7 @@ const AdminSmsReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           )}
 
@@ -1101,7 +1101,7 @@ const AdminSmsReport = () => {
                   </button>
                 )}
               </div>
-              <div className="smsa-table-wrap">
+              <TableScroll className="smsa-table-wrap">
                 <table className={`smsa-table logs${pageTab === 'logs' ? ' logs-full' : ' logs-compact'}`}>
                   <thead>
                     <tr>
@@ -1182,7 +1182,7 @@ const AdminSmsReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               {pageTab === 'logs' && (
                 <div className="smsa-pager">
                   <span>
