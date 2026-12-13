@@ -404,9 +404,9 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
    (it only scrolls when the screen is genuinely narrower than the columns need). */
 @media (min-width: 901px) {
   .bb-scroll { overflow-x: auto; overflow-y: hidden; }
-  .bb-list { width: 100%; min-width: 1110px; box-sizing: border-box; }
+  .bb-list { width: 100%; min-width: 1020px; box-sizing: border-box; }
   .bb-list .bb-row {
     box-sizing: border-box; column-gap: 14px; padding-left: 16px; padding-right: 18px;
-    grid-template-columns: 16px minmax(160px, 1.3fr) minmax(130px, 1.1fr) minmax(100px, .9fr) minmax(100px, .85fr) minmax(130px, 1.2fr) 88px 98px 88px;
+    grid-template-columns: 16px minmax(150px, 1.3fr) minmax(120px, 1.1fr) minmax(96px, .9fr) minmax(96px, .85fr) minmax(120px, 1.2fr) 88px 98px 88px;
   }
 }
