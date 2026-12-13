@@ -1,7 +1,7 @@
 /* Buy Boxes — ported from design-reference/html/2.html (Tailwind classes translated to plain CSS). */
 .bb-page { display: flex; flex-direction: column; gap: 24px; color: #0F172A; max-width: 1600px; }
 .bb-page button { font-family: inherit; }
-.bb-hint { display: block; color: #64748B; font-size: 12px; line-height: 1.4; }
+.bb-hint { display: block; color: #94A3B8; font-size: 12px; line-height: 1.4; }
 .bb-warn { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 12px; padding: 8px 12px; font-size: 13px; margin: 0; }
 .bb-card-warn { margin: 12px 16px; }
 
@@ -199,10 +199,10 @@ input.bb-field::placeholder { color: #94A3B8; }
 .bb-nowrap { white-space: nowrap; }
 .bb-buyer { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .bb-buyer-copy { display: flex; flex-direction: column; min-width: 0; }
-.bb-buyer-copy strong { font-size: 14px; line-height: 20px; font-weight: 700; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .15s; }
+.bb-buyer-copy strong { font-size: 14px; line-height: 20px; font-weight: 600; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .15s; }
 .bb-item:hover .bb-buyer-copy strong { color: #92400E; }
-.bb-buyer-email { font-size: 12px; line-height: 16px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bb-buyer-phone { font-size: 11px; line-height: 16px; color: #64748B; }
+.bb-buyer-email { font-size: 12px; line-height: 16px; color: #94A3B8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-buyer-phone { font-size: 11px; line-height: 16px; color: rgba(148, 163, 184, .9); }
 .bb-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; align-content: flex-start; }
 .bb-c-other { gap: 6px; justify-content: flex-start; }
 .bb-price-cell { min-width: 0; padding-right: 4px; }

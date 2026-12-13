@@ -193,7 +193,6 @@ const AdminLayout = () => {
 
   return (
     <div className={`admin-shell ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
-      <a className="skip-link" href="#admin-main-content">Skip to main content</a>
       <aside className="admin-sidebar">
         <div className="sidebar-brand">
           <div className="brand-mark" aria-hidden>
@@ -298,7 +297,7 @@ const AdminLayout = () => {
                 {ICONS.menu}
               </button>
             )}
-            <div className="topbar-title" role="presentation">{title}</div>
+            <h1>{title}</h1>
           </div>
 
           <div className="topbar-right">
@@ -326,9 +325,9 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main id="admin-main-content" className="admin-content" tabIndex={-1}>
+        <div className="admin-content">
           <Outlet />
-        </main>
+        </div>
       </div>
     </div>
   )

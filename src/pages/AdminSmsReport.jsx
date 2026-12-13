@@ -13,7 +13,7 @@ import {
   useSendAdminSms,
 } from '../hooks/useAdminQueries'
 import AdminDrawer from '../components/Drawer/AdminDrawer'
-import { KpiGrid, KpiCard, Select, TableScroll } from '../components/ui'
+import { KpiGrid, KpiCard, Select } from '../components/ui'
 import './AdminUsers.css'
 import './AdminSmsReport.css'
 
@@ -987,7 +987,7 @@ const AdminSmsReport = () => {
               <div className="smsa-panel-head">
                 <h3>Campaign Performance <em>({filteredCampaigns.length})</em></h3>
               </div>
-              <TableScroll className="smsa-table-wrap">
+              <div className="smsa-table-wrap">
                 <table className="smsa-table">
                   <thead>
                     <tr>
@@ -1046,7 +1046,7 @@ const AdminSmsReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </TableScroll>
+              </div>
             </section>
           )}
 
@@ -1055,7 +1055,7 @@ const AdminSmsReport = () => {
               <div className="smsa-panel-head">
                 <h3>Recipients / Buyer Intelligence <em>({recipients.length})</em></h3>
               </div>
-              <TableScroll className="smsa-table-wrap">
+              <div className="smsa-table-wrap">
                 <table className="smsa-table recipients">
                   <thead>
                     <tr>
@@ -1087,7 +1087,7 @@ const AdminSmsReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </TableScroll>
+              </div>
             </section>
           )}
 
@@ -1101,7 +1101,7 @@ const AdminSmsReport = () => {
                   </button>
                 )}
               </div>
-              <TableScroll className="smsa-table-wrap">
+              <div className="smsa-table-wrap">
                 <table className={`smsa-table logs${pageTab === 'logs' ? ' logs-full' : ' logs-compact'}`}>
                   <thead>
                     <tr>
@@ -1182,7 +1182,7 @@ const AdminSmsReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </TableScroll>
+              </div>
               {pageTab === 'logs' && (
                 <div className="smsa-pager">
                   <span>
@@ -1543,7 +1543,7 @@ const AdminSmsReport = () => {
             <div className="smsa-edit-form">
               <textarea
                 rows={3}
-                placeholder="Add internal note…" aria-label="Add internal note"
+                placeholder="Add internal note…"
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
               />
@@ -1657,7 +1657,7 @@ const AdminSmsReport = () => {
                 <input
                   value={createDraft.name}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, name: e.target.value }))}
-                  placeholder="e.g. Cleveland Cash Buyers Blast" aria-label="e.g. Cleveland Cash Buyers Blast"
+                  placeholder="e.g. Cleveland Cash Buyers Blast"
                 />
               </label>
               <label>Audience
@@ -1682,14 +1682,14 @@ const AdminSmsReport = () => {
                 <input
                   value={createDraft.phone}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, phone: e.target.value }))}
-                  placeholder="+12165550100" aria-label="+12165550100"
+                  placeholder="+12165550100"
                 />
               </label>
               <label>Recipient email (optional)
                 <input
                   value={createDraft.email}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, email: e.target.value }))}
-                  placeholder="buyer@example.com" aria-label="buyer@example.com"
+                  placeholder="buyer@example.com"
                 />
               </label>
               <label className="smsa-checkbox-label">

@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Line } from 'react-chartjs-2'
-import { useApiCall, createQueryFetcher } from '../hooks/useApiCall'
+import { useQueryClient } from '@tanstack/react-query'
+import { useApiCall } from '../hooks/useApiCall'
 import {
   useAdminViewsOverview,
   useAdminPropertyInsights,
   useAdminPropertyViewers,
+  useAdminControlCenter,
   useUpdateAdminProperty,
   useDeleteAdminProperty,
 } from '../hooks/useAdminQueries'
-import '../components/Charts/chartSetup'
+import { ViewsPerfLine } from '../components/Charts/Charts'
 import config from '../api/config'
 import {
   enrichProperty,
@@ -27,7 +27,7 @@ import {
   cityState,
   addressLine,
 } from '../utils/propertyAdmin'
-import { Modal, KpiGrid, KpiCard, ActionButton, Avatar, ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
+import { Modal, KpiGrid, KpiCard, Chip, ActionButton, Avatar, ImageWithPlaceholder, Select } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 import './AdminViews.css'
@@ -36,42 +36,16 @@ const ICONS = {
   views: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
   users: <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />,
   clock: <><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></>,
-  box: <><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3.3 7.5L12 12.5l8.7-5M12 22V12.5" /></>,
+  target: <><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></>,
   heart: <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />,
-  chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
-  sms: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><line x1="8" y1="9" x2="16" y2="9" /><line x1="8" y1="13" x2="13" y2="13" /></>,
+  leads: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   search: <><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>,
   download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>,
   calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></>,
-  refresh: <><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></>,
-  edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>,
-  external: <><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><path d="M15 3h6v6" /><path d="M10 14L21 3" /></>,
-  more: <><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>,
-  funnel: <path d="M22 3H2l8 9.5V19l4 2v-8.5z" />,
-  bars: <><path d="M3 20h18" /><rect x="5" y="10" width="3" height="8" rx="0.5" /><rect x="10.5" y="5" width="3" height="13" rx="0.5" /><rect x="16" y="13" width="3" height="5" rx="0.5" /></>,
-  share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></>,
-  spark: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></>,
-  flame: <path d="M12 22c4 0 7-2.7 7-7 0-3-1.8-5-3.5-7.2C14.5 6.4 14 4.5 14 3c-3 1.5-5 4.3-5 7.5-1-.8-1.5-2-1.5-3C5.5 9 5 11 5 15c0 4.3 3 7 7 7z" />,
-  trend: <><polyline points="3 17 9 11 13 15 21 7" /><polyline points="15 7 21 7 21 13" /></>,
-  star: <polygon points="12 2 15.1 8.6 22 9.3 16.8 14 18.2 21 12 17.5 5.8 21 7.2 14 2 9.3 8.9 8.6" />,
-  alert: <><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></>,
-  phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />,
-  mail: <><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 7l-10 6L2 7" /></>,
-  tag: <><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z" /><circle cx="7" cy="7" r="1.2" /></>,
-  link: <><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
-  bolt: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10" />,
-  pause: <><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></>,
-  info: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></>,
-  arrow: <><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></>,
-  home: <><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></>,
-  plusc: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></>,
-  route: <><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6" /></>,
-  bed: <path d="M2 18v-7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7M2 15h20M6 9V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />,
-  building: <><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2" /></>,
 }
 
-const Icon = ({ name, size = 16, sw = 1.8 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const Icon = ({ name, size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     {ICONS[name]}
   </svg>
 )
@@ -87,16 +61,6 @@ const MENU = [
   { id: 'delete', label: 'Delete Listing', danger: true },
 ]
 
-const SOURCE_META = {
-  direct: { label: 'Direct', color: '#166534' },
-  google: { label: 'Google', color: '#3B82F6' },
-  facebook: { label: 'Facebook', color: '#6366F1' },
-  email: { label: 'Email', color: '#B68A37' },
-  buybox: { label: 'Buy Box', color: '#8B5CF6' },
-  shared: { label: 'Shared link', color: '#0EA5E9' },
-  other: { label: 'Other', color: '#9CA3AF' },
-}
-
 const weekLabels = () => {
   const arr = []
   for (let i = 6; i >= 0; i--) {
@@ -105,24 +69,6 @@ const weekLabels = () => {
     arr.push(d.toLocaleString('en-US', { month: 'short', day: 'numeric' }))
   }
   return arr
-}
-
-const pct = (v, total) => (total > 0 ? Math.round((v / total) * 1000) / 10 : 0)
-const cap = (s) => String(s || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
-const initials = (name) => {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
-  if (!parts.length) return '?'
-  return (parts[0][0] + (parts[1] ? parts[1][0] : parts[0][1] || '')).toUpperCase()
-}
-
-function PvAvatar({ src, name, anon, size = 48 }) {
-  const [failed, setFailed] = useState(false)
-  useEffect(() => { setFailed(false) }, [src])
-  return (
-    <span className={`pv-av${anon ? ' anon' : ''}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}>
-      {src && !failed && !anon ? <img src={src} alt="" onError={() => setFailed(true)} /> : (anon ? '?' : initials(name))}
-    </span>
-  )
 }
 
 function ContactModal({ kind, users, busy, onClose, onSend }) {
@@ -155,34 +101,6 @@ function ContactModal({ kind, users, busy, onClose, onSend }) {
   )
 }
 
-function Donut({ rows, total }) {
-  const r = 52
-  const c = 2 * Math.PI * r
-  let offset = 0
-  return (
-    <svg viewBox="0 0 140 140" className="pv-donut-svg" role="img" aria-label="Traffic sources">
-      <circle cx="70" cy="70" r={r} fill="none" stroke="#EEF0F3" strokeWidth="16" />
-      {rows.map((row) => {
-        const len = (row.count / total) * c
-        const el = (
-          <circle
-            key={row.source}
-            cx="70" cy="70" r={r} fill="none"
-            stroke={row.color} strokeWidth="16"
-            strokeDasharray={`${len} ${c - len}`}
-            strokeDashoffset={-offset}
-            transform="rotate(-90 70 70)"
-          />
-        )
-        offset += len
-        return el
-      })}
-      <text x="70" y="70" textAnchor="middle" className="pv-donut-num">{total.toLocaleString()}</text>
-      <text x="70" y="90" textAnchor="middle" className="pv-donut-lbl">Total</text>
-    </svg>
-  )
-}
-
 const AdminViews = () => {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
@@ -201,42 +119,24 @@ const AdminViews = () => {
     maxViews: '',
   })
   const [selected, setSelected] = useState(() => new Set())
-  const [focusId, setFocusId] = useState(null)
-  const [modalOpen, setModalOpen] = useState(false)
-  const [modalTab, setModalTab] = useState('viewers')
+  const [drawer, setDrawer] = useState(null)
+  const [drawerTab, setDrawerTab] = useState('overview')
   const [menuId, setMenuId] = useState(null)
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
+  const [viewerNote, setViewerNote] = useState({})
+  const [viewerFilter, setViewerFilter] = useState('all')
   const [pickedViewers, setPickedViewers] = useState(() => new Set())
   const [compose, setCompose] = useState(null) // { kind: 'email' | 'sms', users: [{ id, name }] }
   const [sending, setSending] = useState(false)
   const [activeKpi, setActiveKpi] = useState(null) // views | unique | time | matches | saves | leads
-  const [vSearch, setVSearch] = useState('')
-  const [vVisitor, setVVisitor] = useState('all')
-  const [vAction, setVAction] = useState('all')
-  const [vInterest, setVInterest] = useState('all')
-  const [vContact, setVContact] = useState('all')
-  const [vRange, setVRange] = useState('all')
-  const [vSort, setVSort] = useState('recent')
   const menuRef = useRef(null)
 
   const queryClient = useQueryClient()
   const { data, isLoading, error, refetch } = useAdminViewsOverview(1, 500)
-  const { data: insightsData, isLoading: insightsLoading } = useAdminPropertyInsights(focusId)
-  const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(focusId, !!focusId)
-  const { data: analyticsData } = useQuery({
-    queryKey: ['admin', 'viewsAnalytics', focusId || 'all'],
-    queryFn: createQueryFetcher(`/admin/views/analytics${focusId ? `?propertyId=${focusId}` : ''}`),
-    staleTime: 2 * 60 * 1000,
-    retry: 1,
-  })
-  const { data: activityData, isLoading: activityLoading } = useQuery({
-    queryKey: ['admin', 'viewsActivity', focusId],
-    queryFn: createQueryFetcher(`/admin/views/property/${focusId}/activity`),
-    enabled: !!focusId && modalOpen,
-    staleTime: 60 * 1000,
-    retry: 1,
-  })
+  const { data: ccData } = useAdminControlCenter()
+  const { data: insightsData, isLoading: insightsLoading } = useAdminPropertyInsights(drawer?._id)
+  const { data: viewersData, isLoading: viewersLoading } = useAdminPropertyViewers(drawer?._id, !!drawer)
   const { apiCall } = useApiCall()
   const updatePropertyMutation = useUpdateAdminProperty()
   const deletePropertyMutation = useDeleteAdminProperty()
@@ -248,8 +148,6 @@ const AdminViews = () => {
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [])
-
-  const menuWrap = (id) => ({ ref: menuId === id ? menuRef : null })
 
   const showToast = (msg) => {
     setToast(msg)
@@ -270,13 +168,14 @@ const AdminViews = () => {
     )
   }, [rawList, metaTick])
 
-  const drawer = useMemo(() => (focusId ? enriched.find((p) => p._id === focusId) || null : null), [enriched, focusId])
 
   const totals = useMemo(() => {
     const views = meta.totalViews ?? enriched.reduce((s, p) => s + (p.engagement.views || 0), 0)
     return {
       views,
       unique: meta.uniqueVisitors ?? 0,
+      registered: meta.registeredVisitors ?? 0,
+      anonymous: meta.anonymousVisitors ?? 0,
       avgTime: formatDuration(meta.avgTimeSec),
       matches: enriched.reduce((s, p) => s + (p.engagement.matches || 0), 0),
       saves: enriched.reduce((s, p) => s + (p.engagement.saves || 0), 0),
@@ -284,69 +183,49 @@ const AdminViews = () => {
     }
   }, [enriched, meta])
 
-  const liveStats = insightsData?.data?.stats
-  const viewersRaw = viewersData?.data?.viewers || viewersData?.data || []
-  const viewerSummary = viewersData?.data?.summary || null
-
-  // KPI numbers: the focused listing when one is selected, otherwise the marketplace totals.
-  const kpiVals = useMemo(() => {
-    if (drawer) {
-      const e = drawer.engagement
-      return {
-        views: liveStats?.totalViews ?? e.views,
-        unique: liveStats?.uniqueViewers ?? e.unique,
-        avgTime: e.avgTime,
-        matches: liveStats?.matches ?? e.matches,
-        saves: liveStats?.saves ?? e.saves,
-        leads: liveStats ? (liveStats.conversations || 0) + (liveStats.offers || 0) : (e.conversations || 0) + (e.offers || 0),
-      }
-    }
-    return totals
-  }, [drawer, liveStats, totals])
-
-  const series = useMemo(() => {
-    const s = analyticsData?.data?.series || (!focusId ? meta.series : null) || []
+  const chartSeries = useMemo(() => {
+    const series = meta.series || []
     return {
-      labels: s.length ? s.map((d) => new Date(d.date + 'T00:00:00').toLocaleString('en-US', { month: 'short', day: 'numeric' })) : weekLabels(),
-      views: s.length ? s.map((d) => d.views) : [0, 0, 0, 0, 0, 0, 0],
+      labels: series.length
+        ? series.map((d) => new Date(d.date + 'T00:00:00').toLocaleString('en-US', { month: 'short', day: 'numeric' }))
+        : weekLabels(),
+      views: series.length ? series.map((d) => d.views) : [0, 0, 0, 0, 0, 0, 0],
+      unique: series.length ? series.map((d) => d.unique) : [0, 0, 0, 0, 0, 0, 0],
+      saves: series.length ? series.map((d) => d.saves) : [0, 0, 0, 0, 0, 0, 0],
     }
-  }, [analyticsData, meta, focusId])
+  }, [meta])
 
-  const sources = useMemo(() => {
-    const rows = analyticsData?.data?.sources || []
-    const total = rows.reduce((s, r) => s + r.count, 0)
-    return {
-      total,
-      rows: rows.map((r) => {
-        const m = SOURCE_META[r.source] || { label: cap(r.source) || "Direct", color: SOURCE_META.other.color }
-        return { ...r, label: m.label, color: m.color, pct: pct(r.count, total) }
-      }),
-    }
-  }, [analyticsData])
+  const topViewed = useMemo(() => [...enriched].sort((a, b) => b.engagement.views - a.engagement.views).slice(0, 5), [enriched])
+  const topSaved = useMemo(() => [...enriched].sort((a, b) => b.engagement.saves - a.engagement.saves).slice(0, 5), [enriched])
+  const hotListings = useMemo(
+    () => [...enriched].filter((p) => p.heat > 0).sort((a, b) => b.heat - a.heat).slice(0, 5),
+    [enriched]
+  )
 
   const insights = useMemo(() => {
     const best = (list, score, min = 1) => {
       const sorted = [...list].map((p) => ({ p, v: score(p) })).filter((x) => x.v >= min).sort((a, b) => b.v - a.v)
       return sorted[0] || null
     }
+    // Trending: most views in the last 7 days.
     const trending = best(enriched, (p) => p.engagement.views7d)
+    // Traffic growth: biggest increase in weekly views vs the 7 days before.
     const growth = best(enriched, (p) => p.engagement.views7d - p.engagement.viewsPrev7d)
     const mostSaved = best(enriched, (p) => p.engagement.saves)
+    // Low conversion: 20+ views, ranked by fewest conversations + offers per view.
     const lowConv = [...enriched]
       .filter((p) => p.engagement.views >= 20)
       .map((p) => ({ p, rate: (p.engagement.offers + p.engagement.conversations) / p.engagement.views }))
       .sort((a, b) => a.rate - b.rate || b.p.engagement.views - a.p.engagement.views)[0] || null
     const mostMatches = best(enriched, (p) => p.engagement.matches)
     return [
-      { tone: 'orange', icon: 'flame', label: 'Trending Listing', prop: trending?.p, note: trending ? `${trending.v} views in the last 7 days` : 'No views in the last 7 days' },
-      { tone: 'green', icon: 'trend', label: 'Biggest Traffic Growth', prop: growth?.p, note: growth ? `+${growth.v} views vs previous 7 days` : 'No week-over-week growth yet' },
-      { tone: 'gold', icon: 'star', label: 'Most Saved Property', prop: mostSaved?.p, note: mostSaved ? `${mostSaved.v} saves` : 'No saves yet' },
-      { tone: 'red', icon: 'alert', label: 'High Views, Low Conversion', prop: lowConv?.p, note: lowConv ? `${lowConv.p.engagement.views} views · ${lowConv.p.engagement.offers + lowConv.p.engagement.conversations} conversations/offers` : 'No listing has 20+ views yet' },
-      { tone: 'purple', icon: 'box', label: 'Most Buy Box Matches', prop: mostMatches?.p, note: mostMatches ? `${mostMatches.v} matching Buy Boxes` : 'No Buy Box matches yet' },
+      { tone: 'orange', label: '🔥 Trending Listing', prop: trending?.p, note: trending ? `${trending.v} views in the last 7 days` : 'No views in the last 7 days' },
+      { tone: 'green', label: '⬆️ Biggest Traffic Growth', prop: growth?.p, note: growth ? `+${growth.v} views vs previous 7 days` : 'No week-over-week growth yet' },
+      { tone: 'gold', label: '⭐ Most Saved Property', prop: mostSaved?.p, note: mostSaved ? `${mostSaved.v} saves` : 'No saves yet' },
+      { tone: 'red', label: '⚠️ High Views, Low Conversion', prop: lowConv?.p, note: lowConv ? `${lowConv.p.engagement.views} views · ${lowConv.p.engagement.offers + lowConv.p.engagement.conversations} conversations/offers` : 'No listing has 20+ views yet' },
+      { tone: 'purple', label: '🤝 Most Buy Box Matches', prop: mostMatches?.p, note: mostMatches ? `${mostMatches.v} matching Buy Boxes` : 'No Buy Box matches yet' },
     ]
   }, [enriched])
-
-  const focusOptions = useMemo(() => [...enriched].sort((a, b) => b.engagement.views - a.engagement.views).slice(0, 100), [enriched])
 
   const cities = useMemo(() => {
     const set = new Set(enriched.map((p) => p.location?.address?.city).filter(Boolean))
@@ -354,7 +233,11 @@ const AdminViews = () => {
   }, [enriched])
 
   const propertyTypes = useMemo(() => {
-    const set = new Set(enriched.map((p) => p.propertyTypeName).filter((t) => t && t !== '—'))
+    const set = new Set(
+      enriched
+        .map((p) => p.propertyTypeName)
+        .filter((t) => t && t !== '—')
+    )
     return [...set].sort()
   }, [enriched])
 
@@ -383,6 +266,7 @@ const AdminViews = () => {
       if (filters.minViews && p.engagement.views < Number(filters.minViews)) return false
       if (filters.maxViews && p.engagement.views > Number(filters.maxViews)) return false
 
+      // KPI-driven filters
       if (activeKpi === 'matches' && !(p.engagement.matches > 0)) return false
       if (activeKpi === 'saves' && !(p.engagement.saves > 0)) return false
       if (activeKpi === 'leads' && !(p.engagement.leads > 0 || p.engagement.offers > 0)) return false
@@ -408,19 +292,34 @@ const AdminViews = () => {
   useEffect(() => { setPage(1) }, [search, filters, pageSize, activeKpi])
   useEffect(() => { if (page > pages) setPage(pages) }, [page, pages])
 
+  useEffect(() => {
+    if (!drawer) return
+    const fresh = enriched.find((p) => p._id === drawer._id)
+    if (fresh) setDrawer(fresh)
+  }, [enriched]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const patchPropertyCache = (propertyId, patch) => {
     const id = String(propertyId)
-    const apply = (old) => {
+    queryClient.setQueriesData({ queryKey: ['admin', 'views'] }, (old) => {
       if (!old?.data || !Array.isArray(old.data)) return old
-      return { ...old, data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)) }
-    }
-    queryClient.setQueriesData({ queryKey: ['admin', 'views'] }, apply)
-    queryClient.setQueriesData({ queryKey: ['admin', 'properties'] }, apply)
+      return {
+        ...old,
+        data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)),
+      }
+    })
+    queryClient.setQueriesData({ queryKey: ['admin', 'properties'] }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old
+      return {
+        ...old,
+        data: old.data.map((p) => (String(p._id) === id ? { ...p, ...patch } : p)),
+      }
+    })
     setPropertyMeta(propertyId, {
       featured: patch.featured,
       adminStatus: patch.adminStatus === 'ok' ? null : patch.adminStatus,
     })
     setMetaTick((t) => t + 1)
+    setDrawer((d) => (d && String(d._id) === id ? { ...d, ...patch } : d))
   }
 
   const applyPropertyPatch = async (list, payload, successMsg) => {
@@ -441,31 +340,14 @@ const AdminViews = () => {
 
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
-  const scrollTop = () => {
-    window.setTimeout(() => document.getElementById('pv-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
-  }
-
-  const focusProperty = (p, scroll = true) => {
-    setFocusId(p ? p._id : null)
-    setPickedViewers(new Set())
-    if (scroll) scrollTop()
-  }
-
-  const openWho = (tab = 'viewers') => {
-    if (!drawer) return
-    setModalTab(tab)
-    setVSearch(''); setVVisitor('all'); setVAction('all'); setVInterest('all'); setVContact('all'); setVRange('all'); setVSort('recent')
-    setPickedViewers(new Set())
-    setModalOpen(true)
-  }
-
   const handleAction = (actionId, property) => {
     switch (actionId) {
       case 'view':
         window.open(publicPropertyUrl(config.weburl, property._id), '_blank', 'noopener,noreferrer')
         break
       case 'edit':
-        navigate(`/admin/properties?highlight=${property._id}`)
+        setDrawer(property)
+        setDrawerTab('overview')
         break
       case 'seller':
         if (property.owner?._id) navigate(`/admin/users/${property.owner._id}`)
@@ -475,7 +357,11 @@ const AdminViews = () => {
         navigate(`/admin/properties/${property._id}/insights`)
         break
       case 'feature':
-        applyPropertyPatch(property, { featured: !property.featured }, property.featured ? 'Unfeatured' : 'Featured')
+        applyPropertyPatch(
+          property,
+          { featured: !property.featured },
+          property.featured ? 'Unfeatured' : 'Featured'
+        )
         break
       case 'link':
         navigator.clipboard?.writeText(publicPropertyUrl(config.weburl, property._id))
@@ -497,7 +383,7 @@ const AdminViews = () => {
               if (!old?.data) return old
               return { ...old, data: old.data.filter((p) => String(p._id) !== String(property._id)) }
             })
-            if (focusId && String(focusId) === String(property._id)) { setFocusId(null); setModalOpen(false) }
+            if (drawer && String(drawer._id) === String(property._id)) setDrawer(null)
             showToast('Listing deleted')
           })
           .catch((e) => showToast(e?.message || 'Could not delete'))
@@ -507,8 +393,9 @@ const AdminViews = () => {
     }
   }
 
-  const perUser = activityData?.data?.perUser || {}
-  const activity = activityData?.data?.activity || []
+  const liveStats = insightsData?.data?.stats
+  const viewersRaw = viewersData?.data?.viewers || viewersData?.data || []
+  const viewerSummary = viewersData?.data?.summary || null
 
   const viewers = useMemo(() => {
     const list = Array.isArray(viewersRaw) ? viewersRaw : []
@@ -516,77 +403,40 @@ const AdminViews = () => {
       const user = v.user || null
       const userId = user?._id || v.userId || null
       const isAnon = !userId
-      const rawId = String(v.visitorId || v._id || '').replace('anon:', '').replace('unknown', '')
-      const pu = userId ? perUser[String(userId)] : null
       return {
         ...v,
         user,
-        userId: userId ? String(userId) : null,
+        userId,
         isAnon,
         name: user?.name || (isAnon ? 'Anonymous visitor' : 'Unknown user'),
         email: user?.email || '',
         phone: user?.phone || '',
-        anonLabel: isAnon ? (rawId ? `Visitor_${rawId.slice(0, 6)}` : 'Browser not identified') : '',
+        location: v.location || '',
         viewCount: v.viewCount || 0,
         score: v.interestScore ?? 0,
-        msgCount: pu ? pu.messages : (v.messaged ? 1 : 0),
-        offerCount: pu ? pu.offers : (v.offered ? 1 : 0),
       }
     }).sort((a, b) => b.score - a.score || new Date(b.lastViewedAt || 0) - new Date(a.lastViewedAt || 0))
-  }, [viewersRaw, perUser])
+  }, [viewersRaw])
 
-  const viewersShown = useMemo(() => {
-    const q = vSearch.trim().toLowerCase()
-    const now = Date.now()
-    const cutoff = { today: 86400000, '7d': 7 * 86400000, '30d': 30 * 86400000 }[vRange]
-    const list = viewers.filter((v) => {
-      if (q && ![v.name, v.email, v.phone, v.anonLabel].join(' ').toLowerCase().includes(q)) return false
-      if (vVisitor === 'registered' && v.isAnon) return false
-      if (vVisitor === 'anonymous' && !v.isAnon) return false
-      if (vAction === 'saved' && !v.saved) return false
-      if (vAction === 'messaged' && !v.messaged) return false
-      if (vAction === 'offered' && !v.offered) return false
-      if (vAction === 'match' && !v.buyBoxMatch) return false
-      if (vInterest === 'high' && v.score < 70) return false
-      if (vInterest === 'medium' && (v.score < 40 || v.score >= 70)) return false
-      if (vInterest === 'low' && v.score >= 40) return false
-      if (vContact === 'email' && !v.email) return false
-      if (vContact === 'phone' && !v.phone) return false
-      if (vContact === 'none' && (v.email || v.phone)) return false
-      if (cutoff && !(v.lastViewedAt && now - new Date(v.lastViewedAt).getTime() <= cutoff)) return false
-      return true
-    })
-    const sorters = {
-      recent: (a, b) => new Date(b.lastViewedAt || 0) - new Date(a.lastViewedAt || 0),
-      interest: (a, b) => b.score - a.score,
-      visits: (a, b) => b.viewCount - a.viewCount,
-      name: (a, b) => a.name.localeCompare(b.name),
-    }
-    return [...list].sort(sorters[vSort] || sorters.recent)
-  }, [viewers, vSearch, vVisitor, vAction, vInterest, vContact, vRange, vSort])
-
-  const filtersActive = vSearch || vVisitor !== 'all' || vAction !== 'all' || vInterest !== 'all' || vContact !== 'all' || vRange !== 'all'
-  const resetFilters = () => { setVSearch(''); setVVisitor('all'); setVAction('all'); setVInterest('all'); setVContact('all'); setVRange('all'); setVSort('recent') }
+  const viewersShown = useMemo(() => viewers.filter((v) => {
+    if (viewerFilter === 'registered') return !v.isAnon
+    if (viewerFilter === 'anonymous') return v.isAnon
+    if (viewerFilter === 'saved') return v.saved
+    if (viewerFilter === 'match') return v.buyBoxMatch
+    if (viewerFilter === 'messaged') return v.messaged
+    if (viewerFilter === 'offered') return v.offered
+    return true
+  }), [viewers, viewerFilter])
 
   const trackedVisits = viewers.reduce((s, v) => s + (v.viewCount || 0), 0)
   const untrackedViews = Math.max(0, (viewerSummary?.totalViews || 0) - trackedVisits)
 
-  const selectable = viewersShown.filter((v) => v.userId)
-  const allPicked = selectable.length > 0 && selectable.every((v) => pickedViewers.has(v.userId))
-  const pickedList = viewers.filter((v) => v.userId && pickedViewers.has(v.userId))
   const togglePick = (id) => setPickedViewers((prev) => {
     const next = new Set(prev)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     return next
   })
-  const toggleAllPicked = (checked) => setPickedViewers((prev) => {
-    const next = new Set(prev)
-    selectable.forEach((v) => (checked ? next.add(v.userId) : next.delete(v.userId)))
-    return next
-  })
-
-  const toUsers = (list) => list.map((v) => ({ id: v.userId, name: v.name }))
 
   const sendContact = async ({ subject, message }) => {
     if (!compose) return
@@ -608,34 +458,23 @@ const AdminViews = () => {
     }
   }
 
-  const addToLeads = async () => {
-    try {
-      const res = await apiCall('/admin/views/leads', {
-        method: 'POST',
-        body: JSON.stringify({ userIds: pickedList.map((v) => v.userId), propertyId: focusId }),
-      })
-      showToast(res?.message || 'Added to leads')
-      setPickedViewers(new Set())
-    } catch (e) {
-      showToast(e?.message || 'Could not add to leads')
-    }
-  }
+  const drawerEng = liveStats
+    ? {
+        views: liveStats.totalViews,
+        unique: liveStats.uniqueViewers,
+        saves: liveStats.saves,
+        leads: liveStats.questions,
+        offers: liveStats.offers,
+        matches: drawer?.engagement?.matches ?? 0,
+        conversations: liveStats.conversations,
+        shares: liveStats.shares ?? 0,
+      }
+    : drawer?.engagement
 
-  const exportViewers = (list) => {
-    const rows = [['Name', 'Email', 'Phone', 'Visits', 'Last visit', 'Saved', 'Messages', 'Offers', 'Interest']].concat(
-      list.map((v) => [v.name, v.email, v.phone, v.viewCount, v.lastViewedAt ? formatDate(v.lastViewedAt, true) : '', v.saved ? 'Yes' : 'No', v.msgCount, v.offerCount, v.isAnon ? '' : v.score])
-    )
-    const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `property-viewers-${Date.now()}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-    showToast(`Exported ${list.length} viewer${list.length === 1 ? '' : 's'}`)
-  }
-
-  const selectedList = useMemo(() => enriched.filter((p) => selected.has(p._id)), [enriched, selected])
+  const selectedList = useMemo(
+    () => enriched.filter((p) => selected.has(p._id)),
+    [enriched, selected]
+  )
 
   const exportSelected = (list) => {
     const rows = [
@@ -661,15 +500,19 @@ const AdminViews = () => {
     showToast(`Exported ${list.length} listing${list.length === 1 ? '' : 's'}`)
   }
 
+  const conversion = drawerEng?.views
+    ? `${Math.round(((drawerEng.offers || 0) / drawerEng.views) * 1000) / 10}%`
+    : '0%'
+
   const dateRange = `${weekLabels()[0]} – ${weekLabels()[6]}, ${new Date().getFullYear()}`
 
   const kpis = [
-    { id: 'views', tone: 'teal', icon: 'views', label: 'Total Views', value: kpiVals.views, hint: 'Showing properties ranked by views' },
-    { id: 'unique', tone: 'green', icon: 'users', label: 'Unique Visitors', value: kpiVals.unique, hint: 'Showing properties ranked by unique visitors' },
-    { id: 'time', tone: 'purple', icon: 'clock', label: 'Avg. Time on Listing', value: kpiVals.avgTime, hint: 'Showing high-engagement listings' },
-    { id: 'matches', tone: 'orange', icon: 'box', label: 'Buy Box Matches', value: kpiVals.matches, hint: 'Filtered to listings with buy box matches' },
-    { id: 'saves', tone: 'gold', icon: 'heart', label: 'Saved Properties', value: kpiVals.saves, hint: 'Filtered to listings with saves' },
-    { id: 'leads', tone: 'red', icon: 'chat', label: 'Contact Requests / Leads', value: kpiVals.leads, hint: 'Filtered to listings with leads or offers' },
+    { id: 'views', tone: 'blue', icon: 'views', label: 'Total Property Views', value: totals.views, sub: 'Every page view, all time', hint: 'Showing properties ranked by views' },
+    { id: 'unique', tone: 'green', icon: 'users', label: 'Unique Visitors', value: totals.unique, sub: `${totals.registered} registered · ${totals.anonymous} anonymous`, hint: 'Showing properties ranked by unique visitors' },
+    { id: 'time', tone: 'purple', icon: 'clock', label: 'Avg. Time on Listing', value: totals.avgTime, sub: 'Timed visits only', hint: 'Showing high-engagement listings' },
+    { id: 'matches', tone: 'orange', icon: 'target', label: 'Buy Box Matches', value: totals.matches, sub: 'Listing ↔ Buy Box matches', hint: 'Filtered to listings with buy box matches' },
+    { id: 'saves', tone: 'gold', icon: 'heart', label: 'Saved Properties', value: totals.saves, sub: 'Watchlist saves', hint: 'Filtered to listings with saves' },
+    { id: 'leads', tone: 'pink', icon: 'leads', label: 'Contact Requests / Leads', value: totals.leads, sub: 'Conversations + offers', hint: 'Filtered to listings with leads or offers' },
   ]
 
   const onKpiClick = (kpi) => {
@@ -686,104 +529,26 @@ const AdminViews = () => {
     }
   }
 
-  const funnel = [
-    { label: 'Property Views', value: Number(kpiVals.views) || 0, color: '#15803D' },
-    { label: 'Unique Visitors', value: Number(kpiVals.unique) || 0, color: '#4CAF50' },
-    { label: 'Buy Box Matches', value: Number(kpiVals.matches) || 0, color: '#C0902E' },
-    { label: 'Messages / Leads', value: Number(kpiVals.leads) || 0, color: '#E8CE9A' },
-  ]
-  const funnelBase = funnel[0].value
-
-  const chartData = {
-    labels: series.labels,
-    datasets: [{
-      label: 'Views',
-      data: series.views,
-      borderColor: '#15803D',
-      backgroundColor: '#15803D',
-      tension: 0.35,
-      borderWidth: 2,
-      pointRadius: 3,
-      pointBackgroundColor: '#15803D',
-      pointHoverRadius: 5,
-    }],
-  }
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: true, position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 14, color: '#374151', font: { size: 11, weight: '600' } } },
-      tooltip: { backgroundColor: '#2F4050', padding: 10, cornerRadius: 8, displayColors: false },
-    },
-    scales: {
-      x: { grid: { display: false }, border: { display: false }, ticks: { color: '#6B7280', font: { size: 10.5 } } },
-      y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false }, ticks: { display: false, precision: 0 } },
-    },
-  }
-
   const from = filtered.length === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, filtered.length)
 
-  const topViewers = viewers.slice(0, 4)
-  const stats = liveStats || {}
-  const modalKpis = [
-    { tone: 'teal', icon: 'views', value: stats.totalViews ?? viewerSummary?.totalViews ?? drawer?.engagement?.views ?? 0, label: 'Total Views' },
-    { tone: 'green', icon: 'users', value: stats.uniqueViewers ?? viewerSummary?.uniqueVisitors ?? 0, label: 'Unique Visitors' },
-    { tone: 'gold', icon: 'heart', value: stats.saves ?? drawer?.engagement?.saves ?? 0, label: 'Saved / Watchlist' },
-    { tone: 'purple', icon: 'chat', value: stats.questions ?? 0, label: 'Messages' },
-    { tone: 'amber', icon: 'tag', value: stats.offers ?? drawer?.engagement?.offers ?? 0, label: 'Offers' },
-  ]
-  const conversion = drawer && kpiVals.views ? `${Math.round(((stats.offers ?? drawer.engagement.offers ?? 0) / kpiVals.views) * 1000) / 10}%` : '0%'
-
-  const timelineGroups = useMemo(() => {
-    const groups = []
-    activity.forEach((a) => {
-      const key = new Date(a.at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      let g = groups[groups.length - 1]
-      if (!g || g.key !== key) { g = { key, items: [] }; groups.push(g) }
-      g.items.push(a)
-    })
-    return groups
-  }, [activity])
-
-  const TL = {
-    view: { icon: 'views', tone: 'teal', text: 'viewed this listing' },
-    save: { icon: 'heart', tone: 'gold', text: 'saved this listing' },
-    message: { icon: 'chat', tone: 'purple', text: 'sent a message' },
-    offer: { icon: 'tag', tone: 'amber', text: 'made an offer inquiry' },
-  }
-
-  const renderContactBtns = (v) => (
-    <span className="pv-cbtns">
-      {v.phone
-        ? <a className="pv-cbtn" href={`tel:${v.phone}`} title={`Call ${v.phone}`} aria-label="Call"><Icon name="phone" size={16} /></a>
-        : <button type="button" className="pv-cbtn" disabled aria-label="No phone"><Icon name="phone" size={16} /></button>}
-      <button type="button" className="pv-cbtn" disabled={!v.userId || !v.email} title={v.email ? 'Send email' : 'No email'} aria-label="Email" onClick={() => setCompose({ kind: 'email', users: toUsers([v]) })}><Icon name="mail" size={16} /></button>
-      <button type="button" className="pv-cbtn" disabled={!v.userId} title="Open chat" aria-label="Message" onClick={() => navigate(`/admin/chats?user=${v.userId}`)}><Icon name="chat" size={16} /></button>
-    </span>
-  )
-
   return (
-    <div className="um pv" id="pv-top">
+    <div className="um">
       <header className="um-head">
         <div>
           <h2>Property Views / Analytics</h2>
           <p>Track performance, buyer activity, and engagement across all listings.</p>
         </div>
-        <div className="um-head-actions pv-head-actions">
-          <Select className="pv-focus" value={focusId || ''} onChange={(e) => focusProperty(enriched.find((p) => p._id === e.target.value) || null, false)} aria-label="Property in focus">
-            <option value="">All listings</option>
-            {focusOptions.map((p) => <option key={p._id} value={p._id}>{p.title || p.address || 'Untitled'}</option>)}
-          </Select>
-          <span className="pv-pill pv-pill-static">
-            <Icon name="calendar" size={15} /> {dateRange}
+        <div className="um-head-actions">
+          <span className="um-btn" style={{ cursor: 'default' }}>
+            <Icon name="calendar" size={14} /> {dateRange}
           </span>
-          <button type="button" className="pv-pill" onClick={() => refetch()}>
-            <Icon name="refresh" size={15} /> Refresh
+          <button type="button" className="um-btn" onClick={() => refetch()}>
+            Refresh
           </button>
           <button
             type="button"
-            className="pv-pill"
+            className="um-btn"
             onClick={() => {
               const rows = [['Title', 'Seller', 'Views', 'Saves', 'Matches', 'Offers', 'Heat', 'Status'], ...filtered.map((p) => [p.title, p.owner?.name, p.engagement.views, p.engagement.saves, p.engagement.matches, p.engagement.offers, p.heat, p.displayStatus])]
               const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -797,206 +562,110 @@ const AdminViews = () => {
               showToast('Exported analytics CSV')
             }}
           >
-            <Icon name="download" size={15} /> Export
+            <Icon name="download" size={14} /> Export
           </button>
         </div>
       </header>
 
-      {/* Property header card */}
-      <section className="pv-card pv-prop">
-        {drawer ? (
-          <>
-            <div className="pv-prop-img">
-              <ImageWithPlaceholder src={drawer.image || propertyImage(drawer)} width={154} height={104} radius="12px" />
-            </div>
-            <div className="pv-prop-main">
-              <div className="pv-prop-title">
-                <h3>{drawer.title || drawer.address}</h3>
-                <span className={`pv-status ${drawer.displayStatus}`}>{cap(drawer.displayStatus)}</span>
-              </div>
-              <div className="pv-meta">
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="home" size={22} /></span><div><strong>{drawer.propertyTypeName}</strong><span>Property Type</span></div></div>
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="bed" size={22} /></span><div><strong>{drawer.bedrooms ?? '—'} / {drawer.bathrooms ?? '—'}</strong><span>Beds / Baths</span></div></div>
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="tag" size={22} /></span><div><strong>{formatMoney(drawer.price)}</strong><span>Price</span></div></div>
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="calendar" size={22} /></span><div><strong>{formatDate(drawer.createdAt)}</strong><span>Listed</span></div></div>
-              </div>
-            </div>
-            <div className="pv-prop-actions">
-              <button type="button" className="pv-gold" onClick={() => handleAction('edit', drawer)}><Icon name="edit" size={16} /> Edit Property</button>
-              <button type="button" className="pv-pill pv-pill-lg" onClick={() => handleAction('view', drawer)}><Icon name="external" size={16} /> View Public Listing</button>
-              <div className="um-actions-wrap" {...menuWrap('head')}>
-                <button type="button" className={`pv-more${menuId === 'head' ? ' open' : ''}`} aria-label="More actions" onClick={() => setMenuId(menuId === 'head' ? null : 'head')}><Icon name="more" size={18} /></button>
-                {menuId === 'head' && (
-                  <div className="um-menu">
-                    {MENU.map((item) => (
-                      <button key={item.id} type="button" className={item.danger ? 'danger' : ''} onClick={() => { setMenuId(null); handleAction(item.id, drawer) }}>{item.label}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="pv-prop-img"><span className="pv-prop-ph"><Icon name="building" size={44} /></span></div>
-            <div className="pv-prop-main">
-              <div className="pv-prop-title">
-                <h3>All listings</h3>
-                <span className="pv-status active">Marketplace</span>
-              </div>
-              <div className="pv-meta">
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="home" size={22} /></span><div><strong>{(meta.count ?? enriched.length).toLocaleString()}</strong><span>Listings with views</span></div></div>
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="views" size={22} /></span><div><strong>{enriched.filter((p) => p.displayStatus === 'active').length.toLocaleString()}</strong><span>Active</span></div></div>
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="star" size={22} /></span><div><strong>{enriched.filter((p) => p.featured).length.toLocaleString()}</strong><span>Featured</span></div></div>
-                <div className="pv-meta-i"><span className="pv-meta-ic"><Icon name="pause" size={22} /></span><div><strong>{enriched.filter((p) => p.displayStatus === 'paused').length.toLocaleString()}</strong><span>Paused</span></div></div>
-              </div>
-            </div>
-            <div className="pv-prop-actions">
-              <Select className="pv-focus pv-focus-lg" value="" placeholder="Choose a property…" onChange={(e) => focusProperty(enriched.find((p) => p._id === e.target.value) || null, false)} aria-label="Choose a property">
-                <option value="">Choose a property…</option>
-                {focusOptions.map((p) => <option key={p._id} value={p._id}>{p.title || p.address || 'Untitled'}</option>)}
-              </Select>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* KPI tiles */}
-      <div className="pv-kpis">
+      <KpiGrid cols={kpis.length}>
         {kpis.map((k) => (
-          <button key={k.id} type="button" className={`pv-kpi t-${k.tone}${activeKpi === k.id ? ' is-active' : ''}`} onClick={() => onKpiClick(k)} title={k.hint} aria-pressed={activeKpi === k.id}>
-            <span className="pv-kpi-ic"><Icon name={k.icon} size={22} /></span>
-            <span className="pv-kpi-body">
-              <span className="pv-kpi-label">{k.label}</span>
-              <span className="pv-kpi-value">{isLoading ? '…' : (k.value == null || k.value === '' ? 'N/A' : Number.isFinite(Number(k.value)) && typeof k.value !== 'string' ? Number(k.value).toLocaleString() : k.value)}</span>
-            </span>
-          </button>
+          <KpiCard
+            key={k.id}
+            tone={k.tone}
+            icon={<Icon name={k.icon} size={15} />}
+            label={k.label}
+            value={isLoading ? '…' : k.value}
+            sub={k.sub}
+            title={k.hint}
+            active={activeKpi === k.id}
+            onClick={() => onKpiClick(k)}
+          />
         ))}
+      </KpiGrid>
+
+      <div className="pv-analytics">
+        <div className="pv-chart-card">
+          <h3>Views Over Time</h3>
+          <p>Last 7 days marketplace traffic</p>
+          <div className="pv-chart">
+            <ViewsPerfLine
+              labels={chartSeries.labels}
+              views={chartSeries.views}
+              unique={chartSeries.unique}
+              saves={chartSeries.saves}
+            />
+          </div>
+        </div>
+
+        <div className="pv-lists">
+          <div className="pv-list-card">
+            <h4>🏆 Most Viewed Listings</h4>
+            <p>Highest total views, all time</p>
+            {topViewed.length ? topViewed.map((p) => (
+              <button key={p._id} type="button" className="pv-list-row" onClick={() => { setDrawer(p); setDrawerTab('viewers'); setViewerFilter('all'); setPickedViewers(new Set()) }}>
+                {p.image ? <img src={p.image} alt="" /> : <span className="pv-list-ph">🏠</span>}
+                <div>
+                  <strong>{p.title || 'Untitled'}</strong>
+                  <span>{p.cityState}</span>
+                </div>
+                <b>{Number(p.engagement.views).toLocaleString()}</b>
+              </button>
+            )) : <div className="um-empty">No view data yet</div>}
+          </div>
+
+          <div className="pv-list-card">
+            <h4>🔥 Hottest Listings</h4>
+            <p>Ranked by heat score (see formula in listing)</p>
+            {hotListings.length ? hotListings.map((p) => (
+              <button key={p._id} type="button" className="pv-list-row" onClick={() => { setDrawer(p); setDrawerTab('viewers'); setViewerFilter('all'); setPickedViewers(new Set()) }}>
+                {p.image ? <img src={p.image} alt="" /> : <span className="pv-list-ph">🏠</span>}
+                <div>
+                  <strong>{p.title || 'Untitled'}</strong>
+                  <span>{p.engagement.saves} saves · {p.engagement.matches} matches</span>
+                </div>
+                <b>{p.heat}</b>
+              </button>
+            )) : <div className="um-empty">No hot listings yet</div>}
+          </div>
+        </div>
       </div>
 
-      {/* Funnel / Views over time / Traffic sources */}
-      <div className="pv-trio">
-        <section className="pv-card pv-funnel">
-          <div className="pv-h"><span className="pv-h-ic gold"><Icon name="funnel" size={22} /></span><h3>Conversion Funnel</h3></div>
-          <div className="pv-funnel-rows">
-            {funnel.map((f, i) => (
-              <div className="pv-funnel-row" key={f.label}>
-                <span className="pv-funnel-lbl">{f.label}</span>
-                <span className="pv-bar"><i style={{ width: `${Math.min(100, i === 0 ? (f.value > 0 ? 100 : 0) : pct(f.value, funnelBase))}%`, background: f.color, minWidth: f.value > 0 ? 14 : 0 }} /></span>
-                <span className="pv-funnel-val"><b>{f.value.toLocaleString()}</b> <em>({i === 0 ? (f.value > 0 ? '100' : '0') : pct(f.value, funnelBase)}%)</em></span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="pv-card pv-time">
-          <div className="pv-h">
-            <span className="pv-h-ic green"><Icon name="bars" size={22} /></span>
-            <div><h3>Views Over Time</h3><p>{focusId ? 'Last 7 days listing traffic' : 'Last 7 days marketplace traffic'}</p></div>
-          </div>
-          <div className="pv-chart"><Line data={chartData} options={chartOptions} /></div>
-        </section>
-
-        <section className="pv-card pv-sources">
-          <div className="pv-h"><span className="pv-h-ic green"><Icon name="share" size={22} /></span><h3>Traffic Sources</h3></div>
-          {sources.total > 0 ? (
-            <div className="pv-sources-body">
-              <div className="pv-donut"><Donut rows={sources.rows} total={sources.total} /></div>
-              <ul className="pv-legend">
-                {sources.rows.map((r) => (
-                  <li key={r.source}><i style={{ background: r.color }} /><span>{r.label}</span><b>{r.pct}%</b></li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <div className="pv-empty-sm">No tracked traffic sources yet</div>
-          )}
-        </section>
-      </div>
-
-      {/* Smart insights */}
-      <section className="pv-card pv-insights">
-        <div className="pv-h"><span className="pv-h-ic gold"><Icon name="spark" size={24} /></span><div><h3>Smart Insights</h3><p>Listings that need attention right now</p></div></div>
+      <div className="pv-insights">
+        <h3>Smart Insights</h3>
+        <p className="um-muted" style={{ margin: '4px 0 0' }}>Listings that need attention right now</p>
         <div className="pv-insight-grid">
           {insights.map((ins) => (
             <button
               key={ins.label}
               type="button"
               className={`pv-insight t-${ins.tone}`}
-              onClick={() => ins.prop && focusProperty(ins.prop)}
+              onClick={() => ins.prop && (setDrawer(ins.prop), setDrawerTab('viewers'), setViewerFilter('all'), setPickedViewers(new Set()))}
               disabled={!ins.prop}
             >
-              <span className="pv-insight-ic"><Icon name={ins.icon} size={22} /></span>
-              <span className="pv-insight-body">
-                <span className="label">{ins.label}</span>
-                {ins.prop?.title && <strong>{ins.prop.title}</strong>}
-                <em>{ins.note}</em>
-              </span>
+              <span className="label">{ins.label}</span>
+              <strong>{ins.prop?.title || '—'}</strong>
+              <em>{ins.note}</em>
             </button>
           ))}
         </div>
-      </section>
-
-      {/* Who viewed + quick actions */}
-      <div className="pv-duo">
-        <section className="pv-card pv-who">
-          <div className="pv-h pv-h-split">
-            <div className="pv-h-l"><span className="pv-h-ic green"><Icon name="users" size={24} /></span><div><h3>Who Viewed This Property</h3><p>Buyers who viewed this listing</p></div></div>
-            {drawer && <button type="button" className="pv-viewall" onClick={() => openWho('viewers')}>View All <Icon name="arrow" size={16} /></button>}
-          </div>
-          {!drawer ? (
-            <div className="pv-empty-sm">Choose a property to see the buyers who viewed it.</div>
-          ) : viewersLoading ? (
-            <div className="pv-empty-sm">Loading viewers…</div>
-          ) : topViewers.length === 0 ? (
-            <div className="pv-empty-sm">No identified viewers yet. People who view, save or message about this listing appear here.</div>
-          ) : (
-            <div className="pv-who-list">
-              {topViewers.map((v, i) => (
-                <div className="pv-who-row" key={v._id || i}>
-                  <PvAvatar src={v.user?.imgUrl} name={v.name} anon={v.isAnon} size={42} />
-                  <div className="pv-who-name"><strong>{v.name}</strong><span>{v.isAnon ? v.anonLabel : v.email}</span></div>
-                  <span className="pv-chip-o"><Icon name="views" size={16} /> Visited {v.viewCount}x</span>
-                  <span className={`pv-chip-o ${v.saved ? 'green' : 'muted'}`}><Icon name="heart" size={15} /> {v.saved ? 'Saved' : 'No Save'}</span>
-                  <span className={`pv-chip-o ${v.buyBoxMatch ? 'green' : 'muted'}`}>
-                    <Icon name={v.hasBuyBox ? (v.buyBoxMatch ? 'trend' : 'trend') : 'views'} size={15} /> {v.hasBuyBox ? (v.buyBoxMatch ? 'Matches' : 'No Match') : 'No Buy Box'}
-                  </span>
-                  {renderContactBtns(v)}
-                  <button type="button" className="pv-dots" disabled={!v.userId} aria-label="Open profile" title="Open profile" onClick={() => navigate(`/admin/users/${v.userId}`)}><Icon name="more" size={18} /></button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="pv-card pv-quick">
-          <div className="pv-h"><span className="pv-h-ic gold"><Icon name="bolt" size={24} /></span><h3>Quick Actions</h3></div>
-          {drawer ? (
-            <div className="pv-quick-list">
-              <button type="button" onClick={() => handleAction('edit', drawer)}><Icon name="edit" size={19} /> Edit Property</button>
-              <button type="button" onClick={() => handleAction('feature', drawer)}><Icon name="star" size={19} /> {drawer.featured ? 'Unfeature This Property' : 'Feature This Property'}</button>
-              <button type="button" onClick={() => handleAction('pause', drawer)}><Icon name="pause" size={19} /> {drawer.displayStatus === 'paused' ? 'Unpause Listing' : 'Pause Listing'}</button>
-              <button type="button" onClick={() => handleAction('link', drawer)}><Icon name="link" size={19} /> Copy Public Link</button>
-            </div>
-          ) : (
-            <div className="pv-empty-sm">Choose a property to use quick actions.</div>
-          )}
-        </section>
-      </div>
-
-      {/* All listings table (filters, selection, bulk actions) */}
-      <div className="pv-table-head">
-        <h3>All Listings</h3>
-        <p>Select a row to focus the analytics above on that listing.</p>
       </div>
 
       <div className="um-toolbar">
         <div className="um-search">
           <Icon name="search" size={15} />
-          <input type="search" placeholder="Search address, ID, or seller…" aria-label="Search address, ID, or seller" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input
+            type="search"
+            placeholder="Search address, ID, or seller…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         {activeKpi && (
-          <button type="button" className="um-btn sm" onClick={() => { setActiveKpi(null); showToast('Filter cleared') }}>
+          <button
+            type="button"
+            className="um-btn sm"
+            onClick={() => { setActiveKpi(null); showToast('Filter cleared') }}
+          >
             Clear: {kpis.find((k) => k.id === activeKpi)?.label}
           </button>
         )}
@@ -1037,8 +706,8 @@ const AdminViews = () => {
             <option value="all">Has Messages</option>
             <option value="yes">With messages</option>
           </Select>
-          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Min views" aria-label="Min views" value={filters.minViews} onChange={(e) => setFilter('minViews', e.target.value)} />
-          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Max views" aria-label="Max views" value={filters.maxViews} onChange={(e) => setFilter('maxViews', e.target.value)} />
+          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Min views" value={filters.minViews} onChange={(e) => setFilter('minViews', e.target.value)} />
+          <input className="um-select" style={{ width: 100 }} type="number" placeholder="Max views" value={filters.maxViews} onChange={(e) => setFilter('maxViews', e.target.value)} />
         </div>
       </div>
 
@@ -1055,14 +724,25 @@ const AdminViews = () => {
               showToast('Public links copied')
             }}>Copy Links</button>
             <button type="button" className="um-btn sm" onClick={() => exportSelected(selectedList)}>Export</button>
-            <button type="button" className="um-btn sm" onClick={() => { if (selectedList[0]) focusProperty(selectedList[0]) }}>View Analytics</button>
+            <button
+              type="button"
+              className="um-btn sm"
+              onClick={() => {
+                if (selectedList[0]) {
+                  setDrawer(selectedList[0])
+                  setDrawerTab('viewers')
+                }
+              }}
+            >
+              View Analytics
+            </button>
             <button type="button" className="um-btn sm ghost" onClick={() => setSelected(new Set())}>Clear</button>
           </div>
         </div>
       )}
 
       <div className="um-table-card pv-table-card" id="pv-listings-table">
-        <TableScroll className="pv-table-wrap">
+        <div className="pv-table-wrap">
           <table className="um-table pv-table">
             <thead>
               <tr>
@@ -1070,7 +750,6 @@ const AdminViews = () => {
                   <input
                     type="checkbox"
                     className="um-check"
-                    aria-label="Select all on this page"
                     checked={pageItems.length > 0 && pageItems.every((p) => selected.has(p._id))}
                     onChange={(e) => {
                       setSelected((prev) => {
@@ -1105,14 +784,13 @@ const AdminViews = () => {
                 pageItems.map((p) => (
                   <tr
                     key={p._id}
-                    className={`${selected.has(p._id) ? 'is-selected' : ''} ${focusId === p._id ? 'is-open' : ''}`}
-                    onClick={() => focusProperty(p)}
+                    className={`${selected.has(p._id) ? 'is-selected' : ''} ${drawer?._id === p._id ? 'is-open' : ''}`}
+                    onClick={() => { setDrawer(p); setDrawerTab('viewers'); setViewerFilter('all'); setPickedViewers(new Set()) }}
                   >
                     <td className="pv-col-check" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         className="um-check"
-                        aria-label={`Select ${p.title || p.address || "listing"}`}
                         checked={selected.has(p._id)}
                         onChange={() => setSelected((prev) => {
                           const next = new Set(prev)
@@ -1124,7 +802,9 @@ const AdminViews = () => {
                     </td>
                     <td className="pv-col-prop">
                       <div className="pm-prop">
-                        <div className="pm-thumb">{p.image ? <img src={p.image} alt="" /> : <span>🏠</span>}</div>
+                        <div className="pm-thumb">
+                          {p.image ? <img src={p.image} alt="" /> : <span>🏠</span>}
+                        </div>
                         <div className="pm-prop-copy">
                           <strong>{p.title || 'Untitled'}</strong>
                           <span>{p.cityState || p.address}</span>
@@ -1139,12 +819,19 @@ const AdminViews = () => {
                           ) : (
                             <span className="um-avatar">{(p.owner.name || '?').charAt(0).toUpperCase()}</span>
                           )}
-                          <div className="um-user-copy"><strong>{p.owner.name || '—'}</strong></div>
+                          <div className="um-user-copy">
+                            <strong>{p.owner.name || '—'}</strong>
+                          </div>
                         </div>
                       ) : '—'}
                     </td>
                     <td className="pv-col-heat">
-                      <div className={`pv-heat${p.heat >= 75 ? ' hot' : p.heat >= 45 ? ' warm' : ''}`} style={{ '--pct': p.heat }}>{p.heat}</div>
+                      <div
+                        className={`pv-heat${p.heat >= 75 ? ' hot' : p.heat >= 45 ? ' warm' : ''}`}
+                        style={{ '--pct': p.heat }}
+                      >
+                        {p.heat}
+                      </div>
                     </td>
                     <td className="pv-col-num"><span className="um-num">{Number(p.engagement.views).toLocaleString()}</span></td>
                     <td className="pv-col-num"><span className="um-num">{Number(p.engagement.unique).toLocaleString()}</span></td>
@@ -1154,12 +841,17 @@ const AdminViews = () => {
                     <td className="pv-col-date"><span className="um-muted">{p.engagement.lastViewedAt ? timeAgo(p.engagement.lastViewedAt) : 'Never'}</span></td>
                     <td className="pv-col-status"><span className={`pm-status ${p.displayStatus}`}>{String(p.displayStatus).replace(/_/g, ' ')}</span></td>
                     <td className="pv-col-menu" onClick={(e) => e.stopPropagation()}>
-                      <div className="um-actions-wrap" {...menuWrap(p._id)}>
+                      <div className="um-actions-wrap" ref={menuId === p._id ? menuRef : null}>
                         <button type="button" className={`um-more${menuId === p._id ? ' open' : ''}`} onClick={() => setMenuId(menuId === p._id ? null : p._id)}>⋮</button>
                         {menuId === p._id && (
                           <div className="um-menu">
                             {MENU.map((item) => (
-                              <button key={item.id} type="button" className={item.danger ? 'danger' : ''} onClick={() => { setMenuId(null); handleAction(item.id, p) }}>
+                              <button
+                                key={item.id}
+                                type="button"
+                                className={item.danger ? 'danger' : ''}
+                                onClick={() => { setMenuId(null); handleAction(item.id, p) }}
+                              >
                                 {item.label}
                               </button>
                             ))}
@@ -1172,7 +864,7 @@ const AdminViews = () => {
               )}
             </tbody>
           </table>
-        </TableScroll>
+        </div>
         <div className="um-pager">
           <div className="um-pager-info">Showing {from}–{to} of {filtered.length.toLocaleString()}</div>
           <div className="um-pager-controls">
@@ -1186,50 +878,54 @@ const AdminViews = () => {
         </div>
       </div>
 
-      {/* Who Viewed modal */}
-      <Modal open={modalOpen && Boolean(drawer)} onClose={() => setModalOpen(false)} title="Who Viewed This Property" width={1180}>
+      <Modal
+        open={Boolean(drawer)}
+        onClose={() => setDrawer(null)}
+        title={drawer?.title || 'Property'}
+        subtitle={drawer?.cityState}
+        width={drawerTab === 'viewers' ? 1120 : 680}
+        footer={
+          <>
+            <ActionButton onClick={() => setDrawer(null)}>Close</ActionButton>
+            <ActionButton variant="primary" onClick={() => navigate(`/admin/properties/${drawer?._id}/insights`)}>
+              Open Full Insights
+            </ActionButton>
+          </>
+        }
+      >
         {drawer && (
-          <div className="pv-m">
-            <div className="pv-m-prop">
-              <ImageWithPlaceholder src={drawer.image || propertyImage(drawer)} width={128} height={74} radius="8px" />
-              <div className="pv-m-prop-t">
-                <div className="pv-m-prop-row"><h4>{drawer.title || drawer.address}</h4><span className={`pv-status ${drawer.displayStatus}`}>{cap(drawer.displayStatus)}</span></div>
-                <p>{[drawer.location?.address?.city, drawer.location?.address?.state].filter(Boolean).join(', ') || drawer.cityState}</p>
-              </div>
-              <button type="button" className="pv-gold pv-gold-sm" onClick={() => navigate(`/admin/properties/${drawer._id}/insights`)}>Open Full Insights <Icon name="external" size={16} /></button>
-            </div>
-
+          <>
             <div className="pv-tabs" role="tablist">
               {[
-                { id: 'viewers', label: `Who Viewed (${viewers.length})`, icon: 'users' },
-                { id: 'timeline', label: 'Activity Timeline', icon: 'clock' },
-                { id: 'overview', label: 'Overview', icon: 'route' },
+                { id: 'viewers', label: 'Who Viewed' },
+                { id: 'overview', label: 'Overview' },
               ].map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={modalTab === t.id} className={modalTab === t.id ? 'active' : ''} onClick={() => setModalTab(t.id)}>
-                  <Icon name={t.icon} size={20} /> {t.label}
+                <button key={t.id} type="button" role="tab" aria-selected={drawerTab === t.id} className={drawerTab === t.id ? 'active' : ''} onClick={() => setDrawerTab(t.id)}>
+                  {t.label}
                 </button>
               ))}
             </div>
 
-            {modalTab === 'overview' && (
+            {drawerTab === 'overview' && (
               <div className="pv-overview">
                 <div className="pv-overview-hero">
                   <ImageWithPlaceholder src={drawer.image || propertyImage(drawer)} width={132} height={96} radius="12px" />
                   <div>
-                    <span className={`pv-status ${drawer.displayStatus}`}>{cap(drawer.displayStatus)}</span>
+                    <Chip tone="gold">{String(drawer.displayStatus).replace(/_/g, ' ')}</Chip>
                     <div className="pm-price">{formatMoney(drawer.price)}</div>
                     <p className="um-muted" style={{ margin: 0 }}>{drawer.address}</p>
                   </div>
                 </div>
+
                 <KpiGrid cols={4}>
                   {[
-                    { tone: 'blue', label: 'Views', value: stats.totalViews ?? drawer.engagement.views, tab: 'viewers' },
-                    { tone: 'teal', label: 'Unique Visitors', value: stats.uniqueViewers ?? drawer.engagement.unique, tab: 'viewers' },
-                    { tone: 'pink', label: 'Saves', value: stats.saves ?? drawer.engagement.saves, insight: 'saves' },
-                    { tone: 'green', label: 'Matches', value: stats.matches ?? drawer.engagement.matches, insight: 'views' },
-                    { tone: 'purple', label: 'Messages', value: stats.questions ?? drawer.engagement.conversations, insight: 'questions' },
-                    { tone: 'orange', label: 'Offers', value: stats.offers ?? drawer.engagement.offers, insight: 'offers' },
-                    { tone: 'gold', label: 'Shares', value: stats.shares ?? drawer.engagement.shares ?? 0, insight: 'views' },
+                    { tone: 'blue', label: 'Views', value: drawerEng?.views, tab: 'viewers' },
+                    { tone: 'teal', label: 'Unique Visitors', value: drawerEng?.unique, tab: 'viewers' },
+                    { tone: 'pink', label: 'Saves', value: drawerEng?.saves, insight: 'saves' },
+                    { tone: 'green', label: 'Matches', value: drawerEng?.matches, insight: 'views' },
+                    { tone: 'purple', label: 'Messages', value: drawerEng?.conversations ?? drawerEng?.leads, insight: 'questions' },
+                    { tone: 'orange', label: 'Offers', value: drawerEng?.offers, insight: 'offers' },
+                    { tone: 'gold', label: 'Shares', value: drawerEng?.shares ?? 0, insight: 'views' },
                   ].map((s) => (
                     <KpiCard
                       key={s.label}
@@ -1238,12 +934,13 @@ const AdminViews = () => {
                       value={insightsLoading && !liveStats ? '…' : Number(s.value || 0)}
                       title={`Open ${s.label}`}
                       onClick={() => {
-                        if (s.tab) { setModalTab(s.tab); return }
-                        if (s.insight) navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)
+                        if (s.tab) { setDrawerTab(s.tab); return }
+                        if (s.insight && drawer?._id) navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)
                       }}
                     />
                   ))}
                 </KpiGrid>
+
                 <div className="um-kv">
                   <div className="um-kv-row"><span>Conversion</span><b>{conversion}</b></div>
                   <div className="um-kv-row"><span>Listing Type</span><b>{listingTypeLabel(drawer.listingType)}</b></div>
@@ -1251,6 +948,7 @@ const AdminViews = () => {
                   <div className="um-kv-row"><span>Listed</span><b>{formatDate(drawer.createdAt)}</b></div>
                 </div>
                 <p className="um-muted" style={{ fontSize: 11, margin: 0 }}>{HEAT_FORMULA}</p>
+
                 {drawer.owner && (
                   <div className="pm-seller-card">
                     <Avatar src={drawer.owner.imgUrl} name={drawer.owner.name} size={40} />
@@ -1261,7 +959,8 @@ const AdminViews = () => {
                     <ActionButton size="sm" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>Profile</ActionButton>
                   </div>
                 )}
-                <div className="pv-quick-grid">
+
+                <div className="pv-quick">
                   <ActionButton onClick={() => handleAction('view', drawer)}>View Listing</ActionButton>
                   <ActionButton onClick={() => handleAction('analytics', drawer)}>Full Analytics</ActionButton>
                   <ActionButton onClick={() => handleAction('feature', drawer)}>Feature Listing</ActionButton>
@@ -1270,203 +969,124 @@ const AdminViews = () => {
               </div>
             )}
 
-            {modalTab !== 'overview' && (
-              <>
-                <div className="pv-mk">
-                  {modalKpis.map((k) => (
-                    <div className={`pv-mk-i t-${k.tone}`} key={k.label}>
-                      <span className="pv-mk-ic"><Icon name={k.icon} size={24} /></span>
-                      <div><b>{insightsLoading && !liveStats ? '…' : Number(k.value || 0).toLocaleString()}</b><span>{k.label}</span></div>
-                    </div>
-                  ))}
-                </div>
-                <p className="pv-info">
-                  <Icon name="info" size={18} />
-                  <span>
-                    Total views counts every page view. Unique visitors are distinct people (logged-in users by account, anonymous visitors by browser).
-                    {untrackedViews > 0 ? ` ${untrackedViews.toLocaleString()} older views were recorded before visitor identity was tracked, so they cannot be attributed to a person.` : ''}
-                  </span>
+            {drawerTab === 'viewers' && (
+              <div className="pv-viewer">
+                <KpiGrid cols={5}>
+                  <KpiCard tone="blue" icon={<Icon name="views" size={15} />} label="Total views" value={viewerSummary?.totalViews ?? drawer.engagement.views} />
+                  <KpiCard tone="teal" icon={<Icon name="users" size={15} />} label="Unique visitors" value={viewerSummary?.uniqueVisitors ?? 0} />
+                  <KpiCard tone="indigo" icon={<Icon name="target" size={15} />} label="Registered users" value={viewerSummary?.registeredViewers ?? 0} />
+                  <KpiCard tone="orange" icon={<Icon name="users" size={15} />} label="Anonymous visitors" value={viewerSummary?.anonymousVisitors ?? 0} />
+                  <KpiCard tone="gold" icon={<Icon name="heart" size={15} />} label="Saved / chatted" value={viewerSummary?.interestedNoView ?? 0} sub="No tracked view" />
+                </KpiGrid>
+                <p className="pv-vnote">
+                  Total views counts every page view. Unique visitors are distinct people (logged-in users by account, anonymous visitors by browser).
+                  {untrackedViews > 0 ? ` ${untrackedViews.toLocaleString()} older views were recorded before visitor identity was tracked, so they cannot be attributed to a person.` : ''}
                 </p>
-              </>
-            )}
 
-            {modalTab === 'viewers' && (
-              <>
-                <div className="pv-filters">
-                  <label className="pv-fsearch">
-                    <Icon name="search" size={19} />
-                    <input type="search" placeholder="Search buyer, email, or phone..." aria-label="Search buyer, email, or phone" value={vSearch} onChange={(e) => setVSearch(e.target.value)} />
-                  </label>
-                  <Select className="pv-fsel" value={vVisitor} onChange={(e) => setVVisitor(e.target.value)} aria-label="Visitor type">
-                    <option value="all">All Visitors</option>
-                    <option value="registered">Registered</option>
-                    <option value="anonymous">Anonymous</option>
+                <div className="pv-vtoolbar">
+                  <Select className="um-select" value={viewerFilter} onChange={(e) => setViewerFilter(e.target.value)}>
+                    <option value="all">Everyone ({viewers.length})</option>
+                    <option value="registered">Registered users</option>
+                    <option value="anonymous">Anonymous visitors</option>
+                    <option value="saved">Saved the property</option>
+                    <option value="match">Matches their Buy Box</option>
+                    <option value="messaged">Sent a message</option>
+                    <option value="offered">Submitted an offer</option>
                   </Select>
-                  <Select className="pv-fsel" value={vAction} onChange={(e) => setVAction(e.target.value)} aria-label="Action">
-                    <option value="all">All Actions</option>
-                    <option value="saved">Saved</option>
-                    <option value="messaged">Messaged</option>
-                    <option value="offered">Made an offer</option>
-                    <option value="match">Buy Box match</option>
-                  </Select>
-                  <Select className="pv-fsel" value={vInterest} onChange={(e) => setVInterest(e.target.value)} aria-label="Interest">
-                    <option value="all">All Interest</option>
-                    <option value="high">High (70+)</option>
-                    <option value="medium">Medium (40-69)</option>
-                    <option value="low">Low (under 40)</option>
-                  </Select>
-                  <Select className="pv-fsel" value={vContact} onChange={(e) => setVContact(e.target.value)} aria-label="Contact type">
-                    <option value="all">All Contact Types</option>
-                    <option value="email">Has email</option>
-                    <option value="phone">Has phone</option>
-                    <option value="none">No contact info</option>
-                  </Select>
-                  <span className="pv-fgap" />
-                  <Select className="pv-fsel pv-fdate" value={vRange} onChange={(e) => setVRange(e.target.value)} aria-label="Date range">
-                    <option value="all">Date Range</option>
-                    <option value="today">Last 24 hours</option>
-                    <option value="7d">Last 7 days</option>
-                    <option value="30d">Last 30 days</option>
-                  </Select>
-                  <button type="button" className="pv-reset" onClick={resetFilters} disabled={!filtersActive && vSort === 'recent'}>Reset</button>
-                </div>
-
-                <div className="pv-bulkrow">
-                  <label className="pv-selall">
-                    <input type="checkbox" className="um-check" aria-label="Select all viewers" checked={allPicked} disabled={selectable.length === 0} onChange={(e) => toggleAllPicked(e.target.checked)} />
-                    Select All ({pickedViewers.size})
-                  </label>
-                  <button type="button" className="pv-bbtn" disabled={pickedViewers.size === 0} onClick={() => setCompose({ kind: 'email', users: toUsers(pickedList) })}><Icon name="mail" size={18} /> Email</button>
-                  <button type="button" className="pv-bbtn" disabled={pickedViewers.size === 0} onClick={() => setCompose({ kind: 'sms', users: toUsers(pickedList) })}><Icon name="sms" size={18} /> SMS</button>
-                  <button type="button" className="pv-bbtn" disabled={pickedViewers.size !== 1} title={pickedViewers.size > 1 ? 'Select one buyer to open a chat' : undefined} onClick={() => pickedList[0] && navigate(`/admin/chats?user=${pickedList[0].userId}`)}><Icon name="chat" size={18} /> Message</button>
-                  <button type="button" className="pv-bbtn" disabled={pickedViewers.size === 0} onClick={addToLeads}><Icon name="plusc" size={18} /> Add to Leads</button>
-                  <div className="um-actions-wrap" {...menuWrap('bulk')}>
-                    <button type="button" className="pv-bbtn pv-bbtn-dots" aria-label="More bulk actions" onClick={() => setMenuId(menuId === 'bulk' ? null : 'bulk')}><Icon name="more" size={18} /></button>
-                    {menuId === 'bulk' && (
-                      <div className="um-menu pv-bulk-menu">
-                        <button type="button" onClick={() => { setMenuId(null); exportViewers(pickedList.length ? pickedList : viewersShown) }}>Export CSV ({pickedList.length || viewersShown.length})</button>
-                        <button type="button" disabled={pickedList.every((v) => !v.email)} onClick={() => { setMenuId(null); navigator.clipboard?.writeText(pickedList.map((v) => v.email).filter(Boolean).join(', ')); showToast('Emails copied') }}>Copy selected emails</button>
-                      </div>
-                    )}
+                  <div className="pv-vbulk">
+                    <ActionButton
+                      size="sm"
+                      disabled={pickedViewers.size === 0}
+                      onClick={() => setCompose({ kind: 'email', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
+                    >
+                      Email selected ({pickedViewers.size})
+                    </ActionButton>
+                    <ActionButton
+                      size="sm"
+                      disabled={pickedViewers.size === 0}
+                      onClick={() => setCompose({ kind: 'sms', users: viewers.filter((v) => pickedViewers.has(v.userId)).map((v) => ({ id: v.userId, name: v.name })) })}
+                    >
+                      Text selected ({pickedViewers.size})
+                    </ActionButton>
                   </div>
-                  <span className="pv-fgap" />
-                  <Select className="pv-sort" value={vSort} onChange={(e) => setVSort(e.target.value)} aria-label="Sort by">
-                    <option value="recent">Sort by: Most Recent</option>
-                    <option value="interest">Sort by: Highest Interest</option>
-                    <option value="visits">Sort by: Most Visits</option>
-                    <option value="name">Sort by: Name</option>
-                  </Select>
                 </div>
 
                 {viewersLoading ? (
-                  <div className="pv-empty-sm">Loading viewers…</div>
+                  <div className="um-empty">Loading viewers…</div>
                 ) : viewersShown.length === 0 ? (
-                  <div className="pv-empty-sm">
-                    <strong>{viewers.length === 0 ? 'No identified viewers yet' : 'No one matches these filters'}</strong>
+                  <div className="um-empty">
+                    <strong>{viewers.length === 0 ? 'No identified viewers yet' : 'No one matches this filter'}</strong>
                     {viewers.length === 0 ? 'People who view, save or message about this listing appear here.' : ''}
                   </div>
                 ) : (
                   <div className="pv-vlist">
+                    <div className="pv-vrow pv-vhead">
+                      <span />
+                      <span>Buyer</span>
+                      <span title="Number of tracked page views">Visits</span>
+                      <span>Last viewed</span>
+                      <span title="Saved the listing, listing matches their Buy Box, sent a message, submitted an offer">Signals</span>
+                      <span title="Interest score 0-100: visits 10 each (max 30) + saved 15 + Buy Box match 15 + message 15 + offer 25 + viewed within 7 days 5 (+5 within 24h)">Interest</span>
+                      <span>Contact</span>
+                    </div>
                     {viewersShown.map((v, i) => {
-                      const hot = !v.isAnon && v.score >= 70
+                      const key = v._id || i
+                      const anonId = v.isAnon
+                        ? (() => { const id = String(v.visitorId || v._id || '').replace('anon:', '').replace('unknown', '').slice(0, 8); return id ? 'Visitor ' + id : 'Browser not identified' })()
+                        : null
                       return (
-                        <div className={`pv-vrow${hot ? ' hot' : ''}`} key={v._id || i}>
-                          <span className="pv-vcheck">
-                            <input type="checkbox" className="um-check" disabled={!v.userId} checked={v.userId ? pickedViewers.has(v.userId) : false} onChange={() => v.userId && togglePick(v.userId)} aria-label={`Select ${v.name}`} />
+                        <div className="pv-vrow" key={key}>
+                          <span>
+                            {v.userId && <input type="checkbox" className="um-check" checked={pickedViewers.has(v.userId)} onChange={() => togglePick(v.userId)} aria-label={`Select ${v.name}`} />}
                           </span>
                           <div className="pv-vbuyer">
-                            <PvAvatar src={v.user?.imgUrl} name={v.name} anon={v.isAnon} size={50} />
+                            <Avatar src={v.user?.imgUrl} name={v.isAnon ? '?' : v.name} size={38} />
                             <div className="pv-vbuyer-copy">
                               <strong>
                                 <span className="pv-vname">{v.name}</span>
-                                <span className={`pv-reg ${v.isAnon ? 'anon' : 'reg'}`}>{v.isAnon ? 'Anonymous' : 'Registered'}</span>
+                                <Chip tone={v.isAnon ? 'gray' : 'blue'}>{v.isAnon ? 'Anonymous' : 'Registered'}</Chip>
                               </strong>
-                              <span className="pv-vsub">{v.isAnon ? v.anonLabel : (v.email || v.phone || '')}</span>
+                              {v.email && <span>{v.email}</span>}
+                              {v.phone && <span>{v.phone}</span>}
+                              {anonId && <span title={v.visitorId || ''}>{anonId}</span>}
+                              {v.location && <span className="pv-vloc">{v.location}</span>}
                             </div>
                           </div>
-                          <div className="pv-vcell"><label>Visits</label><b>{v.viewCount}</b></div>
-                          <div className="pv-vcell pv-vlast"><label>Last Visit</label><span>{v.lastViewedAt ? formatDate(v.lastViewedAt, true) : '—'}</span></div>
-                          <div className="pv-vcell pv-vacts">
-                            <label>Actions</label>
-                            {v.isAnon && !v.email && !v.phone ? (
-                              <span className="pv-nocontact"><Icon name="info" size={18} /> No contact info</span>
-                            ) : (
-                              <span className="pv-achips">
-                                {v.saved && <span className="pv-ach green"><Icon name="heart" size={14} /> Saved</span>}
-                                {v.msgCount > 0 && <span className="pv-ach"><Icon name="chat" size={14} /> Message ({v.msgCount})</span>}
-                                <span className="pv-ach"><Icon name="tag" size={14} /> Offer ({v.offerCount})</span>
-                                {v.buyBoxMatch && <span className="pv-ach green"><Icon name="trend" size={14} /> Buy Box match</span>}
-                              </span>
-                            )}
-                          </div>
-                          <div className="pv-vcell pv-vint">
-                            <label>Interest</label>
-                            {v.isAnon ? <b className="pv-dash">—</b> : (
-                              <span className={`pv-ring ${v.score >= 70 ? 'hi' : v.score >= 40 ? 'mid' : 'lo'}`} style={{ '--p': Math.max(0, Math.min(100, Number(v.score) || 0)) }} title="Interest score 0-100: visits 10 each (max 30) + saved 15 + Buy Box match 15 + message 15 + offer 25 + viewed within 7 days 5 (+5 within 24h)"><b>{v.score}</b></span>
-                            )}
-                          </div>
-                          <div className="pv-vend">
-                            {renderContactBtns(v)}
-                            <div className="um-actions-wrap" {...menuWrap(`row:${v._id || i}`)}>
-                              <button type="button" className="pv-dots" aria-label="More" onClick={() => setMenuId(menuId === `row:${v._id || i}` ? null : `row:${v._id || i}`)}><Icon name="more" size={18} /></button>
-                              {menuId === `row:${v._id || i}` && (
-                                <div className="um-menu pv-row-menu">
-                                  <button type="button" disabled={!v.userId} onClick={() => { setMenuId(null); navigate(`/admin/users/${v.userId}`) }}>View profile</button>
-                                  <button type="button" disabled={!v.email} onClick={() => { setMenuId(null); navigator.clipboard?.writeText(v.email); showToast('Email copied') }}>Copy email</button>
-                                  <button type="button" disabled={!v.phone} onClick={() => { setMenuId(null); navigator.clipboard?.writeText(v.phone); showToast('Phone copied') }}>Copy phone</button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                          <span className="pv-vnum">{v.viewCount}</span>
+                          <span className="pv-vdate" title={v.lastViewedAt ? formatDate(v.lastViewedAt, true) : ''}>{v.lastViewedAt ? formatDate(v.lastViewedAt, true) : '—'}</span>
+                          <span className="pv-vsignals">
+                            <Chip tone={v.saved ? 'green' : 'gray'}>Saved</Chip>
+                            <Chip tone={v.hasBuyBox ? (v.buyBoxMatch ? 'green' : 'gray') : 'gray'} title={v.hasBuyBox ? '' : 'No Buy Box'}>{v.hasBuyBox ? (v.buyBoxMatch ? 'Matches' : 'No match') : 'No Buy Box'}</Chip>
+                            <Chip tone={v.messaged ? 'green' : 'gray'}>Message</Chip>
+                            <Chip tone={v.offered ? 'green' : 'gray'}>Offer</Chip>
+                          </span>
+                          <span className="pv-ring" style={{ '--p': Math.max(0, Math.min(100, Number(v.score) || 0)) }} title="Interest score"><b>{v.score}</b></span>
+                          <span className="pv-vactions">
+                            {v.userId && <ActionButton size="sm" onClick={() => navigate(`/admin/users/${v.userId}`)}>Profile</ActionButton>}
+                            {v.userId && v.email && <ActionButton size="sm" onClick={() => setCompose({ kind: 'email', users: [{ id: v.userId, name: v.name }] })}>Email</ActionButton>}
+                            {v.userId && v.phone && <ActionButton size="sm" onClick={() => setCompose({ kind: 'sms', users: [{ id: v.userId, name: v.name }] })}>SMS</ActionButton>}
+                            {v.userId && <ActionButton size="sm" onClick={() => navigate(`/admin/chats?user=${v.userId}`)}>Chat</ActionButton>}
+                            {v.isAnon && <span className="um-muted" style={{ fontSize: 11.5 }}>Not logged in, no contact info</span>}
+                          </span>
                         </div>
                       )
                     })}
                   </div>
                 )}
-                <div className="pv-mfoot">Showing {viewersShown.length === 0 ? 0 : 1}–{viewersShown.length} of {viewers.length}</div>
-              </>
-            )}
-
-            {modalTab === 'timeline' && (
-              <div className="pv-timeline">
-                {activityLoading ? (
-                  <div className="pv-empty-sm">Loading activity…</div>
-                ) : timelineGroups.length === 0 ? (
-                  <div className="pv-empty-sm"><strong>No activity yet</strong>Views, saves, messages and offers on this listing appear here.</div>
-                ) : timelineGroups.map((g) => (
-                  <div className="pv-tl-group" key={g.key}>
-                    <h5>{g.key}</h5>
-                    {g.items.map((a, i) => {
-                      const t = TL[a.type] || TL.view
-                      const d = a.detail || {}
-                      const bits = []
-                      if (a.type === 'view') {
-                        bits.push(`via ${(SOURCE_META[d.source]?.label) || cap(d.source)}`)
-                        if (d.durationSec) bits.push(`${formatDuration(d.durationSec)} on page`)
-                        if (d.location) bits.push(d.location)
-                      }
-                      if (d.preview) bits.push(`“${d.preview}”`)
-                      return (
-                        <div className="pv-tl-item" key={`${a.type}-${a.at}-${i}`}>
-                          <span className={`pv-tl-ic t-${t.tone}`}><Icon name={t.icon} size={18} /></span>
-                          <div className="pv-tl-body">
-                            <p><strong>{a.name}</strong> {t.text}</p>
-                            {bits.length > 0 && <span>{bits.join(' · ')}</span>}
-                          </div>
-                          <time>{new Date(a.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</time>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ))}
               </div>
             )}
-          </div>
+          </>
         )}
       </Modal>
 
       {compose && (
-        <ContactModal kind={compose.kind} users={compose.users} busy={sending} onClose={() => setCompose(null)} onSend={sendContact} />
+        <ContactModal
+          kind={compose.kind}
+          users={compose.users}
+          busy={sending}
+          onClose={() => setCompose(null)}
+          onSend={sendContact}
+        />
       )}
 
       {toast && <div className="um-toast" role="status">{toast}</div>}
