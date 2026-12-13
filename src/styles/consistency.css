@@ -277,13 +277,13 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
   .admin-content .paq-table-wrap { overflow-x: auto !important; overscroll-behavior-x: contain; }
   .admin-content table.paq-table { width: 100% !important; min-width: 1130px !important; table-layout: fixed; }
   .admin-content .paq-table th:nth-child(1) { width: 40px; }
-  .admin-content .paq-table th:nth-child(2) { width: 88px; }
+  .admin-content .paq-table th:nth-child(2) { width: 96px; }
   .admin-content .paq-table th:nth-child(3) { width: 200px; }
-  .admin-content .paq-table th:nth-child(4) { width: 116px; }
-  .admin-content .paq-table th:nth-child(5) { width: 126px; }
-  .admin-content .paq-table th:nth-child(6) { width: 160px; }
+  .admin-content .paq-table th:nth-child(4) { width: 108px; }
+  .admin-content .paq-table th:nth-child(5) { width: 120px; }
+  .admin-content .paq-table th:nth-child(6) { width: 152px; }
   .admin-content .paq-table th:nth-child(7) { width: 78px; }
-  .admin-content .paq-table th:nth-child(8) { width: 96px; }
+  .admin-content .paq-table th:nth-child(8) { width: 104px; }
   .admin-content .paq-table th:nth-child(9) { width: 52px; }
   .admin-content .paq-table th:nth-child(10) { width: 44px; }
   .admin-content .paq-table th:nth-child(11) { width: 86px; }
