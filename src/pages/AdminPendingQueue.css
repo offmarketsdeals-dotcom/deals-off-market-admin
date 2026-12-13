@@ -323,11 +323,11 @@
 
 .paq-table {
   width: 100%;
-  min-width: 1120px;
+  min-width: 1480px;
   text-align: left;
   border-collapse: collapse;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .paq-table thead tr {
@@ -356,7 +356,14 @@
   vertical-align: middle;
 }
 
-.paq-table td:first-child { padding: 10px 8px 10px 16px; }
+.paq-table td:first-child { padding: 14px 8px 14px 16px; }
+.paq-table td { padding-top: 14px; padding-bottom: 14px; }
+.paq-table th:nth-child(2) { min-width: 120px; }
+.paq-table th:nth-child(3) { min-width: 260px; }
+.paq-table th:nth-child(4) { min-width: 150px; }
+.paq-table th:nth-child(5) { min-width: 190px; }
+.paq-table th:nth-child(6) { min-width: 270px; }
+.paq-table th:nth-child(8) { min-width: 130px; }
 .paq-table td:last-child { padding-right: 20px; }
 .paq-table tbody tr:last-child td { border-bottom: 0; }
 .paq-table td.nw { white-space: nowrap; }
@@ -377,38 +384,38 @@
 .paq-convid { font-weight: 700; color: #1D4ED8; }
 .paq-table tbody tr:hover .paq-convid { text-decoration: underline; }
 
-.paq-user { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.paq-user { display: flex; align-items: center; gap: 12px; min-width: 240px; }
 .paq-user > div { min-width: 0; display: flex; flex-direction: column; }
 
 .paq-user strong {
   font-weight: 700;
-  font-size: 13px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 18px;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 170px;
+  max-width: 240px;
 }
 
 .paq-email {
   display: block;
   font-style: normal;
-  font-size: 11px;
-  line-height: 14px;
-  color: var(--s600);
+  font-size: 12px;
+  line-height: 16px;
+  color: #475569;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 170px;
+  max-width: 240px;
 }
 
-.paq-tag { display: block; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--s600); }
+.paq-tag { display: block; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--s600); }
 .paq-tag.vip { color: #B45309; font-weight: 700; }
 
 .paq-av {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -427,9 +434,10 @@
 .paq-chip {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
+  white-space: nowrap;
   line-height: 16px;
   font-weight: 700;
   background: var(--s100);
@@ -437,12 +445,12 @@
   border: 1px solid var(--s200);
 }
 
-.paq-prop { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.paq-prop { display: flex; align-items: center; gap: 8px; min-width: 180px; }
 
 .paq-prop span:not(.paq-prop-thumb) {
   font-weight: 500;
   color: var(--s800);
-  max-width: 130px;
+  max-width: 170px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -465,13 +473,13 @@
 
 .paq-dash { color: var(--s400); }
 
-.paq-subject { min-width: 190px; }
+.paq-subject { min-width: 260px; }
 
 .paq-subject strong {
   display: block;
   font-weight: 600;
   color: var(--ink);
-  max-width: 230px;
+  max-width: 340px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -480,9 +488,9 @@
 .paq-subject em {
   display: block;
   font-style: normal;
-  font-size: 11px;
-  line-height: 15px;
-  color: var(--s600);
+  font-size: 12px;
+  line-height: 16px;
+  color: #475569;
   margin-top: 1px;
 }
 
