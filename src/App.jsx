@@ -8,7 +8,8 @@ import AdminUserProfile from './pages/AdminUserProfile'
 import AdminProperties from './pages/AdminProperties'
 import AdminPropertyInsights from './pages/AdminPropertyInsights'
 import AdminViews from './pages/AdminViews'
-import AdminEmailReport from './pages/AdminEmailReport'
+import AdminEmailActivity from './pages/AdminEmailActivity'
+import AdminCampaigns from './pages/AdminCampaigns'
 import AdminSmsReport from './pages/AdminSmsReport'
 import AdminPendingQueue from './pages/AdminPendingQueue'
 import AdminChats from './pages/AdminChats'
@@ -57,7 +58,8 @@ function App() {
         <Route path="properties" element={<AdminProperties />} />
         <Route path="properties/:propertyId/insights" element={<AdminPropertyInsights />} />
         <Route path="views" element={<AdminViews />} />
-        <Route path="email" element={<AdminEmailReport />} />
+        <Route path="email" element={<AdminEmailActivity />} />
+        <Route path="campaigns" element={<AdminCampaigns />} />
         <Route path="sms" element={<AdminSmsReport />} />
         <Route path="pending" element={<AdminPendingQueue />} />
         <Route path="chats" element={<AdminChats />} />

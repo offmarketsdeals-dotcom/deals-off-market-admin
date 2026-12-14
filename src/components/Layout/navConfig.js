@@ -45,7 +45,8 @@ export const NAV_SECTIONS = [
     icon: 'chats',
     items: [
       { path: '/admin/chats', label: 'User Chats', icon: 'chats' },
-      { path: '/admin/email', label: 'Email Logs', icon: 'email' },
+      { path: '/admin/email', label: 'Email Activity', icon: 'email' },
+      { path: '/admin/campaigns', label: 'Campaigns', icon: 'campaign' },
       { path: '/admin/sms', label: 'SMS Logs', icon: 'sms' },
     ],
   },
