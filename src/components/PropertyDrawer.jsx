@@ -705,8 +705,19 @@ const PropertyDrawer = ({
                   </Select>
               </div>
 
+              {viewerRange === 'all' && viewerRows.length > 0 && Number(num.views) > viewerRows.reduce((n, v) => n + (v.viewCount || 0), 0) ? (
+                <p className="pdr-view-gap">{viewerRows.reduce((n, v) => n + (v.viewCount || 0), 0).toLocaleString()} of {Number(num.views).toLocaleString()} total views have visitor details. The rest have no saved visitor.</p>
+              ) : null}
+
               {viewers.isLoading ? <div className="pdr-empty">Loading viewers…</div>
-                : shownViewers.length === 0 ? <div className="pdr-empty">No viewers recorded{viewerRange !== 'all' ? ' in this period' : ' yet'}.</div>
+                : shownViewers.length === 0 ? (
+                  <div className="pdr-empty">
+                    No viewers recorded{viewerRange !== 'all' ? ' in this period' : ' yet'}.
+                    {viewerRange === 'all' && Number(num.views) > 0 ? (
+                      <span className="pdr-empty-note">This listing has {Number(num.views).toLocaleString()} total views, but none of them has visitor details (who viewed) saved, so there is nobody to list.</span>
+                    ) : null}
+                  </div>
+                )
                 : (
                   <div className="pdr-viewlist">
                     {shownViewers.map((v) => {

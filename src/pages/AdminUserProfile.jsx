@@ -24,6 +24,7 @@ import {
 } from '../utils/userAdmin'
 import { Select } from '../components/ui'
 import config from '../api/config'
+import { CreateBuyBoxModal } from './AdminBuyBoxes'
 import { capitalizeWords } from '../utils/formatName'
 import './AdminUserProfile.css'
 
@@ -110,6 +111,7 @@ const AdminUserProfile = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
   const [modal, setModal] = useState(null)
+  const [buyBoxOpen, setBuyBoxOpen] = useState(false)
   const [editDraft, setEditDraft] = useState({ name: '', email: '', phone: '', role: 'Buyer' })
   const [planDraft, setPlanDraft] = useState('Premium')
   const [creditDraft, setCreditDraft] = useState('100')
@@ -417,6 +419,14 @@ const AdminUserProfile = () => {
 
   return (
     <div className="udp">
+      {buyBoxOpen && user && (
+        <CreateBuyBoxModal
+          initialUser={{ _id: user._id, name: user.name, email: user.email }}
+          onClose={() => setBuyBoxOpen(false)}
+          onToast={showToast}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: adminQueryKeys.userDetails(userId) })}
+        />
+      )}
       <div className="udp-head">
         <div className="udp-head-main">
           <nav className="udp-crumbs" aria-label="Breadcrumb">
@@ -675,12 +685,9 @@ const AdminUserProfile = () => {
                     <button
                       type="button"
                       className="udp-btn amber-outline"
-                      onClick={() => {
-                        setModal('impersonate')
-                        showToast('Continue as this buyer, then open My Buy Box on the site to set real criteria.')
-                      }}
+                      onClick={() => setBuyBoxOpen(true)}
                     >
-                      {L.plus(14)} Create Buy Box
+                      {L.plus(14)} {buybox ? 'Edit Buy Box' : 'Create Buy Box'}
                     </button>
                     <button type="button" className="udp-btn white" onClick={() => navigate('/admin/properties')}>
                       Send Off-Market Deal
@@ -800,12 +807,19 @@ const AdminUserProfile = () => {
 
       {tab === 'buyboxes' && (
         !buybox
-          ? emptyCard('blue', L.target(24), 'Saved Buy Boxes (0)', 'This buyer has not saved a Buy Box yet. Once they do, it will appear here.')
+          ? (
+            <>
+              {emptyCard('blue', L.target(24), 'Saved Buy Boxes (0)', 'This buyer has not saved a Buy Box yet. Create one for them, or it will appear here once they save one.')}
+              <div className="udp-empty-actions" style={{ justifyContent: 'center', marginTop: 12 }}>
+                <button type="button" className="udp-btn amber-outline" onClick={() => setBuyBoxOpen(true)}>{L.plus(14)} Create Buy Box</button>
+              </div>
+            </>
+          )
           : (
             <section className="udp-card udp-tabcard">
               <div className="udp-card-head bordered">
                 <h3>Saved Buy Boxes (1)</h3>
-                <span className="udp-sub">Buyer criteria</span>
+                <button type="button" className="udp-btn amber-outline" onClick={() => setBuyBoxOpen(true)}>{L.plus(14)} Edit Buy Box</button>
               </div>
               <div className="udp-kvlist">
                 {buyboxFields.map(([key, val]) => (

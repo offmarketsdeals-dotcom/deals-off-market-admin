@@ -156,15 +156,47 @@ const emptyCriteria = () => ({
   frequency: 'instant',
 })
 
-function CreateBuyBoxModal({ onClose, onToast }) {
+export function CreateBuyBoxModal({ onClose, onToast, initialUser = null, onSaved }) {
   const { apiCall } = useApiCall()
   const queryClient = useQueryClient()
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(initialUser ? 2 : 1)
   const [q, setQ] = useState('')
-  const [picked, setPicked] = useState(null)
+  const [picked, setPicked] = useState(initialUser)
   const [form, setForm] = useState(emptyCriteria)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+
+  // Editing an existing Buy Box: load the buyer's saved criteria into the form.
+  const { data: existing } = useQuery({
+    queryKey: ['admin', 'users', 'buybox-prefill', initialUser?._id],
+    queryFn: () => apiCall(`/admin/users/${initialUser._id}`),
+    enabled: Boolean(initialUser?._id),
+    staleTime: 0,
+  })
+  const prefilled = useRef(false)
+  useEffect(() => {
+    const b = existing?.data?.buybox
+    if (!b || prefilled.current) return
+    prefilled.current = true
+    const loc = (b.locations || [])[0]?.address || {}
+    const s = (v) => (v == null ? '' : String(v))
+    setForm((f) => ({
+      ...f,
+      city: loc.city || '',
+      state: loc.state || '',
+      country: loc.country || f.country,
+      zipCodes: (b.zipCodes || []).join(', '),
+      minPrice: s(b.minPrice), maxPrice: s(b.maxPrice),
+      beds: s(b.beds), bath: s(b.bath),
+      minSqFeet: s(b.minSqFeet), maxSqFeet: s(b.maxSqFeet),
+      minYear: s(b.minYear), maxYear: s(b.maxYear),
+      propertyType: Array.isArray(b.propertyType) ? b.propertyType : [],
+      status: b.status || f.status,
+      emailAlerts: b.notificationPrefs?.email ?? f.emailAlerts,
+      smsAlerts: b.notificationPrefs?.sms ?? f.smsAlerts,
+      frequency: b.notificationPrefs?.frequency || f.frequency,
+    }))
+  }, [existing])
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'users', 'create-buybox'],
@@ -259,6 +291,8 @@ function CreateBuyBoxModal({ onClose, onToast }) {
       })
       const matches = res?.data?.matchCount
       await queryClient.invalidateQueries({ queryKey: ['admin', 'buyboxes'] })
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      if (onSaved) onSaved()
       onToast(
         matches == null
           ? `Buy Box saved for ${picked.name || picked.email}`

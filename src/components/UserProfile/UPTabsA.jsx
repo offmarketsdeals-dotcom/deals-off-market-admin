@@ -44,7 +44,7 @@ export const OverviewTab = ({ user, act }) => {
   const sum = data?.data
   const bb = sum?.buybox
   const paused = user.status === 'paused' || user.status === 'suspended'
-  const showBuyBox = bb || ['Buyer', 'Investor'].includes(user.role)
+  const showBuyBox = true
 
   const quick = [
     paused
@@ -103,9 +103,9 @@ export const OverviewTab = ({ user, act }) => {
               <span className="up-sub">{isLoading ? 'Loading…' : 'No Buy Box created yet'}</span>
             )}
           </div>
-          {bb && (
+          {!isLoading && (
             <button type="button" className="up-btn gold-o" onClick={() => act('editBuyBox')}>
-              Edit Buy Box
+              {bb ? 'Edit Buy Box' : 'Create Buy Box'}
             </button>
           )}
         </div>
@@ -334,19 +334,19 @@ export const PropertiesTab = ({ user, go, act }) => {
         </div>
       </div>
 
-      {bb && (
+      {(
         <>
           <h3 className="up-section">Buy Box &amp; Acquisition Criteria</h3>
           <div className="up-card">
             <div className="up-bb-top">
               <b>Buy Box Status</b>
-              <b>{bb.complete ? 'Complete' : 'Incomplete'} ({bb.completion}% Criteria Met)</b>
+              <b>{bb ? `${bb.complete ? 'Complete' : 'Incomplete'} (${bb.completion}% Criteria Met)` : 'No Buy Box yet'}</b>
             </div>
-            <div className="up-bar"><i style={{ width: `${bb.completion}%` }} /></div>
-            {bb.summary ? <p className="up-bb-sum">{bb.summary}</p> : null}
+            <div className="up-bar"><i style={{ width: `${bb ? bb.completion : 0}%` }} /></div>
+            {bb?.summary ? <p className="up-bb-sum">{bb.summary}</p> : null}
             <div className="up-bb-actions">
               <button type="button" className="up-btn gold wide" onClick={() => act('editBuyBox')}>
-                <UPIcon name="plus" size={14} stroke={2.4} /> Edit Buy Box Criteria
+                <UPIcon name="plus" size={14} stroke={2.4} /> {bb ? 'Edit Buy Box Criteria' : 'Create Buy Box'}
               </button>
               <button type="button" className="up-btn ghost wide" onClick={() => act('matchAlert')} disabled={d.dealAlertsEnabled}>
                 <UPIcon name="bell" size={15} /> {d.dealAlertsEnabled ? 'Match Alerts On' : 'Create Match Alert'}

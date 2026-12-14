@@ -24,6 +24,7 @@ import {
   money,
   formatDate,
 } from '../utils/userAdmin'
+import { CreateBuyBoxModal } from './AdminBuyBoxes'
 import UserProfileTabs from '../components/UserProfile/UserProfileTabs'
 import UPDialogs from '../components/UserProfile/UPDialogs'
 import { KpiGrid, KpiCard, Select } from '../components/ui'
@@ -101,6 +102,7 @@ const AdminUsers = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
   const [modal, setModal] = useState(null)
+  const [buyBoxFor, setBuyBoxFor] = useState(null)
   const [activeKpi, setActiveKpi] = useState(null)
   const [addUserOpen, setAddUserOpen] = useState(false)
   const [addUserDraft, setAddUserDraft] = useState({
@@ -568,7 +570,7 @@ const AdminUsers = () => {
   // Actions fired from inside the profile tabs
   const drawerAct = (id) => {
     if (!drawerUser) return
-    if (id === 'editBuyBox') navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)
+    if (id === 'editBuyBox') setBuyBoxFor(drawerUser)
     else if (id === 'openActivity') setDrawerTab('activity')
     else if (id === 'matchAlert') setModal({ type: 'matchAlert', user: drawerUser })
     else if (id === 'newMessage') setModal({ type: 'newMessage', user: drawerUser })
@@ -842,6 +844,15 @@ const AdminUsers = () => {
         )}
       </AdminDrawer>
 
+      {buyBoxFor && (
+        <CreateBuyBoxModal
+          key={buyBoxFor._id}
+          initialUser={buyBoxFor}
+          onClose={() => setBuyBoxFor(null)}
+          onToast={showToast}
+          onSaved={() => { refetchAll() }}
+        />
+      )}
       <UPDialogs
         modal={modal && ['status', 'delete', 'sendEmail', 'sendSms', 'newMessage', 'matchAlert', 'verifyEmail', 'confirm'].includes(modal.type) ? modal : null}
         onClose={() => setModal(null)}

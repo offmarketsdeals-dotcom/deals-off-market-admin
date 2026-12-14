@@ -440,3 +440,17 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 @media (max-width: 900px) {
   .admin-content .ui-table-scroll.ui-table-scroll { max-height: none; overflow-y: visible !important; }
 }
+
+/* Listing Insights: every row of cards ends on the same line (no big card next to a small one). */
+@media (min-width: 1101px) {
+  .li-lower { align-items: stretch; }
+  .li-main-col > .li-trio { flex: 1 1 auto; align-items: stretch; }
+  .li-main-col > .li-trio > * { height: 100%; }
+  .li-rail > :last-child { flex: 1 1 auto; }
+  .li-mid, .li-extra { align-items: stretch; }
+  .li-mid > *, .li-extra > * { height: 100%; }
+}
+
+/* Viewers tab: explain a total that has no visitor details. */
+.pdr-empty-note { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: #5B6472; max-width: 34ch; margin-left: auto; margin-right: auto; }
+.pdr-view-gap { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: #5B6472; }
