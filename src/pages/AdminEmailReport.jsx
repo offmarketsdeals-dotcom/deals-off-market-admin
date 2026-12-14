@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KpiGrid, KpiCard, Select } from '../components/ui'
+import { KpiGrid, KpiCard, Select, TableScroll } from '../components/ui'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
@@ -714,7 +714,7 @@ const AdminEmailReport = () => {
               <h3>All Campaigns <em>({filteredCampaigns.length})</em></h3>
               <div className="emc-search">
                 <input
-                  placeholder="Search campaigns…"
+                  placeholder="Search campaigns…" aria-label="Search campaigns"
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1) }}
                 />
@@ -728,7 +728,7 @@ const AdminEmailReport = () => {
             ) : pageItems.length === 0 ? (
               <div className="emc-empty">No campaigns found</div>
             ) : (
-              <div className="emc-table-wrap">
+              <TableScroll className="emc-table-wrap">
                 <table className="emc-table">
                   <thead>
                     <tr>
@@ -834,7 +834,7 @@ const AdminEmailReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
 
             <div className="emc-pager">
@@ -947,7 +947,7 @@ const AdminEmailReport = () => {
               const list = raw.filter((r) => !hiddenRecipientIds.has(r._id))
               if (list.length === 0) return <div className="emc-empty">No recipient activity yet</div>
               return (
-              <div className="emc-table-wrap">
+              <TableScroll className="emc-table-wrap">
                 <table className="emc-table recipients">
                   <thead>
                     <tr>
@@ -1010,7 +1010,7 @@ const AdminEmailReport = () => {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               )
             })()}
           </section>
@@ -1381,7 +1381,7 @@ const AdminEmailReport = () => {
                 <input
                   value={createDraft.name}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, name: e.target.value }))}
-                  placeholder="e.g. Cleveland Cash Buyers — March"
+                  placeholder="e.g. Cleveland Cash Buyers — March" aria-label="e.g. Cleveland Cash Buyers — March"
                 />
               </label>
               <label>
@@ -1389,7 +1389,7 @@ const AdminEmailReport = () => {
                 <input
                   value={createDraft.subject}
                   onChange={(e) => setCreateDraft((d) => ({ ...d, subject: e.target.value }))}
-                  placeholder="Email subject"
+                  placeholder="Email subject" aria-label="Email subject"
                 />
               </label>
               <label>

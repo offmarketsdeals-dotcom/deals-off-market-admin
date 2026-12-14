@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApiCall } from '../hooks/useApiCall'
 import { useImpersonateAdminUser } from '../hooks/useAdminQueries'
-import { ImageWithPlaceholder } from '../components/ui'
+import { ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
 import config from '../api/config'
 import './AdminPages.css'
 import './AdminBuyBoxes.css'
@@ -292,7 +292,7 @@ function CreateBuyBoxModal({ onClose, onToast }) {
           <>
             <label>
               Search buyers
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" autoFocus />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" aria-label="Name or email" autoFocus />
             </label>
             <div className="bb-create-list" role="listbox" aria-label="Buyers">
               {isLoading && <p className="bb-hint">Loading buyers…</p>}
@@ -334,19 +334,19 @@ function CreateBuyBoxModal({ onClose, onToast }) {
             <div className="bb-create-grid">
               <label>
                 City
-                <input value={form.city} onChange={(e) => setField('city', e.target.value)} placeholder="e.g. Cleveland" />
+                <input value={form.city} onChange={(e) => setField('city', e.target.value)} placeholder="e.g. Cleveland" aria-label="e.g. Cleveland" />
               </label>
               <label>
                 State
-                <input value={form.state} onChange={(e) => setField('state', e.target.value)} placeholder="e.g. OH" />
+                <input value={form.state} onChange={(e) => setField('state', e.target.value)} placeholder="e.g. OH" aria-label="e.g. OH" />
               </label>
               <label>
                 Country
-                <input value={form.country} onChange={(e) => setField('country', e.target.value)} placeholder="USA" />
+                <input value={form.country} onChange={(e) => setField('country', e.target.value)} placeholder="USA" aria-label="USA" />
               </label>
               <label className="span-2">
                 ZIP codes
-                <input value={form.zipCodes} onChange={(e) => setField('zipCodes', e.target.value)} placeholder="44101, 44102" />
+                <input value={form.zipCodes} onChange={(e) => setField('zipCodes', e.target.value)} placeholder="44101, 44102" aria-label="44101, 44102" />
               </label>
               <label>
                 Min price
@@ -382,19 +382,19 @@ function CreateBuyBoxModal({ onClose, onToast }) {
               </label>
               <label>
                 Occupancy
-                <select value={form.status} onChange={(e) => setField('status', e.target.value)}>
+                <Select value={form.status} onChange={(e) => setField('status', e.target.value)}>
                   <option value="Either">Either</option>
                   <option value="Vacant">Vacant</option>
                   <option value="Occupied">Occupied</option>
-                </select>
+                </Select>
               </label>
               <label>
                 Alert frequency
-                <select value={form.frequency} onChange={(e) => setField('frequency', e.target.value)}>
+                <Select value={form.frequency} onChange={(e) => setField('frequency', e.target.value)}>
                   <option value="instant">Instant</option>
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>
-                </select>
+                </Select>
               </label>
             </div>
 
@@ -454,7 +454,7 @@ function ComposeModal({ kind, count, capabilities, onClose, onSend, busy, defaul
         {isEmail && (
           <label>
             Subject
-            <input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" autoFocus />
+            <input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" aria-label="Subject" autoFocus />
           </label>
         )}
         <label>
@@ -911,27 +911,27 @@ export default function AdminBuyBoxes() {
           />
         </div>
         <div className="bb-filter-row">
-          <select className="bb-field" value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+          <Select className="bb-select" value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
             <option value="">All states</option>
             {(d?.facets?.states || []).map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-          <select className="bb-field" value={propertyType} onChange={(e) => setPropertyType(e.target.value)} aria-label="Property type">
+          </Select>
+          <Select className="bb-select" value={propertyType} onChange={(e) => setPropertyType(e.target.value)} aria-label="Property type">
             <option value="">All property types</option>
             {(d?.facets?.propertyTypes || []).map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-          <select className="bb-field" value={matches} onChange={(e) => setMatches(e.target.value)} aria-label="Matches">
+          </Select>
+          <Select className="bb-select" value={matches} onChange={(e) => setMatches(e.target.value)} aria-label="Matches">
             <option value="">Matches: All</option>
             <option value="has">🔥 Has Matches (&gt;0)</option>
             <option value="zero">0 Matches</option>
-          </select>
+          </Select>
           <input className="bb-field w-price" type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Min $" aria-label="Minimum price" />
           <input className="bb-field w-price" type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Max $" aria-label="Maximum price" />
-          <select className="bb-field" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Occupancy">
+          <Select className="bb-select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Occupancy">
             <option value="">Any occupancy</option>
             <option value="vacant">Vacant</option>
             <option value="occupied">Occupied</option>
             <option value="either">Either</option>
-          </select>
+          </Select>
           <button type="button" className="bb-reset" onClick={resetFilters} disabled={!hasFilters}>Reset Filters</button>
         </div>
       </div>
@@ -1022,7 +1022,7 @@ export default function AdminBuyBoxes() {
 
       <div className="bb-card">
         {error && <p className="bb-warn bb-card-warn">Could not load buy boxes: {error.message}</p>}
-        <div className="bb-scroll">
+        <TableScroll className="bb-scroll">
           <div className="bb-list" role="table" aria-label="Buy boxes">
             <div className="bb-row bb-head" role="row">
               <span role="columnheader"><input type="checkbox" checked={pageAllSelected} onChange={togglePage} aria-label="Select all on this page" /></span>
@@ -1116,7 +1116,7 @@ export default function AdminBuyBoxes() {
               )
             })}
           </div>
-        </div>
+        </TableScroll>
 
         <div className="bb-pager">
           <div>

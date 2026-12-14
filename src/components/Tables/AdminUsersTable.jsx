@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, timeAgo } from '../../utils/userAdmin'
-import { Select } from '../ui'
+import { Select, TableScroll } from '../ui'
 
 const MENU = [
   {
@@ -12,6 +12,7 @@ const MENU = [
       { id: 'suspend', label: 'Suspend Account', danger: true },
       { id: 'reactivate', label: 'Reactivate Account' },
       { id: 'impersonate', label: 'Login as User (Impersonate)' },
+      { id: 'delete', label: 'Delete User', danger: true },
     ],
   },
   {
@@ -136,7 +137,7 @@ const AdminUsersTable = ({
 
   return (
     <div id="um-users-table" className="um-table-card um-users-table-card">
-      <div className="um-users-table-wrap">
+      <TableScroll className="um-users-table-wrap">
         <table className="um-table um-users-table">
           <thead>
             <tr>
@@ -205,6 +206,7 @@ const AdminUsersTable = ({
                         <div className="um-user-copy">
                           <strong>{u.name || 'Unnamed user'}</strong>
                           <span>{u.email || '—'}</span>
+                          {u.phone ? <span className="um-user-phone">{u.phone}</span> : null}
                         </div>
                       </div>
                     </td>
@@ -282,7 +284,7 @@ const AdminUsersTable = ({
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <div className="um-pager">
         <div className="um-pager-info">

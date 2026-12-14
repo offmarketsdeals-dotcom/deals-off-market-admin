@@ -537,3 +537,22 @@
   .ds-listing-meta { gap: 8px; }
   .ds-seller-stats { gap: 12px; }
 }
+
+/* Custom date range inputs (shown when "Custom range" is selected) */
+.ds-date-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ds-date-custom i { font-style: normal; color: #94A3B8; font-size: 12px; }
+.ds-date-custom input {
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--ds-card);
+  border: 1px solid var(--ds-border);
+  box-shadow: var(--ds-shadow);
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  font-family: inherit;
+}

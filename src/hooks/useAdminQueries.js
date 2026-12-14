@@ -13,7 +13,7 @@ export const adminQueryKeys = {
   propertyQuestions: (propertyId) => ['admin', 'propertyQuestions', propertyId],
   propertyOffers: (propertyId) => ['admin', 'propertyOffers', propertyId],
   viewsOverview: (page, limit) => ['admin', 'views', page, limit],
-  controlCenter: () => ['admin', 'controlCenter'],
+  controlCenter: (range) => (range ? ['admin', 'controlCenter', range] : ['admin', 'controlCenter']),
   emailLogs: (metric, page, limit) => ['admin', 'emailLogs', metric, page, limit],
   smsStats: (days) => ['admin', 'smsStats', days],
   smsLogs: (page, limit, filters) => ['admin', 'smsLogs', page, limit, filters],
@@ -124,12 +124,22 @@ export const useAdminPropertyOffers = (propertyId, enabled = true) => {
   });
 };
 
-export const useAdminControlCenter = () => {
+// range: { key: '7d'|'30d'|'90d'|'mtd'|'qtd'|'ytd'|'custom', from?, to? } (from/to = YYYY-MM-DD for custom).
+// Omit for the backend default (last 7 days).
+export const useAdminControlCenter = (range) => {
+  const params = new URLSearchParams();
+  if (range?.key) params.set('range', range.key);
+  if (range?.key === 'custom') {
+    if (range.from) params.set('from', range.from);
+    if (range.to) params.set('to', range.to);
+  }
+  const qs = params.toString();
   return useQuery({
-    queryKey: adminQueryKeys.controlCenter(),
-    queryFn: createQueryFetcher('/admin/control-center'),
+    queryKey: adminQueryKeys.controlCenter(qs || null),
+    queryFn: createQueryFetcher(`/admin/control-center${qs ? `?${qs}` : ''}`),
     staleTime: 60 * 1000,
     retry: 1,
+    placeholderData: (prev) => prev,
   });
 };
 

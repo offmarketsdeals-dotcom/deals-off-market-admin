@@ -115,3 +115,328 @@ td > input[type="checkbox"], th > input[type="checkbox"] { display: block; margi
     padding-right: max(28px, calc((100% - 1640px) / 2)) !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Accessibility and readability layer (product review pass)
+------------------------------------------------------------------- */
+
+/* Visible keyboard focus everywhere. The old global `button { outline: none }`
+   hid it; mouse clicks never show this ring, keyboard users always do. */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+select:focus-visible,
+summary:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--ui-gold, #B68A37);
+  outline-offset: 2px;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ui-gold, #B68A37);
+  outline-offset: 1px;
+}
+.admin-content:focus { outline: none; }
+
+/* Skip link: first tab stop, visible only when focused. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #111827;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 0.15s ease;
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* Text that was too faint to read (contrast under 4.5:1). */
+.ds-kpi-sub, .pm-kpi-sub, .ui-kpi-sub, .bb-kpi-sub, .um-kpi-sub, .chm-kpi-sub { color: #5B6472 !important; }
+.ds-kpi.k-sky .ds-kpi-sub, .ds-kpi.k-amber .ds-kpi-sub { color: #047857 !important; }
+.um-table th, .pm-table th, .pv-table th, .paq-table th, .chm-table th, .emc-table th, .smsa-table th { color: #475467 !important; }
+.pm-table th, .smsa-table th { font-size: 11px !important; }
+.paq-dash, .um-dash, .pm-dash, .pv-dash { color: #6B7280 !important; }
+.bb-open, .chm-thread-time { color: #5B6472 !important; }
+.bb-matchpill.zero { color: #6B7280 !important; }
+
+/* Nothing below 11px. */
+.ds-kpi-label, .pm-kpi-label, .ds-pill, .pm-pill .count { font-size: 11px; }
+
+/* Small controls get a comfortable hit area without changing how they look. */
+.sidebar-collapse { width: 32px; height: 32px; }
+.ds-link, .chm-crumb button, .chm-link, .udp-crumb, .emc-aud { min-height: 28px; display: inline-flex; align-items: center; }
+.pm-pill { min-height: 32px; }
+input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px; height: 18px; }
+
+/* Phones: stat labels wrap instead of being cut off ("Properties Visite…"). */
+@media (max-width: 640px) {
+  .ds-kpi-label, .pm-kpi-label, .chm-kpi-label, .ui-kpi-label {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.25;
+  }
+  .ds-kpi-sub, .pm-kpi-sub, .chm-kpi-sub, .ui-kpi-sub {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+
+/* Respect "reduce motion" everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Declutter: on laptop widths the Email Logs side rail steals a third of the
+   table. Below 1600px the rail drops under the table as a tidy two-column
+   row, so the campaign table gets the full width and the cards breathe. */
+@media (max-width: 1600px) {
+  .emc-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .emc-rail { position: static !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .emc-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .emc-table:not(.recipients) th, .emc-table:not(.recipients) td { white-space: nowrap; }
+  .emc-table:not(.recipients) th { overflow: visible; text-overflow: clip; }
+}
+@media (max-width: 768px) {
+  .emc-rail { grid-template-columns: 1fr !important; }
+  .emc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Pager: page buttons and the "per page" menu sit on one tidy row. */
+.pm-pager-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.pm-pager-right .um-select, .pm-pager-right .ui-select { width: auto; min-width: 120px; }
+
+/* Relative times ("209 days ago") stay on one line instead of wrapping. */
+.ds-when, .chm-thread-time, .ds-ins-value { white-space: nowrap; flex-shrink: 0; }
+
+/* ------------------------------------------------------------------
+   Table readability: roomier rows, proper line height, and one clear
+   stack per person (name, email, phone) that is never squeezed.
+------------------------------------------------------------------- */
+.um-table td, .pm-table td, .pv-table td, .paq-table td, .chm-table td, .emc-table td, .smsa-table td {
+  padding-top: 16px !important;
+  padding-bottom: 16px !important;
+  line-height: 1.5;
+}
+.um-table th, .pm-table th, .pv-table th, .paq-table th, .emc-table th, .smsa-table th {
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+  line-height: 1.4;
+}
+.um-table td, .pm-table td, .pv-table td { padding-left: 16px; padding-right: 16px; }
+
+/* Person cell: name / email / phone */
+.um-user-cell { gap: 14px; align-items: center; text-align: left; }
+.um-user-copy { gap: 2px; }
+.um-table .um-user-copy strong { font-size: 14px !important; line-height: 1.4 !important; color: #111827; }
+.um-table .um-user-copy span { font-size: 12.5px !important; line-height: 1.45 !important; margin-top: 0 !important; color: #475467; }
+.um-table .um-user-copy span.um-user-phone { color: #667085; font-variant-numeric: tabular-nums; }
+.um-table.um-users-table .uu-col-user { width: 30%; min-width: 260px; }
+.pm-table .pm-col-seller { min-width: 240px; }
+
+.bb-buyer { gap: 14px; }
+.bb-buyer-copy { gap: 2px; }
+.bb-buyer-copy strong { line-height: 1.4 !important; }
+.bb-buyer-email { font-size: 12.5px !important; line-height: 1.45 !important; }
+.bb-buyer-phone { font-size: 12.5px !important; line-height: 1.45 !important; font-variant-numeric: tabular-nums; }
+.bb-item { padding-top: 16px; padding-bottom: 16px; }
+
+.paq-user > div { gap: 2px; }
+.paq-user strong { line-height: 1.4; }
+.paq-email { font-size: 12.5px !important; line-height: 1.45 !important; }
+.paq-tag { line-height: 1.45 !important; }
+.paq-phone { color: #667085 !important; }
+
+/* Property cell: title / address with breathing room */
+.pm-prop { gap: 14px; }
+.pm-prop-copy strong { line-height: 1.4; }
+.pm-prop-copy span { line-height: 1.45; margin-top: 2px; }
+
+/* Long values wrap to a second line instead of being cut to "Dana Ro…". */
+.um-table .um-user-copy strong, .um-table .um-user-copy span { overflow-wrap: anywhere; }
+.paq-subject strong { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
+.paq-subject em { line-height: 1.45; }
+
+/* Pending Approvals: every column stays visible (Assigned, Wait, Msgs, Status, SLA).
+   Instead of squeezing 12 columns into the screen, the table keeps a readable
+   width and scrolls sideways inside its card when the screen is narrower. */
+@media (min-width: 901px) {
+  .admin-content .paq-table-wrap { overflow-x: auto !important; overscroll-behavior-x: contain; }
+  .admin-content table.paq-table { width: 100% !important; min-width: 1130px !important; table-layout: fixed; }
+  .admin-content .paq-table th:nth-child(1) { width: 40px; }
+  .admin-content .paq-table th:nth-child(2) { width: 96px; }
+  .admin-content .paq-table th:nth-child(3) { width: 200px; }
+  .admin-content .paq-table th:nth-child(4) { width: 108px; }
+  .admin-content .paq-table th:nth-child(5) { width: 120px; }
+  .admin-content .paq-table th:nth-child(6) { width: 152px; }
+  .admin-content .paq-table th:nth-child(7) { width: 78px; }
+  .admin-content .paq-table th:nth-child(8) { width: 104px; }
+  .admin-content .paq-table th:nth-child(9) { width: 52px; }
+  .admin-content .paq-table th:nth-child(10) { width: 44px; }
+  .admin-content .paq-table th:nth-child(11) { width: 86px; }
+  .admin-content .paq-table th:nth-child(12) { width: 44px; }
+  .admin-content .paq-table th, .admin-content .paq-table td { padding-left: 8px; padding-right: 8px; }
+  .admin-content .paq-table td:first-child, .admin-content .paq-table th:first-child { padding-left: 14px; }
+  .admin-content .paq-table .paq-chip { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  .admin-content .paq-table th { overflow: visible; text-overflow: clip; white-space: nowrap; }
+  .admin-content .paq-table .paq-user { min-width: 0; }
+  .admin-content .paq-table .paq-prop { min-width: 0; }
+}
+
+/* Properties: owner column needs room for name + full email + phone. */
+.um-table.pm-table .pm-col-prop { width: 26%; }
+.um-table.pm-table .pm-col-seller { width: 27%; }
+.um-table.pm-table.is-sold .pm-col-prop { width: 24%; }
+.um-table.pm-table.is-sold .pm-col-seller { width: 22%; }
+.um-table.pm-table .um-user-copy span { white-space: normal; overflow-wrap: anywhere; }
+
+/* One dropdown look everywhere: every select is the shared Select component. */
+.ui-select-fit { min-width: 168px; }
+.ui-select-fit .ui-select-btn { min-height: 40px; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.bb-select { min-width: 150px; }
+.bb-select .ui-select-btn { min-height: 40px; border-radius: 12px; font-size: 12px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.ds-head-actions .ui-select, .chm-head-actions .ui-select, .paq-head-actions .ui-select { flex-shrink: 0; }
+.chm-pop .ui-select { display: block; width: 100%; margin-top: 6px; }
+.pdr-card-head .ui-select-fit, .up-filters .ui-select-fit { min-width: 140px; }
+.pdr-card-head .ui-select-btn, .up-filters .ui-select-btn { min-height: 34px; font-size: 12px; }
+@media (max-width: 640px) { .ui-select-fit { min-width: 0; } }
+
+/* ------------------------------------------------------------------
+   One control system for every page header (Refresh, Export, Filters,
+   date range, primary action, icon buttons):
+   same height, radius, type, border, hover; one primary colour.
+------------------------------------------------------------------- */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(button, a.ui-btn, a.um-btn, a.li-btn, .ui-select-btn):not(:is(.chm-pop, .um-menu, [role=menu], [role=listbox], .ui-select-list) *) {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid #E1E4EA;
+  background: #fff;
+  color: #1F2937;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(button, a.ui-btn, a.um-btn, a.li-btn, .ui-select-btn):not(:is(.chm-pop, .um-menu, [role=menu], [role=listbox], .ui-select-list) *):hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #D0D5DD;
+  transform: none;
+  filter: none;
+}
+/* The dropdown inside a header keeps its own width, same height as the buttons. */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) .ui-select { min-width: 168px; }
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) .ui-select-btn { justify-content: space-between; }
+
+/* Icon-only buttons (notifications, more) are 40px squares. */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions)
+  :is(button.ds-icon-btn, button.paq-btn-icon, button.icon-only) {
+  width: 40px;
+  padding: 0;
+}
+
+/* Primary action: one colour on every page. */
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(button, a):is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary):not(.x):not(.y) {
+  background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -2px rgba(180, 83, 9, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+:is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+    .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions, .udp-head-actions)
+  :is(button, a):is(.primary, .gold, .bb-btn-gold, .chm-gold, .ui-btn.primary):not(.x):not(.y):hover:not(:disabled) {
+  background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+  border-color: transparent;
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  :is(.ds-head-actions, .um-head-actions, .pm-head-actions, .paq-head-actions, .chm-head-actions,
+      .emc-head-actions, .smsa-head-actions, .bb-header-actions, .li-head-actions) { width: 100%; }
+}
+
+/* KPI cards: label, value and note always start at the same height, whether or not a card has a note line. */
+.um-kpi { justify-content: flex-start; gap: 8px; }
+.um-kpi > :last-child:not(.um-kpi-top) { margin-top: 0; }
+.um-kpi-top { margin-bottom: 2px; }
+
+/* Buy Boxes list: tighter columns so the whole table fits a normal laptop screen without a sideways scrollbar
+   (it only scrolls when the screen is genuinely narrower than the columns need). */
+@media (min-width: 901px) {
+
+  .bb-list { width: 100%; min-width: 1020px; box-sizing: border-box; }
+  .bb-list .bb-row {
+    box-sizing: border-box; column-gap: 14px; padding-left: 16px; padding-right: 18px;
+    grid-template-columns: 16px minmax(150px, 1.3fr) minmax(120px, 1.1fr) minmax(96px, .9fr) minmax(96px, .85fr) minmax(120px, 1.2fr) 88px 98px 88px;
+  }
+}
+
+/* Buy Boxes: on short screens the flex column was squashing the table card to 1px instead of letting the page scroll.
+   Sections keep their natural height and the page scrolls. */
+.bb-page { height: auto; flex-shrink: 0; }
+.bb-page > * { flex-shrink: 0; }
+.bb-card { min-height: min-content; }
+
+/* ------------------------------------------------------------------
+   TableScroll (components/ui): one scroll area for every data table.
+   Capped height, pinned header, sideways scroll only when really needed.
+------------------------------------------------------------------- */
+.admin-content .ui-table-scroll.ui-table-scroll {
+  max-height: var(--ui-table-max, clamp(360px, 70vh, 760px));
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: auto;
+}
+.ui-table-scroll thead th,
+.ui-table-scroll .bb-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: #F8FAFC;
+  box-shadow: inset 0 -1px 0 #E2E8F0;
+}
+/* Phones show tables as stacked cards: let the page scroll instead of a box inside a box. */
+@media (max-width: 900px) {
+  .admin-content .ui-table-scroll.ui-table-scroll { max-height: none; overflow-y: visible !important; }
+}

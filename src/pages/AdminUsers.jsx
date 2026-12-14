@@ -20,12 +20,12 @@ import {
   enrichUser,
   getUserMeta,
   setUserMeta,
-  TAG_OPTIONS,
   trend7d,
   money,
   formatDate,
-  timeAgo,
 } from '../utils/userAdmin'
+import UserProfileTabs from '../components/UserProfile/UserProfileTabs'
+import UPDialogs from '../components/UserProfile/UPDialogs'
 import { KpiGrid, KpiCard, Select } from '../components/ui'
 import { capitalizeWords } from '../utils/formatName'
 import './AdminUsers.css'
@@ -101,7 +101,6 @@ const AdminUsers = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
   const [modal, setModal] = useState(null)
-  const [notesDraft, setNotesDraft] = useState('')
   const [activeKpi, setActiveKpi] = useState(null)
   const [addUserOpen, setAddUserOpen] = useState(false)
   const [addUserDraft, setAddUserDraft] = useState({
@@ -395,13 +394,16 @@ const AdminUsers = () => {
         showToast('Edit mode — update fields in the profile drawer')
         break
       case 'pause':
-        applyAccountStatus(user, 'paused', 'paused')
+        setModal({ type: 'status', user, status: 'paused' })
         break
       case 'suspend':
-        applyAccountStatus(user, 'suspended', 'suspended')
+        setModal({ type: 'status', user, status: 'suspended' })
         break
       case 'reactivate':
-        applyAccountStatus(user, 'active', 'reactivated')
+        setModal({ type: 'status', user, status: 'active' })
+        break
+      case 'delete':
+        setModal({ type: 'delete', user })
         break
       case 'impersonate':
         setModal({ type: 'impersonate', user })
@@ -417,36 +419,32 @@ const AdminUsers = () => {
         break
       case 'payments':
       case 'invoices':
-        navigate(`/admin/users/${user._id}?tab=financial`)
+        setDrawerUser(user)
+        setDrawerTab('subscription')
         break
       case 'email':
-        if (user.email) window.open(`mailto:${user.email}`)
+        if (user.email) setModal({ type: 'sendEmail', user })
         else showToast('No email on file')
         break
       case 'sms':
-        if (user.phone) window.open(`sms:${user.phone}`)
+        if (user.phone) setModal({ type: 'sendSms', user })
         else showToast('No phone on file')
         break
       case 'chats':
-        navigate(`/admin/chats?user=${user._id}`)
+        setDrawerUser(user)
+        setDrawerTab('comms')
         break
       case 'loginHistory':
       case 'ipHistory':
       case 'devices':
-        navigate(`/admin/users/${user._id}?tab=activity`)
+        setDrawerUser(user)
+        setDrawerTab('security')
         break
       case 'resetPassword':
         setModal({ type: 'resetPassword', user, result: null })
         break
       case 'verifyEmail':
-        updateUserMutation
-          .mutateAsync({ userId: user._id, emailVerified: true })
-          .then(() => {
-            patchUsersCache(user._id, { emailVerified: true })
-            bumpMeta(user._id, { emailVerified: true })
-            showToast(`Email verified for ${user.email || 'user'}`)
-          })
-          .catch((e) => showToast(e?.message || 'Could not verify email'))
+        setModal({ type: 'verifyEmail', user })
         break
       case 'verifyPhone':
         if (!user.phone) {
@@ -458,7 +456,6 @@ const AdminUsers = () => {
       case 'notes':
         setDrawerUser(user)
         setDrawerTab('notes')
-        setNotesDraft(user.notes || user.adminNotes || '')
         break
       case 'tags':
         setDrawerUser(user)
@@ -472,7 +469,6 @@ const AdminUsers = () => {
   const openDrawer = (user) => {
     setDrawerUser(user)
     setDrawerTab('profile')
-    setNotesDraft(user.notes || user.adminNotes || '')
   }
 
   const openAddUser = () => {
@@ -537,46 +533,46 @@ const AdminUsers = () => {
     }
   }
 
-  const saveNotes = async () => {
-    if (!drawerUser) return
-    try {
-      const res = await updateUserMutation.mutateAsync({
-        userId: drawerUser._id,
-        adminNotes: notesDraft,
-      })
-      const saved = res?.data || {}
-      patchUsersCache(drawerUser._id, {
-        adminNotes: saved.adminNotes ?? notesDraft,
-      })
-      setDrawerUser((u) => (u && String(u._id) === String(drawerUser._id)
-        ? { ...u, adminNotes: saved.adminNotes ?? notesDraft, notes: saved.adminNotes ?? notesDraft }
-        : u))
-      setDrawerTab('notes')
-      showToast('Admin notes saved')
-    } catch (e) {
-      showToast(e?.message || 'Could not save notes')
-    }
+  // Status change used by the confirm dialog (throws so the dialog can show the error).
+  const setStatusFor = async (u, accountStatus) => {
+    await updateUserMutation.mutateAsync({ userId: u._id, accountStatus })
+    patchUsersCache(u._id, { accountStatus })
+    bumpMeta(u._id, { status: accountStatus === 'active' ? null : accountStatus })
+    queryClient.invalidateQueries({ queryKey: ['admin', 'userProfile'] })
+    const word = { paused: 'paused', suspended: 'suspended', active: 'reactivated' }[accountStatus]
+    showToast(`${u.name || u.email || 'User'} ${word}`)
   }
 
-  const toggleTag = async (tag) => {
+  const verifyEmailNow = async (u) => {
+    await updateUserMutation.mutateAsync({ userId: u._id, emailVerified: true })
+    patchUsersCache(u._id, { emailVerified: true })
+    bumpMeta(u._id, { emailVerified: true })
+    queryClient.invalidateQueries({ queryKey: ['admin', 'userProfile'] })
+    showToast(`Email verified for ${u.email || 'user'}`)
+  }
+
+  const enableMatchAlerts = async (u) => {
+    await updateUserMutation.mutateAsync({ userId: u._id, dealAlertsEnabled: true })
+    patchUsersCache(u._id, { dealAlertsEnabled: true })
+    queryClient.invalidateQueries({ queryKey: ['admin', 'userProfile'] })
+    showToast('Match alerts turned on')
+  }
+
+  const onUserDeleted = (u) => {
+    setDrawerUser(null)
+    setSelected((prev) => { const n = new Set(prev); n.delete(u._id); return n })
+    refetchAll()
+    showToast(`${u.name || u.email || 'User'} deleted`)
+  }
+
+  // Actions fired from inside the profile tabs
+  const drawerAct = (id) => {
     if (!drawerUser) return
-    const tags = new Set(drawerUser.tags || drawerUser.adminTags || [])
-    if (tags.has(tag)) tags.delete(tag)
-    else tags.add(tag)
-    const nextTags = [...tags]
-    try {
-      const res = await updateUserMutation.mutateAsync({
-        userId: drawerUser._id,
-        adminTags: nextTags,
-      })
-      const saved = res?.data?.adminTags || nextTags
-      patchUsersCache(drawerUser._id, { adminTags: saved })
-      setDrawerUser((u) => (u && String(u._id) === String(drawerUser._id)
-        ? { ...u, adminTags: saved, tags: saved }
-        : u))
-    } catch (e) {
-      showToast(e?.message || 'Could not update tags')
-    }
+    if (id === 'editBuyBox') navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)
+    else if (id === 'openActivity') setDrawerTab('activity')
+    else if (id === 'matchAlert') setModal({ type: 'matchAlert', user: drawerUser })
+    else if (id === 'newMessage') setModal({ type: 'newMessage', user: drawerUser })
+    else handleAction(id, drawerUser)
   }
 
   const kpis = [
@@ -671,7 +667,7 @@ const AdminUsers = () => {
           <Icon name="search" size={15} />
           <input
             type="search"
-            placeholder="Search by name, email, or role…"
+            placeholder="Search by name, email, or role…" aria-label="Search by name, email, or role"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -744,7 +740,13 @@ const AdminUsers = () => {
             <button type="button" className="um-btn sm" onClick={() => navigate('/admin/buyboxes')}>Send SMS</button>
             <button type="button" className="um-btn sm" onClick={() => exportUsers(selectedUsers)}>Export Selected</button>
             <button type="button" className="um-btn sm" onClick={() => bulkSetStatus(null)}>Activate</button>
-            <button type="button" className="um-btn sm danger" onClick={() => bulkSetStatus('suspended')}>Suspend</button>
+            <button type="button" className="um-btn sm danger" onClick={() => setModal({
+              type: 'confirm',
+              title: `Suspend ${selectedUsers.length} user${selectedUsers.length === 1 ? '' : 's'}?`,
+              body: 'They will be blocked from logging in until you reactivate them.',
+              confirmLabel: 'Suspend',
+              run: async () => { await applyAccountStatus(selectedUsers, 'suspended', 'marked suspended') },
+            })}>Suspend</button>
             <button type="button" className="um-btn sm ghost" onClick={() => setSelected(new Set())}>Clear</button>
           </div>
         </div>
@@ -774,7 +776,7 @@ const AdminUsers = () => {
         variant="profile"
         coverSrc="/user-profile-slider-bg.jpeg"
         title={drawerUser?.name || 'User'}
-        subtitle={[drawerUser?.role, drawerUser?.subscription ? `${drawerUser.subscription} Plan` : null].filter(Boolean).join(' - ')}
+        subtitle={[drawerUser?.role, drawerUser?.subscription ? `${drawerUser.subscription} Plan` : null].filter(Boolean).join(' \u2022 ')}
         badge={drawerUser?.status}
         avatar={drawerUser ? { src: drawerUser.imgUrl, fallback: (drawerUser.name || '?').charAt(0).toUpperCase() } : undefined}
         tabs={[
@@ -787,10 +789,7 @@ const AdminUsers = () => {
           { id: 'notes', label: 'Notes', icon: <DrawerTabIcon name="notes" /> },
         ]}
         activeTab={drawerTab}
-        onTabChange={(id) => {
-          setDrawerTab(id)
-          if (id === 'notes' && drawerUser) setNotesDraft(drawerUser.notes || '')
-        }}
+        onTabChange={(id) => setDrawerTab(id)}
         onPrev={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx > 0 ? () => { openDrawer(filtered[idx - 1]); } : null })()}
         onNext={(() => { const idx = filtered.findIndex((u) => u._id === drawerUser?._id); return idx >= 0 && idx < filtered.length - 1 ? () => { openDrawer(filtered[idx + 1]); } : null })()}
         contactActions={
@@ -831,225 +830,29 @@ const AdminUsers = () => {
         }
         width={690}
       >
-        {drawerUser && drawerTab === 'profile' && (() => {
-          const buyBoxPct = drawerUser.buyBoxCompleted ? 100 : 25
-          return (
-            <>
-              <div className="adrawer-two">
-                <div className="adrawer-card">
-                  <h3>Contact Info</h3>
-                  <div className="adrawer-detail">
-                    <span className="k">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                        <polyline points="22,6 12,13 2,6" />
-                      </svg>
-                      Email
-                    </span>
-                    <span className="v">{drawerUser.email || '—'}</span>
-                  </div>
-                  <div className="adrawer-detail">
-                    <span className="k">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.3 1.6.54 2.36a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.24 1.55.42 2.36.54A2 2 0 0 1 22 16.92z" />
-                      </svg>
-                      Phone
-                    </span>
-                    <span className="v">{drawerUser.phone || 'Not available'}</span>
-                  </div>
-                </div>
-                <div className="adrawer-card">
-                  <h3>Account Details</h3>
-                  <div className="adrawer-detail"><span className="k">Role</span><span className="v">{drawerUser.role || '—'}</span></div>
-                  <div className="adrawer-detail"><span className="k">Plan</span><span className="v">{drawerUser.subscription || '—'}</span></div>
-                  <div className="adrawer-detail"><span className="k">Member Since</span><span className="v">{formatDate(drawerUser.registeredAt)}</span></div>
-                  <div className="adrawer-detail"><span className="k">Last Active</span><span className="v">{timeAgo(drawerUser.lastActive)}</span></div>
-                  <div className="adrawer-detail">
-                    <span className="k">Verified</span>
-                    <span className={`v${drawerUser.verified ? ' ok' : ''}`}>{drawerUser.verified ? 'Yes ✓' : 'No'}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="adrawer-card">
-                <div className="adrawer-card-head">
-                  <h3>Buy Box Status</h3>
-                  <button
-                    type="button"
-                    className="adrawer-btn gold-outline"
-                    onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)}
-                  >
-                    Edit Buy Box
-                  </button>
-                </div>
-                <div className="adrawer-bb-row">
-                  <div className="adrawer-bb-meta">
-                    <strong>{drawerUser.buyBoxCompleted ? 'Complete' : 'Incomplete'}</strong>
-                    <span>{buyBoxPct}% complete</span>
-                  </div>
-                </div>
-                <div className="adrawer-progress" role="progressbar" aria-valuenow={buyBoxPct} aria-valuemin={0} aria-valuemax={100}>
-                  <i style={{ width: `${buyBoxPct}%` }} />
-                </div>
-              </div>
-
-              <div className="adrawer-card">
-                <h3>Quick Actions</h3>
-                <div className="adrawer-actions">
-                  {[
-                    { id: 'pause', label: 'Pause' },
-                    { id: 'suspend', label: 'Suspend' },
-                    { id: 'email', label: 'Send Email' },
-                    { id: 'sms', label: 'Send SMS' },
-                    { id: 'upgrade', label: 'Upgrade' },
-                    { id: 'credit', label: 'Credit' },
-                  ].map((a) => (
-                    <button key={a.id} type="button" className="adrawer-btn" onClick={() => handleAction(a.id, drawerUser)}>
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="adrawer-card">
-                <h3>Recent Activity</h3>
-                <div className="adrawer-timeline-list">
-                  <div className="adrawer-timeline-row">
-                    <div className="adrawer-timeline-ico">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
-                      </svg>
-                    </div>
-                    <div className="adrawer-timeline-copy">
-                      <strong>Logged in</strong>
-                      <span>{timeAgo(drawerUser.lastActive)}</span>
-                    </div>
-                  </div>
-                  <div className="adrawer-timeline-row">
-                    <div className="adrawer-timeline-ico">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" />
-                      </svg>
-                    </div>
-                    <div className="adrawer-timeline-copy">
-                      <strong>Account registered</strong>
-                      <span>{formatDate(drawerUser.registeredAt)}</span>
-                    </div>
-                  </div>
-                  <div className="adrawer-timeline-row">
-                    <div className="adrawer-timeline-ico">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
-                      </svg>
-                    </div>
-                    <div className="adrawer-timeline-copy">
-                      <strong>Profile created</strong>
-                      <span>{formatDate(drawerUser.registeredAt)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )
-        })()}
-
-        {drawerUser && drawerTab === 'activity' && (
-          <div className="adrawer-card">
-            <h3>Activity</h3>
-            <div className="adrawer-detail"><span className="k">Last Active</span><span className="v">{timeAgo(drawerUser.lastActive)}</span></div>
-            <div className="adrawer-detail"><span className="k">Last IP</span><span className="v">{drawerUser.lastIp || '—'}</span></div>
-            <div className="adrawer-detail"><span className="k">Registered</span><span className="v">{formatDate(drawerUser.registeredAt, true)}</span></div>
-            <div className="adrawer-detail"><span className="k">Status</span><span className="v">{drawerUser.status}</span></div>
-            <button type="button" className="adrawer-btn" style={{ marginTop: 14 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=activity`)}>Open Full Activity</button>
-          </div>
-        )}
-
-        {drawerUser && drawerTab === 'marketplace' && (
-          <div className="adrawer-card">
-            <h3>Properties & Buy Box</h3>
-            <div className="adrawer-detail"><span className="k">Listings</span><span className="v">{drawerUser.listingsCount ?? 0}</span></div>
-            <div className="adrawer-detail"><span className="k">Buy Box</span><span className="v">{drawerUser.buyBoxCompleted ? 'Completed' : 'Incomplete'}</span></div>
-            <div className="adrawer-detail"><span className="k">Deal Alerts</span><span className="v">{drawerUser.dealAlertsEnabled ? 'On' : 'Off'}</span></div>
-            <button type="button" className="adrawer-btn" style={{ marginTop: 12 }} onClick={() => navigate(`/admin/users/${drawerUser._id}?tab=marketplace`)}>View Properties</button>
-          </div>
-        )}
-
-        {drawerUser && drawerTab === 'subscription' && (
-          <div className="adrawer-card">
-            <h3>Subscription</h3>
-            <div className="adrawer-detail"><span className="k">Plan</span><span className="v">{drawerUser.subscription}</span></div>
-            <div className="adrawer-detail"><span className="k">Status</span><span className="v">{drawerUser.status}</span></div>
-            <div className="adrawer-detail"><span className="k">Revenue</span><span className="v">{money(drawerUser.revenue)}</span></div>
-            <div className="adrawer-actions" style={{ marginTop: 12 }}>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('upgrade', drawerUser)}>Change Plan</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('coupon', drawerUser)}>Give Coupon</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('credit', drawerUser)}>Grant Credit</button>
-            </div>
-          </div>
-        )}
-
-        {drawerUser && drawerTab === 'comms' && (
-          <div className="adrawer-card">
-            <h3>Messages</h3>
-            <div className="adrawer-actions">
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('email', drawerUser)}>Send Email</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('sms', drawerUser)}>Send SMS</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('chats', drawerUser)}>View Conversations</button>
-            </div>
-          </div>
-        )}
-
-        {drawerUser && drawerTab === 'security' && (
-          <div className="adrawer-card">
-            <h3>Security</h3>
-            <div className="adrawer-detail"><span className="k">Last IP</span><span className="v">{drawerUser.lastIp || '—'}</span></div>
-            <div className="adrawer-detail"><span className="k">Verified</span><span className={`v${drawerUser.verified ? ' ok' : ''}`}>{drawerUser.verified ? 'Yes' : 'No'}</span></div>
-            <div className="adrawer-detail"><span className="k">Status</span><span className="v">{drawerUser.status}</span></div>
-            <div className="adrawer-actions" style={{ marginTop: 12 }}>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('resetPassword', drawerUser)}>Reset Password</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('suspend', drawerUser)}>Suspend</button>
-              <button type="button" className="adrawer-btn" onClick={() => handleAction('impersonate', drawerUser)}>Login As</button>
-            </div>
-          </div>
-        )}
-
-        {drawerUser && drawerTab === 'notes' && (
-          <div className="adrawer-card">
-            <h3>Admin Notes</h3>
-            <textarea
-              className="um-notes-ta"
-              value={notesDraft}
-              onChange={(e) => setNotesDraft(e.target.value)}
-              placeholder="Internal notes for this user…"
-              style={{ width: '100%', minHeight: 140, border: '1px solid #E7ECE8', borderRadius: 12, padding: 12, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }}
-            />
-            <h3 style={{ marginTop: 16 }}>Tags</h3>
-            <div className="um-tags">
-              {TAG_OPTIONS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  className={`um-tag${(drawerUser.tags || []).includes(tag) ? ' active' : ''}`}
-                  onClick={() => toggleTag(tag)}
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-            {drawerUser.notes ? (
-              <div className="um-notes-saved" style={{ marginTop: 14, padding: 12, background: '#F8FAF9', border: '1px solid #E7ECE8', borderRadius: 12 }}>
-                <div style={{ marginBottom: 6, fontSize: 12, fontWeight: 700, color: '#073E2C' }}>Saved note</div>
-                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{drawerUser.notes}</p>
-              </div>
-            ) : null}
-            <button type="button" className="adrawer-btn primary" style={{ marginTop: 12 }} onClick={saveNotes}>
-              Save Notes
-            </button>
-          </div>
+        {drawerUser && (
+          <UserProfileTabs
+            key={`${drawerUser._id}-${drawerTab}`}
+            user={drawerUser}
+            tab={drawerTab}
+            go={{ navigate, showToast }}
+            act={drawerAct}
+            confirmDelete={(cfg) => setModal({ type: 'confirm', ...cfg })}
+          />
         )}
       </AdminDrawer>
 
-      {modal && (
+      <UPDialogs
+        modal={modal && ['status', 'delete', 'sendEmail', 'sendSms', 'newMessage', 'matchAlert', 'verifyEmail', 'confirm'].includes(modal.type) ? modal : null}
+        onClose={() => setModal(null)}
+        showToast={showToast}
+        onApplyStatus={setStatusFor}
+        onDeleted={onUserDeleted}
+        onMatchAlert={enableMatchAlerts}
+        onVerifyEmail={verifyEmailNow}
+      />
+
+      {modal && !['status', 'delete', 'sendEmail', 'sendSms', 'newMessage', 'matchAlert', 'verifyEmail', 'confirm'].includes(modal.type) && (
         <div className="um-modal-backdrop" onClick={() => setModal(null)}>
           <div className="um-modal" onClick={(e) => e.stopPropagation()}>
             {modal.type === 'upgrade' && (
@@ -1098,7 +901,8 @@ const AdminUsers = () => {
                         const label = targets.length === 1
                           ? (targets[0].name || targets[0].email || 'User')
                           : `${targets.length} users`
-                        showToast(`${label} → ${plan}`)
+                        queryClient.invalidateQueries({ queryKey: ['admin', 'userProfile'] })
+        showToast(`${label} → ${plan}`)
                         setModal(null)
                         setSelected(new Set())
                         if (drawerUser && targets.some((u) => u._id === drawerUser._id)) {
@@ -1124,7 +928,7 @@ const AdminUsers = () => {
                     : `Apply a coupon to ${modal.user?.name || 'this user'}.`}
                 </p>
                 <label>Coupon code</label>
-                <input id="um-coupon" placeholder="e.g. VIP20" defaultValue="" />
+                <input id="um-coupon" placeholder="e.g. VIP20" aria-label="e.g. VIP20" defaultValue="" />
                 <div className="um-modal-actions">
                   <button type="button" className="um-btn" onClick={() => setModal(null)}>Cancel</button>
                   <button
@@ -1313,7 +1117,7 @@ const AdminUsers = () => {
                 <input
                   value={addUserDraft.name}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, name: capitalizeWords(e.target.value) }))}
-                  placeholder="Jane Buyer"
+                  placeholder="Jane Buyer" aria-label="Jane Buyer"
                   autoFocus
                 />
                 <label>Email</label>
@@ -1321,20 +1125,20 @@ const AdminUsers = () => {
                   type="email"
                   value={addUserDraft.email}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, email: e.target.value }))}
-                  placeholder="jane@example.com"
+                  placeholder="jane@example.com" aria-label="jane@example.com"
                 />
                 <label>Phone <em>(optional)</em></label>
                 <input
                   value={addUserDraft.phone}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, phone: e.target.value }))}
-                  placeholder="+1 (216) 555-0100"
+                  placeholder="+1 (216) 555-0100" aria-label="+1 (216) 555-0100"
                 />
                 <label>Password <em>(optional — defaults to email)</em></label>
                 <input
                   type="text"
                   value={addUserDraft.password}
                   onChange={(e) => setAddUserDraft((d) => ({ ...d, password: e.target.value }))}
-                  placeholder="Leave blank to use email as password"
+                  placeholder="Leave blank to use email as password" aria-label="Leave blank to use email as password"
                 />
                 <label>Plan</label>
                 <Select
