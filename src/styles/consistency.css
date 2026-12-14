@@ -522,3 +522,9 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opaci
   .pv-mk { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pv-filters { flex-wrap: wrap; }
 }
+
+/* Who Viewed > Overview: same KPI cards as the Who Viewed tab. */
+.pv-mk.pv-mk-ov { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pv-mk-btn { font: inherit; text-align: left; cursor: pointer; width: 100%; transition: box-shadow 0.15s ease, transform 0.15s ease; }
+.pv-mk-btn:hover { box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08); transform: translateY(-1px); }
+@media (max-width: 900px) { .pv-mk.pv-mk-ov { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -27,7 +27,7 @@ import {
   cityState,
   addressLine,
 } from '../utils/propertyAdmin'
-import { Modal, KpiGrid, KpiCard, ActionButton, Avatar, ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
+import { Modal, ActionButton, Avatar, ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
 import './AdminUsers.css'
 import './AdminProperties.css'
 import './AdminViews.css'
@@ -1229,29 +1229,31 @@ const AdminViews = () => {
                     <p className="um-muted" style={{ margin: 0 }}>{drawer.address}</p>
                   </div>
                 </div>
-                <KpiGrid cols={4}>
+                <div className="pv-mk pv-mk-ov">
                   {[
-                    { tone: 'blue', label: 'Views', value: stats.totalViews ?? drawer.engagement.views, tab: 'viewers' },
-                    { tone: 'teal', label: 'Unique Visitors', value: stats.uniqueViewers ?? drawer.engagement.unique, tab: 'viewers' },
-                    { tone: 'pink', label: 'Saves', value: stats.saves ?? drawer.engagement.saves, insight: 'saves' },
-                    { tone: 'green', label: 'Matches', value: stats.matches ?? drawer.engagement.matches, insight: 'views' },
-                    { tone: 'purple', label: 'Messages', value: stats.questions ?? drawer.engagement.conversations, insight: 'questions' },
-                    { tone: 'orange', label: 'Offers', value: stats.offers ?? drawer.engagement.offers, insight: 'offers' },
-                    { tone: 'gold', label: 'Shares', value: stats.shares ?? drawer.engagement.shares ?? 0, insight: 'views' },
-                  ].map((s) => (
-                    <KpiCard
-                      key={s.label}
-                      tone={s.tone}
-                      label={s.label}
-                      value={insightsLoading && !liveStats ? '…' : Number(s.value || 0)}
-                      title={`Open ${s.label}`}
+                    { tone: 'teal', icon: 'views', label: 'Total Views', value: stats.totalViews ?? drawer.engagement.views, tab: 'viewers' },
+                    { tone: 'green', icon: 'users', label: 'Unique Visitors', value: stats.uniqueViewers ?? drawer.engagement.unique, tab: 'viewers' },
+                    { tone: 'gold', icon: 'heart', label: 'Saved / Watchlist', value: stats.saves ?? drawer.engagement.saves, insight: 'saves' },
+                    { tone: 'green', icon: 'box', label: 'Buy Box Matches', value: stats.matches ?? drawer.engagement.matches, insight: 'views' },
+                    { tone: 'purple', icon: 'chat', label: 'Messages', value: stats.questions ?? drawer.engagement.conversations, insight: 'questions' },
+                    { tone: 'amber', icon: 'tag', label: 'Offers', value: stats.offers ?? drawer.engagement.offers, insight: 'offers' },
+                    { tone: 'gold', icon: 'share', label: 'Shares', value: stats.shares ?? drawer.engagement.shares ?? 0, insight: 'views' },
+                  ].map((k) => (
+                    <button
+                      type="button"
+                      key={k.label}
+                      className={`pv-mk-i pv-mk-btn t-${k.tone}`}
+                      title={`Open ${k.label}`}
                       onClick={() => {
-                        if (s.tab) { setModalTab(s.tab); return }
-                        if (s.insight) navigate(`/admin/properties/${drawer._id}/insights?tab=${s.insight}`)
+                        if (k.tab) { setModalTab(k.tab); return }
+                        if (k.insight) navigate(`/admin/properties/${drawer._id}/insights?tab=${k.insight}`)
                       }}
-                    />
+                    >
+                      <span className="pv-mk-ic"><Icon name={k.icon} size={24} /></span>
+                      <div><b>{insightsLoading && !liveStats ? '…' : Number(k.value || 0).toLocaleString()}</b><span>{k.label}</span></div>
+                    </button>
                   ))}
-                </KpiGrid>
+                </div>
                 <div className="um-kv">
                   <div className="um-kv-row"><span>Conversion</span><b>{conversion}</b></div>
                   <div className="um-kv-row"><span>Listing Type</span><b>{listingTypeLabel(drawer.listingType)}</b></div>
