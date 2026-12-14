@@ -133,11 +133,7 @@ input[type="radio"]:focus-visible {
   outline: 2px solid var(--ui-gold, #B68A37);
   outline-offset: 2px;
 }
-input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--ui-gold, #B68A37);
-  outline-offset: 1px;
-}
+/* Text fields: one focus style everywhere (gold border + soft ring, no browser outline). */
 .admin-content:focus { outline: none; }
 
 /* Skip link: first tab stop, visible only when focused. */
@@ -454,3 +450,29 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 /* Viewers tab: explain a total that has no visitor details. */
 .pdr-empty-note { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: #5B6472; max-width: 34ch; margin-left: auto; margin-right: auto; }
 .pdr-view-gap { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: #5B6472; }
+
+/* ------------------------------------------------------------------
+   One focus style for every text field
+   - standalone field: gold border + soft ring on the field itself
+   - field inside a pill / search box: the pill gets the ring, the bare
+     input inside it draws nothing (no square inside the rounded box)
+------------------------------------------------------------------- */
+:root:root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), textarea, select):focus,
+:root:root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), textarea, select):focus-visible {
+  outline: none;
+  border-color: var(--ui-gold, #B68A37);
+  box-shadow: 0 0 0 3px rgba(182, 138, 55, 0.18);
+}
+:root:root :is(.um-search, .ap-search, .emc-search, .pm-search, .pv-fsearch) :is(input, textarea):focus,
+:root:root :is(.um-search, .ap-search, .emc-search, .pm-search, .pv-fsearch) :is(input, textarea):focus-visible {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root:root :is(.um-search, .ap-search, .emc-search, .pm-search, .pv-fsearch):focus-within {
+  background: #fff;
+  border-color: var(--ui-gold, #B68A37);
+  box-shadow: 0 0 0 3px rgba(182, 138, 55, 0.18);
+}
+/* The native clear (x) button of search fields: neutral instead of browser blue. */
+input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.55; cursor: pointer; }
