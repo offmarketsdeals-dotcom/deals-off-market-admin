@@ -513,7 +513,12 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opaci
 .pv-vcell { padding-left: 12px; }
 .pv-vlast span { white-space: nowrap; font-size: 14px; }
 .pv-vsub { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
-@media (max-width: 1100px) {
+/* The Who Viewed modal uses nearly the whole window so the filter row stays on one line. */
+.ui-modal:has(.pv-m) { width: min(var(--ui-modal-w, 1440px), calc(100vw - 24px)); }
+.ui-modal-backdrop:has(.pv-m) { padding: 12px; }
+.pv-filters { gap: 8px; }
+.pv .pv-fsel .ui-select-btn { padding: 0 10px; font-size: 13.5px; }
+@media (max-width: 900px) {
   .pv-mk { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pv-filters { flex-wrap: wrap; }
 }
