@@ -578,7 +578,6 @@ const AdminViews = () => {
   const resetFilters = () => { setVSearch(''); setVVisitor('all'); setVAction('all'); setVInterest('all'); setVContact('all'); setVRange('all'); setVSort('recent') }
 
   const trackedVisits = viewers.reduce((s, v) => s + (v.viewCount || 0), 0)
-  const untrackedViews = Math.max(0, (viewerSummary?.totalViews || 0) - trackedVisits)
 
   const selectable = viewersShown.filter((v) => v.userId)
   const allPicked = selectable.length > 0 && selectable.every((v) => pickedViewers.has(v.userId))
@@ -1293,7 +1292,6 @@ const AdminViews = () => {
                   <Icon name="info" size={18} />
                   <span>
                     Total views counts every page view. Unique visitors are distinct people (logged-in users by account, anonymous visitors by browser).
-                    {untrackedViews > 0 ? ` ${untrackedViews.toLocaleString()} older views were recorded before visitor identity was tracked, so they cannot be attributed to a person.` : ''}
                   </span>
                 </p>
               </>
