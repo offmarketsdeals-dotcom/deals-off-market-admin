@@ -459,6 +459,15 @@ const AdminViews = () => {
     setModalOpen(true)
   }
 
+  // Clicking a listing row selects it (the analytics above follow it) and opens the Who Viewed modal.
+  const openRow = (p) => {
+    setFocusId(p._id)
+    setModalTab("viewers")
+    setVSearch(""); setVVisitor("all"); setVAction("all"); setVInterest("all"); setVContact("all"); setVRange("all"); setVSort("recent")
+    setPickedViewers(new Set())
+    setModalOpen(true)
+  }
+
   const handleAction = (actionId, property) => {
     switch (actionId) {
       case 'view':
@@ -1106,7 +1115,7 @@ const AdminViews = () => {
                   <tr
                     key={p._id}
                     className={`${selected.has(p._id) ? 'is-selected' : ''} ${focusId === p._id ? 'is-open' : ''}`}
-                    onClick={() => focusProperty(p)}
+                    onClick={() => openRow(p)}
                   >
                     <td className="pv-col-check" onClick={(e) => e.stopPropagation()}>
                       <input
