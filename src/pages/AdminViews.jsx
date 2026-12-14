@@ -1196,7 +1196,7 @@ const AdminViews = () => {
       </div>
 
       {/* Who Viewed modal */}
-      <Modal open={modalOpen && Boolean(drawer)} onClose={() => setModalOpen(false)} title="Who Viewed This Property" width={1180}>
+      <Modal open={modalOpen && Boolean(drawer)} onClose={() => setModalOpen(false)} title="Who Viewed This Property" width={1280}>
         {drawer && (
           <div className="pv-m">
             <div className="pv-m-prop">

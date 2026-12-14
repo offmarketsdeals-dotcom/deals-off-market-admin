@@ -687,6 +687,24 @@ const AdminUserProfile = () => {
               </div>
             </section>
 
+            <section className="udp-card udp-bbcard">
+              <div className="udp-bbcard-copy">
+                <span className="udp-bbcard-ic">{L.target(22)}</span>
+                <div>
+                  <h3>Buy Box</h3>
+                  <p>
+                    {buybox
+                      ? (buyboxRows(buybox).slice(0, 3).map((r) => (r.chips ? (r.chips.join(', ') || null) : r.value)).filter(Boolean).join(' · ') || 'Buy Box saved')
+                      : 'No Buy Box yet. Add what this buyer is looking for so matching deals can be sent to them.'}
+                  </p>
+                </div>
+              </div>
+              <div className="udp-bbcard-actions">
+                {buybox ? <button type="button" className="udp-btn white" onClick={() => changeTab('buyboxes')}>View</button> : null}
+                <button type="button" className="udp-btn gold" onClick={() => setBuyBoxOpen(true)}>{L.plus(14)} {buybox ? 'Edit Buy Box' : 'Create Buy Box'}</button>
+              </div>
+            </section>
+
             <section className="udp-card">
               <div className="udp-card-head">
                 <h3>Marketplace Activity</h3>
