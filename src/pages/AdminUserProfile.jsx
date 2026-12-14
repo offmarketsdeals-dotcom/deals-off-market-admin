@@ -93,6 +93,44 @@ const browserOf = (ua) => {
   return o ? `${b} on ${o}` : b
 }
 
+
+// Readable rows for a saved Buy Box (instead of raw JSON).
+const buyboxRows = (b) => {
+  const usd = (n) => (n == null || n === '' ? null : '$' + Number(n).toLocaleString('en-US'))
+  const num = (n) => (n == null || n === '' ? null : Number(n).toLocaleString('en-US'))
+  const range = (lo, hi, fmt, suffix = '', any = 'Any') => {
+    const l = fmt(lo), h = fmt(hi)
+    if (l && h) return `${l} – ${h}${suffix}`
+    if (l) return `${l}+${suffix}`
+    if (h) return `Up to ${h}${suffix}`
+    return any
+  }
+  const markets = (b.locations || [])
+    .map((l) => [l?.address?.city, l?.address?.state].filter(Boolean).join(', ') || l?.address?.country)
+    .filter(Boolean)
+  const alerts = [
+    b.notificationPrefs?.email ? 'Email' : null,
+    b.notificationPrefs?.sms ? 'SMS' : null,
+  ].filter(Boolean)
+  const freq = { instant: 'Instant', daily: 'Daily digest', weekly: 'Weekly digest' }[b.notificationPrefs?.frequency] || null
+  const when = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null)
+  const rows = [
+    { label: 'Target markets', chips: markets, empty: 'Anywhere', wide: true },
+    { label: 'ZIP codes', chips: b.zipCodes || [], empty: 'None', wide: true },
+    { label: 'Price range', value: range(b.minPrice, b.maxPrice, usd, '', 'Any price'), muted: b.minPrice == null && b.maxPrice == null },
+    { label: 'Property types', chips: b.propertyType || [], empty: 'Any type' },
+    { label: 'Bedrooms', value: b.beds != null ? `${b.beds}+ beds` : 'Any', muted: b.beds == null },
+    { label: 'Bathrooms', value: b.bath != null ? `${b.bath}+ baths` : 'Any', muted: b.bath == null },
+    { label: 'Square feet', value: range(b.minSqFeet, b.maxSqFeet, num, ' sq ft'), muted: b.minSqFeet == null && b.maxSqFeet == null },
+    { label: 'Year built', value: range(b.minYear, b.maxYear, (n) => (n == null || n === '' ? null : String(n))), muted: b.minYear == null && b.maxYear == null },
+    { label: 'Occupancy', value: b.status && b.status !== 'Either' ? b.status : 'Vacant or occupied', muted: !b.status || b.status === 'Either' },
+    { label: 'Deal alerts', value: alerts.length ? `${alerts.join(' + ')}${freq ? ` · ${freq}` : ''}` : 'Off', muted: !alerts.length },
+  ]
+  const upd = when(b.updatedAt)
+  if (upd) rows.push({ label: 'Last updated', value: upd })
+  return rows
+}
+
 const AdminUserProfile = () => {
   const { userId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -821,11 +859,15 @@ const AdminUserProfile = () => {
                 <h3>Saved Buy Boxes (1)</h3>
                 <button type="button" className="udp-btn amber-outline" onClick={() => setBuyBoxOpen(true)}>{L.plus(14)} Edit Buy Box</button>
               </div>
-              <div className="udp-kvlist">
-                {buyboxFields.map(([key, val]) => (
-                  <div key={key} className="r">
-                    <span className="k">{key}</span>
-                    <span className="v">{typeof val === 'object' && val !== null ? JSON.stringify(val) : String(val ?? '—')}</span>
+              <div className="udp-bbgrid">
+                {buyboxRows(buybox).map((r) => (
+                  <div key={r.label} className={`udp-bbcell${r.wide ? ' wide' : ''}`}>
+                    <span className="udp-bbk">{r.label}</span>
+                    {r.chips
+                      ? (r.chips.length
+                        ? <span className="udp-bbchips">{r.chips.map((c) => <em key={c}>{c}</em>)}</span>
+                        : <span className="udp-bbv muted">{r.empty || 'Not set'}</span>)
+                      : <span className={`udp-bbv${r.muted ? ' muted' : ''}`}>{r.value}</span>}
                   </div>
                 ))}
               </div>

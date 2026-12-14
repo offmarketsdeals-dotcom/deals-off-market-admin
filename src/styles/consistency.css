@@ -476,3 +476,14 @@ input[type="checkbox"].um-check, input[type="checkbox"].paq-check { width: 18px;
 }
 /* The native clear (x) button of search fields: neutral instead of browser blue. */
 input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.55; cursor: pointer; }
+
+/* Profile > Buy Boxes: readable criteria grid (replaces the raw JSON list). */
+.udp-bbgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 4px 0 2px; }
+.udp-bbcell { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 12px; background: #F8FAFC; border: 1px solid #EEF2F6; min-width: 0; }
+.udp-bbcell.wide { grid-column: 1 / -1; }
+.udp-bbk { font-size: 12px; font-weight: 600; color: #64748B; }
+.udp-bbv { font-size: 15px; font-weight: 700; color: #0F172A; overflow-wrap: anywhere; }
+.udp-bbv.muted { font-weight: 500; color: #94A3B8; }
+.udp-bbchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.udp-bbchips em { font-style: normal; font-size: 13px; font-weight: 600; color: #7A5A00; background: #FFF6DB; border: 1px solid #F3DFA2; padding: 5px 12px; border-radius: 999px; }
+@media (max-width: 640px) { .udp-bbgrid { grid-template-columns: minmax(0, 1fr); } }
