@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { openEmailApp, openSmsApp } from '../utils/contact'
+import { openEmailApp } from '../utils/contact'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApiCall } from '../hooks/useApiCall'
@@ -613,9 +613,9 @@ function DetailPanel({ userId, caps, onClose, onCompose, onToast }) {
             <button
               type="button"
               className="bb-quick-btn sms"
-              disabled={!d.phone}
-              title={d.phone ? 'Open your messaging app' : 'No phone number on file'}
-              onClick={() => openSmsApp(d.phone)}
+              disabled={!caps.sms}
+              title={caps.sms ? 'Send SMS' : 'SMS is not connected (GoHighLevel is not configured)'}
+              onClick={() => onCompose('sms', [d.userId])}
             >
               <IcoMsg size={14} /> Send SMS
             </button>

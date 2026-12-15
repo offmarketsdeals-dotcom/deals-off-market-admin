@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { openEmailApp, openSmsApp } from '../utils/contact'
+import SendSmsModal from '../components/SendSmsModal'
+import { openEmailApp } from '../utils/contact'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useAdminAllChats,
@@ -538,6 +539,7 @@ export default function AdminPendingQueue() {
   const [pageSize, setPageSize] = useState(8)
   const [moreOpen, setMoreOpen] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
+  const [smsTo, setSmsTo] = useState(null)
   const [drawer, setDrawer] = useState(null)
   const [drawerTab, setDrawerTab] = useState('conversation')
   const [notes, setNotes] = useState({})
@@ -1453,7 +1455,7 @@ export default function AdminPendingQueue() {
                       <button type="button" onClick={() => (buyer?.email ? openEmailApp(buyer.email) : showToast('No email on file'))}>
                         <Ico size={18} stroke="#334155">{ICONS.mail}</Ico> Send Email
                       </button>
-                      <button type="button" onClick={() => (buyer?.phone ? openSmsApp(buyer.phone) : showToast('No phone on file'))}>
+                      <button type="button" onClick={() => (buyer?.phone ? setSmsTo({ id: buyer._id, name: buyer.name, phone: buyer.phone }) : showToast('No phone on file'))}>
                         <Ico size={18} stroke="#334155">{ICONS.messageSquare}</Ico> Send SMS
                       </button>
                       <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>
@@ -1720,6 +1722,7 @@ export default function AdminPendingQueue() {
         </>
       )}
 
+      <SendSmsModal user={smsTo} onClose={() => setSmsTo(null)} onToast={showToast} />
       {toast && <div className="paq-toast" role="status">{toast}</div>}
     </div>
   )

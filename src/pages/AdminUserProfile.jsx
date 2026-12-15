@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { openEmailApp, openSmsApp } from '../utils/contact'
+import SendSmsModal from '../components/SendSmsModal'
+import { openEmailApp } from '../utils/contact'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -325,13 +326,14 @@ const AdminUserProfile = () => {
     showToast('User data exported')
   }
 
+  const [smsTo, setSmsTo] = useState(null)
   const sendEmail = () => {
     if (!user?.email) return showToast('No email on file')
     openEmailApp(user.email)
   }
   const sendSms = () => {
     if (!user?.phone) return showToast('No phone on file')
-    openSmsApp(user.phone)
+    setSmsTo({ id: user._id, name: user.name, phone: user.phone })
   }
 
   const quickActions = [
@@ -1296,6 +1298,7 @@ const AdminUserProfile = () => {
         </div>
       )}
 
+      <SendSmsModal user={smsTo} onClose={() => setSmsTo(null)} onToast={showToast} />
       {toast && <div className="udp-toast" role="status"><i aria-hidden="true" /><span>{toast}</span></div>}
     </div>
   )

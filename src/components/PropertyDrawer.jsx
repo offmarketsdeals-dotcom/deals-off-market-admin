@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { openEmailApp, openSmsApp } from '../utils/contact'
+import { openEmailApp } from '../utils/contact'
 import { Select } from './ui'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -436,11 +436,11 @@ const PropertyDrawer = ({
   const openOutreach = (channel, recipients, opts = {}) => {
     const list = recipients.filter(Boolean)
     if (!list.length) { showToast('No recipient available'); return }
-    // One person: hand over to the computer's own mail / messaging app.
-    if (list.length === 1) {
+    // One person by email: hand over to the computer's own mail app. Texts are sent by the system.
+    if (list.length === 1 && channel !== 'sms') {
       const r = list[0]
-      const ok = channel === 'sms' ? openSmsApp(r.phone) : openEmailApp(r.email, { subject: opts.defaultSubject, body: opts.defaultMessage })
-      if (!ok) showToast(channel === 'sms' ? 'No phone number on file' : 'No email on file')
+      const ok = openEmailApp(r.email, { subject: opts.defaultSubject, body: opts.defaultMessage })
+      if (!ok) showToast('No email on file')
       return
     }
     setOutreach({ channel, recipients: list, ...opts })

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { openEmailApp, openSmsApp } from '../utils/contact'
+import SendSmsModal from '../components/SendSmsModal'
+import { openEmailApp } from '../utils/contact'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiCall } from '../hooks/useApiCall'
@@ -98,6 +99,7 @@ const AdminUsers = () => {
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(() => filtersFromSearch(searchParams))
   const [selected, setSelected] = useState(() => new Set())
+  const [smsTo, setSmsTo] = useState(null)
   const [drawerUser, setDrawerUser] = useState(null)
   const [drawerTab, setDrawerTab] = useState('profile')
   const [metaTick, setMetaTick] = useState(0)
@@ -430,7 +432,7 @@ const AdminUsers = () => {
         else showToast('No email on file')
         break
       case 'sms':
-        if (user.phone) openSmsApp(user.phone)
+        if (user.phone) setSmsTo({ id: user._id, name: user.name, phone: user.phone })
         else showToast('No phone on file')
         break
       case 'chats':
@@ -1191,6 +1193,7 @@ const AdminUsers = () => {
         </div>
       )}
 
+      <SendSmsModal user={smsTo} onClose={() => setSmsTo(null)} onToast={showToast} />
       {toast && <div className="um-toast" role="status">{toast}</div>}
     </div>
   )
