@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { openEmailApp } from '../utils/contact'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Line } from 'react-chartjs-2'
@@ -766,7 +767,7 @@ const AdminViews = () => {
       {v.phone
         ? <a className="pv-cbtn" href={`tel:${v.phone}`} title={`Call ${v.phone}`} aria-label="Call"><Icon name="phone" size={16} /></a>
         : <button type="button" className="pv-cbtn" disabled aria-label="No phone"><Icon name="phone" size={16} /></button>}
-      <button type="button" className="pv-cbtn" disabled={!v.userId || !v.email} title={v.email ? 'Send email' : 'No email'} aria-label="Email" onClick={() => setCompose({ kind: 'email', users: toUsers([v]) })}><Icon name="mail" size={16} /></button>
+      <button type="button" className="pv-cbtn" disabled={!v.userId || !v.email} title={v.email ? 'Send email' : 'No email'} aria-label="Email" onClick={() => openEmailApp(v.email)}><Icon name="mail" size={16} /></button>
       <button type="button" className="pv-cbtn" disabled={!v.userId} title="Open chat" aria-label="Message" onClick={() => navigate(`/admin/chats?user=${v.userId}`)}><Icon name="chat" size={16} /></button>
     </span>
   )

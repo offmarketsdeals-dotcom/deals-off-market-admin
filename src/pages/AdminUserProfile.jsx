@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { openEmailApp, openSmsApp } from '../utils/contact'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -326,11 +327,11 @@ const AdminUserProfile = () => {
 
   const sendEmail = () => {
     if (!user?.email) return showToast('No email on file')
-    window.open(`mailto:${user.email}`)
+    openEmailApp(user.email)
   }
   const sendSms = () => {
     if (!user?.phone) return showToast('No phone on file')
-    window.open(`sms:${user.phone}`)
+    openSmsApp(user.phone)
   }
 
   const quickActions = [

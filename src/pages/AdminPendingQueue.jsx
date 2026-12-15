@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { openEmailApp, openSmsApp } from '../utils/contact'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   useAdminAllChats,
@@ -1263,7 +1264,7 @@ export default function AdminPendingQueue() {
                             </button>
                           )}
                           {buyer?.email && (
-                            <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); window.open(`mailto:${buyer.email}`) }}>
+                            <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); openEmailApp(buyer.email) }}>
                               Email {buyer.email}
                             </button>
                           )}
@@ -1449,10 +1450,10 @@ export default function AdminPendingQueue() {
                   <div className="paq-section">
                     <h4>Quick Actions</h4>
                     <div className="paq-quick-actions">
-                      <button type="button" onClick={() => (buyer?.email ? window.open(`mailto:${buyer.email}`) : showToast('No email on file'))}>
+                      <button type="button" onClick={() => (buyer?.email ? openEmailApp(buyer.email) : showToast('No email on file'))}>
                         <Ico size={18} stroke="#334155">{ICONS.mail}</Ico> Send Email
                       </button>
-                      <button type="button" onClick={() => (buyer?.phone ? navigate('/admin/sms') : showToast('No phone on file'))}>
+                      <button type="button" onClick={() => (buyer?.phone ? openSmsApp(buyer.phone) : showToast('No phone on file'))}>
                         <Ico size={18} stroke="#334155">{ICONS.messageSquare}</Ico> Send SMS
                       </button>
                       <button type="button" onClick={() => { setDrawerTab('notes'); showToast('Add a note below') }}>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { openEmailApp } from '../utils/contact'
 import { Select, TableScroll } from '../components/ui'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
@@ -829,7 +830,7 @@ export default function AdminPropertyInsights() {
                 type="button"
                 onClick={() => {
                   const email = seller?.email
-                  if (email) window.open(`mailto:${email}?subject=${encodeURIComponent(`Update on ${title || 'your listing'}`)}`)
+                  if (email) openEmailApp(email, { subject: `Update on ${title || 'your listing'}` })
                   else showToast('No seller email on file')
                 }}
               >

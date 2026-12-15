@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { openEmailApp, openSmsApp } from '../utils/contact'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useApiCall } from '../hooks/useApiCall'
@@ -560,10 +561,10 @@ function DetailPanel({ userId, caps, onClose, onCompose, onToast }) {
       return `• ${p.title || 'Listing'} — ${money(p.price) || 'Price TBA'}${where ? ` (${where})` : ''}`
     })
     const more = d.matchCount > lines.length ? `\n…and ${d.matchCount - lines.length} more in your Buy Box matches.` : ''
-    onCompose('email', [d.userId], {
+    if (!openEmailApp(d.email, {
       subject: 'Off-market deals matching your Buy Box',
-      message: `Hi ${d.name || 'there'},\n\nHere are off-market listings that match your Buy Box right now:\n\n${lines.join('\n') || 'We will send matching deals as soon as new inventory lands.'}${more}\n\n— DealsOffMarket`,
-    })
+      body: `Hi ${d.name || 'there'},\n\nHere are off-market listings that match your Buy Box right now:\n\n${lines.join('\n') || 'We will send matching deals as soon as new inventory lands.'}${more}\n\n— DealsOffMarket`,
+    })) onToast?.('No email on file')
   }
 
   const doImpersonate = async () => {
@@ -606,15 +607,15 @@ function DetailPanel({ userId, caps, onClose, onCompose, onToast }) {
                 <IcoMsg size={14} /> WhatsApp
               </button>
             )}
-            <button type="button" className="bb-quick-btn email" disabled={!caps.email} onClick={() => onCompose('email', [d.userId])}>
+            <button type="button" className="bb-quick-btn email" disabled={!d.email} title={d.email ? 'Open your email app' : 'No email on file'} onClick={() => openEmailApp(d.email)}>
               <IcoMail size={14} /> Send Email
             </button>
             <button
               type="button"
               className="bb-quick-btn sms"
-              disabled={!caps.sms}
-              title={caps.sms ? 'Send SMS' : 'SMS is not connected (GoHighLevel is not configured)'}
-              onClick={() => onCompose('sms', [d.userId])}
+              disabled={!d.phone}
+              title={d.phone ? 'Open your messaging app' : 'No phone number on file'}
+              onClick={() => openSmsApp(d.phone)}
             >
               <IcoMsg size={14} /> Send SMS
             </button>

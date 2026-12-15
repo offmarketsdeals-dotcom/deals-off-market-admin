@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { openEmailApp } from '../utils/contact'
 import { Select } from '../components/ui'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -783,7 +784,7 @@ const AdminChats = () => {
                     type="button"
                     className="chm-soft-btn"
                     disabled={!buyer?.email}
-                    onClick={() => { window.location.href = `mailto:${buyer.email}` }}
+                    onClick={() => { openEmailApp(buyer.email) }}
                   >
                     <Icon name="mail" size={14} /> Email
                   </button>

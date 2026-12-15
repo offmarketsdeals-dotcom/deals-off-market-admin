@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { openEmailApp, openSmsApp } from '../utils/contact'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApiCall } from '../hooks/useApiCall'
@@ -425,11 +426,11 @@ const AdminUsers = () => {
         setDrawerTab('subscription')
         break
       case 'email':
-        if (user.email) setModal({ type: 'sendEmail', user })
+        if (user.email) openEmailApp(user.email)
         else showToast('No email on file')
         break
       case 'sms':
-        if (user.phone) setModal({ type: 'sendSms', user })
+        if (user.phone) openSmsApp(user.phone)
         else showToast('No phone on file')
         break
       case 'chats':
