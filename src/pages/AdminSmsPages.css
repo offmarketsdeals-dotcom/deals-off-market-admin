@@ -142,3 +142,6 @@
 .sms-datesel .ui-select-btn { border: 0 !important; background: transparent !important; box-shadow: none !important; height: 36px; padding: 0 6px 0 4px; min-width: 120px; color: var(--ink, #101828); font-weight: 600; border-radius: 8px; }
 .sms-datesel .ui-select-btn:hover:not(:disabled) { background: #F5F6F8 !important; }
 .sms-datesel:focus-within { border-color: var(--ui-gold, #C49A00); }
+.sms-datesel .ui-select-btn:focus-visible,
+.sms-datesel .ui-select-btn[aria-expanded="true"] { outline: none !important; box-shadow: none !important; border: 0 !important; background: #F5F6F8 !important; }
+.sms-datesel:has(.ui-select-btn[aria-expanded="true"]) { border-color: var(--ui-gold, #C49A00); box-shadow: 0 0 0 3px rgba(196, 154, 0, .15); }
