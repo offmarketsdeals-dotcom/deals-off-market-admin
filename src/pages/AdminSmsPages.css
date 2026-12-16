@@ -126,3 +126,12 @@
   .sms-stats4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sms-wiz { grid-template-columns: 1fr; }
 }
+
+.sms-datesel { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 4px 0 12px; border: 1px solid var(--border); background: #fff; border-radius: 10px; color: var(--muted); }
+.sms-datesel .um-select { border: 0; min-width: 130px; }
+.sms-contact { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sms-av { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #FBF0D5; color: #7B5A1F; font-size: 13px; font-weight: 800; }
+.sms-nowrap { white-space: nowrap; }
+.sms-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.sms-filters { align-items: flex-end; }
+.ea-card .ea-table th { white-space: normal; line-height: 1.25; }

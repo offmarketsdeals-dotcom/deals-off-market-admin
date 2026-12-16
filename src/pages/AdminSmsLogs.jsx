@@ -83,7 +83,7 @@ export default function AdminSmsLogs() {
         <KpiCard tone="green" icon={<Icon name="target" size={15} />} label="Delivery Rate" value={v(k.deliveryRate == null ? 'N/A' : fmtPct(k.deliveryRate))} sub={k.pending ? `${fmtNum(k.pending)} still pending` : undefined} />
         <KpiCard tone="red" icon={<Icon name="alert" size={15} />} label="Failed" value={v(fmtNum(k.failed))} sub={k.sent ? `${fmtPct(k.failRate)} bounce rate` : undefined} onClick={() => setStatus(status === 'failed' ? 'all' : 'failed')} active={status === 'failed'} />
         <KpiCard tone="purple" icon={<Icon name="reply" size={15} />} label="Replies" value={v(fmtNum(k.replies))} sub={k.replyRate != null ? `${fmtPct(k.replyRate)} response rate` : 'Response rate N/A'} onClick={() => setDirection('inbound')} active={direction === 'inbound'} />
-        <KpiCard tone="amber" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.sent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
+        <KpiCard tone="gold" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.sent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
       </KpiGrid>
 
       <section className="sms-card">
@@ -124,9 +124,9 @@ export default function AdminSmsLogs() {
               {rows.map((m) => (
                 <tr key={m.id}>
                   <td>
-                    <div className="ea-two">
-                      <strong>{m.contactName || phoneFmt(m.phone)}</strong>
-                      {m.matched === 'none' ? <span>Unmatched contact</span> : <span>{m.matched === 'user' ? 'Buyer' : 'From GoHighLevel'}</span>}
+                    <div className="sms-contact">
+                      <span className="sms-av" aria-hidden="true">{(m.contactName || '#').charAt(0).toUpperCase()}</span>
+                      <div className="ea-two"><strong>{m.contactName || phoneFmt(m.phone)}</strong>{m.matched === 'none' ? <span>Unmatched contact</span> : <span>{m.matched === 'user' ? 'Buyer' : 'From GoHighLevel'}</span>}</div>
                     </div>
                   </td>
                   <td>{phoneFmt(m.phone)}</td>

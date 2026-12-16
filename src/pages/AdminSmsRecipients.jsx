@@ -75,7 +75,7 @@ export default function AdminSmsRecipients() {
         <KpiCard tone="green" icon={<Icon name="shield" size={15} />} label="Operational Consent" value={v(fmtNum(k.operational))} sub={pctOf(k.operational) && `${pctOf(k.operational)} of recipients`} onClick={() => setF((s) => ({ ...s, consent: 'operational_yes' }))} active={f.consent === 'operational_yes'} />
         <KpiCard tone="red" icon={<Icon name="ban" size={15} />} label="STOP / DND" value={v(fmtNum(k.stopDnd))} sub={pctOf(k.stopDnd) && `${pctOf(k.stopDnd)} of recipients`} onClick={() => setF((s) => ({ ...s, consent: 'stop' }))} active={f.consent === 'stop'} />
         <KpiCard tone="purple" icon={<Icon name="phone" size={15} />} label="Invalid Phone Numbers" value={v(fmtNum(k.invalid))} sub={pctOf(k.invalid) && `${pctOf(k.invalid)} of recipients`} />
-        <KpiCard tone="amber" icon={<Icon name="send" size={15} />} label="Eligible to Send" value={v(fmtNum(k.eligible))} sub={pctOf(k.eligible) && `${pctOf(k.eligible)} of recipients`} onClick={() => setF((s) => ({ ...s, eligibility: 'eligible' }))} active={f.eligibility === 'eligible'} />
+        <KpiCard tone="gold" icon={<Icon name="send" size={15} />} label="Eligible to Send" value={v(fmtNum(k.eligible))} sub={pctOf(k.eligible) && `${pctOf(k.eligible)} of recipients`} onClick={() => setF((s) => ({ ...s, eligibility: 'eligible' }))} active={f.eligibility === 'eligible'} />
       </KpiGrid>
 
       {exclusion.length > 0 && (
@@ -90,13 +90,13 @@ export default function AdminSmsRecipients() {
 
       <div className="um-toolbar ea-toolbar sms-filters">
         <div className="um-search"><Icon name="search" size={15} /><input type="search" placeholder="Search by name, phone or email…" aria-label="Search recipients" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <Select className="um-select" aria-label="State" value={f.state} onChange={set('state')}><option value="all">All States</option>{(d?.options.states || []).map((s) => <option key={s} value={s}>{s}</option>)}</Select>
-        <Select className="um-select" aria-label="City" value={f.city} onChange={set('city')}><option value="all">All Cities</option>{(d?.options.cities || []).map((s) => <option key={s} value={s}>{s}</option>)}</Select>
-        <Select className="um-select" aria-label="Property type" value={f.propertyType} onChange={set('propertyType')}><option value="all">All Property Types</option>{(d?.options.propertyTypes || []).map((s) => <option key={s} value={s}>{s}</option>)}</Select>
-        <Select className="um-select" aria-label="Buy Box" value={f.buyBox} onChange={set('buyBox')}>{BUYBOX.map(([val, l]) => <option key={val} value={val}>{val === 'all' ? 'Buy Box: All' : `Buy Box: ${l}`}</option>)}</Select>
-        <Select className="um-select" aria-label="Consent" value={f.consent} onChange={set('consent')}>{CONSENT.map(([val, l]) => <option key={val} value={val}>{val === 'all' ? 'Consent: All' : l}</option>)}</Select>
-        <Select className="um-select" aria-label="SMS eligibility" value={f.eligibility} onChange={set('eligibility')}>{ELIG.map(([val, l]) => <option key={val} value={val}>{val === 'all' ? 'Eligibility: All' : l}</option>)}</Select>
-        {filtersOn && <button type="button" className="um-btn ghost sm" onClick={reset}><Icon name="refresh" size={13} /> Clear Filters</button>}
+        <label>State<Select className="um-select" aria-label="State" value={f.state} onChange={set('state')}><option value="all">All States</option>{(d?.options.states || []).map((s) => <option key={s} value={s}>{s}</option>)}</Select></label>
+        <label>City<Select className="um-select" aria-label="City" value={f.city} onChange={set('city')}><option value="all">All Cities</option>{(d?.options.cities || []).map((s) => <option key={s} value={s}>{s}</option>)}</Select></label>
+        <label>Property Type<Select className="um-select" aria-label="Property type" value={f.propertyType} onChange={set('propertyType')}><option value="all">All Property Types</option>{(d?.options.propertyTypes || []).map((s) => <option key={s} value={s}>{s}</option>)}</Select></label>
+        <label>Buy Box Match<Select className="um-select" aria-label="Buy Box" value={f.buyBox} onChange={set('buyBox')}>{BUYBOX.map(([val, l]) => <option key={val} value={val}>{l}</option>)}</Select></label>
+        <label>Consent<Select className="um-select" aria-label="Consent" value={f.consent} onChange={set('consent')}>{CONSENT.map(([val, l]) => <option key={val} value={val}>{l}</option>)}</Select></label>
+        <label>SMS Eligibility<Select className="um-select" aria-label="SMS eligibility" value={f.eligibility} onChange={set('eligibility')}>{ELIG.map(([val, l]) => <option key={val} value={val}>{l}</option>)}</Select></label>
+        <button type="button" className="um-btn sm" onClick={reset} disabled={!filtersOn}><Icon name="refresh" size={13} /> Clear Filters</button>
       </div>
 
       <div className="um-table-card ea-card">
@@ -113,8 +113,8 @@ export default function AdminSmsRecipients() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td><div className="ea-two"><strong>{r.name}</strong><span>{r.email}</span></div></td>
-                  <td>{phoneFmt(r.phone)}</td>
+                  <td><div className="ea-two"><strong>{r.name}</strong><span>Buyer</span></div></td>
+                  <td className="sms-nowrap">{phoneFmt(r.phone)}</td>
                   <td>{[r.city, r.state].filter(Boolean).join(', ') || <span className="ea-dash">N/A</span>}</td>
                   <td><Pill cls={r.buyBox === 'Match' ? 'ok' : r.buyBox === 'Partial' ? 'amber' : 'gray'}>{r.buyBox}</Pill></td>
                   <td><Yn on={r.marketingConsent} /></td>

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { KpiGrid, KpiCard, TableScroll } from '../components/ui'
+import { KpiGrid, KpiCard, Select, TableScroll } from '../components/ui'
 import {
-  Icon, StatusPill, SyncBadge, Segmented, ScopeToggle, PerfChart, Donut,
+  Icon, SyncBadge, Segmented, ScopeToggle, PerfChart, Donut,
   apiFetch, qs, fmtNum, fmtPct, useToast,
 } from './smsShared'
 
@@ -43,7 +43,7 @@ export default function AdminSmsOverview() {
         </div>
         <div className="um-head-actions">
           <SyncBadge sync={o?.sync} onSync={() => sync.mutate()} busy={sync.isPending} />
-          <Segmented label="Date range" value={days} onChange={setDays} options={DAYS.map(([n, l]) => [n, l.replace('Last ', '')])} />
+          <label className="sms-datesel"><Icon name="calendar" size={14} /><Select className="um-select" aria-label="Date range" value={days} onChange={(e) => setDays(Number(e.target.value))}>{DAYS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}</Select></label>
           <button type="button" className="um-btn primary" onClick={() => navigate('/admin/sms/campaigns?new=1')}><Icon name="plus" size={14} /> Create SMS Campaign</button>
         </div>
       </header>
@@ -60,12 +60,12 @@ export default function AdminSmsOverview() {
         <KpiCard tone="green" icon={<Icon name="check" size={15} />} label="Delivery Rate" value={v(k.deliveryRate == null ? 'N/A' : fmtPct(k.deliveryRate))} sub={k.sent ? delta(d.deliveryRatePp, 'pp') : 'No texts sent in this period'} />
         <KpiCard tone="red" icon={<Icon name="alert" size={15} />} label="Failed" value={v(fmtNum(k.failed))} sub={k.sent ? `${fmtPct(k.failRate)} bounce rate` : undefined} onClick={() => navigate('/admin/sms/logs?status=failed')} />
         <KpiCard tone="purple" icon={<Icon name="sms" size={15} />} label="Replies" value={v(fmtNum(k.replies))} sub={k.replyRate != null ? `${fmtPct(k.replyRate)} response rate` : 'Response rate N/A'} onClick={() => navigate('/admin/sms/logs?direction=inbound')} />
-        <KpiCard tone="amber" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.sent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
+        <KpiCard tone="gold" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.sent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
       </KpiGrid>
 
       <div className="sms-grid-2">
         <section className="sms-card">
-          <div className="sms-card-head"><h3>SMS Performance Over Time</h3></div>
+          <div className="sms-card-head"><h3>SMS Performance Over Time</h3><Segmented label="Chart range" value={days} onChange={setDays} options={[[7, '7D'], [30, '30D'], [90, '90D']]} /></div>
           {o && hasData ? <PerfChart series={o.series.slice(-days)} height={270} /> : (
             <div className="sms-empty"><Icon name="sms" size={26} /><strong>No SMS activity yet</strong><span>{isLoading ? 'Loading…' : 'Texts sent in this period will appear here.'}</span></div>
           )}
@@ -83,18 +83,17 @@ export default function AdminSmsOverview() {
           <div className="sms-card-head"><h3>Campaign Performance</h3><button type="button" className="sms-link" onClick={() => navigate('/admin/sms/campaigns')}>View all campaigns →</button></div>
           <TableScroll>
             <table className="ea-table ea-table-sm">
-              <thead><tr><th>Campaign Name</th><th>Status</th><th>Sent</th><th>Delivered</th><th>Delivery Rate</th><th>Replies</th><th>Opt-Outs</th></tr></thead>
+              <thead><tr><th>Campaign Name</th><th>Sent</th><th>Delivered</th><th>Delivery Rate</th><th>Replies</th><th>Opt-Outs</th></tr></thead>
               <tbody>
                 {(o?.campaignPerformance || []).map((c) => (
                   <tr key={c.id} className="sms-row-click" onClick={() => navigate(`/admin/sms/campaigns?open=${c.id}`)}>
                     <td><span className="sms-dot" /><span className="sms-name">{c.name}</span></td>
-                    <td><StatusPill status={c.status} /></td>
                     <td>{fmtNum(c.sent)}</td><td>{fmtNum(c.delivered)}</td>
                     <td>{c.deliveryRate == null ? <span className="ea-dash">N/A</span> : fmtPct(c.deliveryRate)}</td>
                     <td>{fmtNum(c.replies)}</td><td>{fmtNum(c.optOuts)}</td>
                   </tr>
                 ))}
-                {!o?.campaignPerformance?.length && <tr><td colSpan={7} className="ea-emptyrow">{isLoading ? 'Loading…' : 'No campaigns have been sent yet. Create one to see results here.'}</td></tr>}
+                {!o?.campaignPerformance?.length && <tr><td colSpan={6} className="ea-emptyrow">{isLoading ? 'Loading…' : 'No campaigns have been sent yet. Create one to see results here.'}</td></tr>}
               </tbody>
             </table>
           </TableScroll>

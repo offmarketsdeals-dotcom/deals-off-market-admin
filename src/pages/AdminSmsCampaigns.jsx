@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { useSearchParams } from 'react-router-dom'
 import { KpiGrid, KpiCard, Select, Modal, TableScroll } from '../components/ui'
 import {
-  Icon, StatusPill, Pager, phoneFmt,
+  Icon, StatusPill, Pager, SyncBadge, phoneFmt,
   apiFetch, downloadCsv, qs, fmtNum, fmtPct, fmtDateTime, useDebounced, useToast,
 } from './smsShared'
 
@@ -442,6 +442,7 @@ export default function AdminSmsCampaigns() {
           <p>Create, send and track SMS marketing campaigns to your buyers.</p>
         </div>
         <div className="um-head-actions">
+          <SyncBadge sync={d?.sync} onSync={() => sync.mutate()} busy={sync.isPending} />
           <button type="button" className="um-btn" onClick={() => sync.mutate()} disabled={sync.isPending}><Icon name="refresh" size={14} /> {sync.isPending ? 'Syncing…' : 'Sync from GHL'}</button>
           <button type="button" className="um-btn" onClick={exportCsv} disabled={exporting}><Icon name="download" size={14} /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
           <button type="button" className="um-btn primary" onClick={() => { setEdit(null); setWiz(true) }}><Icon name="plus" size={14} /> Create SMS Campaign</button>
@@ -454,10 +455,12 @@ export default function AdminSmsCampaigns() {
         <KpiCard tone="green" icon={<Icon name="check" size={15} />} label="Delivery Rate" value={v(k.deliveryRate == null ? 'N/A' : fmtPct(k.deliveryRate))} sub={k.messagesSent ? `${fmtNum(k.delivered)} delivered` : 'No campaign texts yet'} />
         <KpiCard tone="red" icon={<Icon name="alert" size={15} />} label="Failed" value={v(fmtNum(k.failed))} sub={k.messagesSent ? `${fmtPct(k.failRate)} bounce rate` : undefined} onClick={() => setStatus('failed')} />
         <KpiCard tone="purple" icon={<Icon name="sms" size={15} />} label="Replies" value={v(fmtNum(k.replies))} sub={k.replyRate != null ? `${fmtPct(k.replyRate)} response rate` : 'Response rate N/A'} />
-        <KpiCard tone="amber" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.messagesSent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
+        <KpiCard tone="gold" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.messagesSent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
       </KpiGrid>
 
-      {quick && (
+      {!quick ? (
+        <section className="sms-card"><div className="sms-quick"><div className="sms-quick-id"><span className="ic"><Icon name="target" size={22} /></span><div><h3>Quick Campaign Overview</h3><p>{isLoading ? 'Loading…' : 'Once a campaign is sent, its results appear here.'}</p></div></div></div></section>
+      ) : (
         <section className="sms-card">
           <div className="sms-quick">
             <div className="sms-quick-id">
