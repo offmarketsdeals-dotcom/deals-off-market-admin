@@ -43,7 +43,7 @@ export default function AdminSmsOverview() {
         </div>
         <div className="um-head-actions">
           <SyncBadge sync={o?.sync} onSync={() => sync.mutate()} busy={sync.isPending} />
-          <label className="sms-datesel"><Icon name="calendar" size={14} /><Select className="um-select" aria-label="Date range" value={days} onChange={(e) => setDays(Number(e.target.value))}>{DAYS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}</Select></label>
+          <Select className="um-select" icon={<Icon name="calendar" size={14} />} aria-label="Date range" value={days} onChange={(e) => setDays(Number(e.target.value))}>{DAYS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}</Select>
           <button type="button" className="um-btn primary" onClick={() => navigate('/admin/sms/campaigns?new=1')}><Icon name="plus" size={14} /> Create SMS Campaign</button>
         </div>
       </header>

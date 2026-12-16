@@ -221,6 +221,9 @@
 .ui-select-btn:disabled { opacity: .5; cursor: not-allowed; }
 .ui-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select-value.is-placeholder { color: #8b95a7; font-weight: 500; }
+.ui-select-ico { display: inline-flex; flex-shrink: 0; color: #667085; }
+.ui-select-btn:has(.ui-select-ico) { justify-content: flex-start; }
+.ui-select-btn:has(.ui-select-ico) .ui-select-value { flex: 1 1 auto; }
 .ui-select-chev { flex-shrink: 0; color: #667085; transition: transform .15s; }
 .ui-select-btn[aria-expanded="true"] .ui-select-chev { transform: rotate(180deg); }
 .ui-select-list {

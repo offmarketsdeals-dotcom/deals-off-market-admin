@@ -127,8 +127,6 @@
   .sms-wiz { grid-template-columns: 1fr; }
 }
 
-.sms-datesel { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 4px 0 12px; border: 1px solid var(--border); background: #fff; border-radius: 10px; color: var(--muted); }
-.sms-datesel .um-select { border: 0; min-width: 130px; }
 .sms-contact { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sms-av { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #FBF0D5; color: #7B5A1F; font-size: 13px; font-weight: 800; }
 .sms-nowrap { white-space: nowrap; }
@@ -136,15 +134,6 @@
 .sms-filters { align-items: flex-end; }
 .ea-card .ea-table th { white-space: normal; line-height: 1.25; }
 
-/* Date range: one pill, the inner select button is borderless */
-.sms-datesel { padding: 0 6px 0 12px; gap: 2px; max-width: 100%; }
-.sms-datesel .ui-select { display: inline-flex; min-width: 0; }
-.sms-datesel .ui-select-btn { border: 0 !important; background: transparent !important; box-shadow: none !important; height: 36px; padding: 0 6px 0 4px; min-width: 120px; color: var(--ink, #101828); font-weight: 600; border-radius: 8px; }
-.sms-datesel .ui-select-btn:hover:not(:disabled) { background: #F5F6F8 !important; }
-.sms-datesel:focus-within { border-color: var(--ui-gold, #C49A00); }
-.sms-datesel .ui-select-btn:focus-visible,
-.sms-datesel .ui-select-btn[aria-expanded="true"] { outline: none !important; box-shadow: none !important; border: 0 !important; background: #F5F6F8 !important; }
-.sms-datesel:has(.ui-select-btn[aria-expanded="true"]) { border-color: var(--ui-gold, #C49A00); box-shadow: 0 0 0 3px rgba(196, 154, 0, .15); }
 
 /* Delivery Breakdown: donut on the left, legend on the right */
 .sms-donut { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px 32px; }
@@ -162,3 +151,5 @@
 .sms-grid-2 > .sms-card { display: flex; flex-direction: column; }
 .sms-grid-2 > .sms-card > .sms-card-head { min-height: 40px; align-items: center; margin-bottom: 10px; }
 .sms-grid-2 > .sms-card > div:last-child, .sms-grid-2 > .sms-card > .sms-empty { flex: 1 1 auto; }
+
+.um-head-actions .ui-select-btn, .ea-toolbar .ui-select-btn { min-width: 150px; }

@@ -123,7 +123,7 @@ export default function AdminSmsLogs() {
         <Select className="um-select" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           {STATUS.map(([val, l]) => <option key={val} value={val}>{l}</option>)}
         </Select>
-        <label className="sms-datesel"><Icon name="calendar" size={14} /><Select className="um-select" aria-label="Date range" value={preset} onChange={(e) => setPreset(e.target.value)}>{PERIODS.map(([val, l]) => <option key={val} value={val}>{l}</option>)}</Select></label>
+        <Select className="um-select" icon={<Icon name="calendar" size={14} />} aria-label="Date range" value={preset} onChange={(e) => setPreset(e.target.value)}>{PERIODS.map(([val, l]) => <option key={val} value={val}>{l}</option>)}</Select>
         {preset === 'custom' && <>
           <label className="ea-date"><span>From</span><input type="date" value={cFrom} max={cTo || undefined} onChange={(e) => setCFrom(e.target.value)} aria-label="From date" /></label>
           <label className="ea-date"><span>To</span><input type="date" value={cTo} min={cFrom || undefined} onChange={(e) => setCTo(e.target.value)} aria-label="To date" /></label>
