@@ -27,10 +27,11 @@ const readOptions = (children) => {
  * <Select value onChange={(e) => e.target.value} aria-label="Role"><option value="">All</option>…</Select>
  * Pattern: button[role=combobox] + listbox popup (aria-activedescendant), arrow/Home/End/Enter/Space/Esc/Tab,
  * type-ahead, click-outside, flips above when there is no room below.
+ * Optional `icon` (ReactNode) is drawn inside the trigger, before the value, e.g. a calendar for date-range pickers.
  */
 export default function Select({
   value, onChange, children, className = '', disabled = false, name, id,
-  'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, title, placeholder, style,
+  'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, title, placeholder, style, icon,
 }) {
   const options = useMemo(() => readOptions(children), [children])
   const uid = useId()
@@ -155,6 +156,7 @@ export default function Select({
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
       >
+        {icon ? <span className="ui-select-ico" aria-hidden="true">{icon}</span> : null}
         <span className={`ui-select-value${selected ? '' : ' is-placeholder'}`}>{selected ? selected.label : (placeholder || '')}</span>
         <svg className="ui-select-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
