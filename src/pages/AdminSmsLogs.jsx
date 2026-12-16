@@ -8,7 +8,14 @@ import {
 } from './smsShared'
 
 const LIMIT = 10
-const fmtPeriod = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '')
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const periodDates = (preset, cFrom, cTo) => {
+  if (preset === 'custom') return { from: cFrom, to: cTo }
+  if (preset === 'all') return { from: '', to: '' }
+  const t = new Date(); const f = new Date(); f.setDate(t.getDate() - (Number(preset) - 1))
+  return { from: ymd(f), to: ymd(t) }
+}
+const PERIODS = [['7', 'Last 7 Days'], ['30', 'Last 30 Days'], ['90', 'Last 90 Days'], ['all', 'All time'], ['custom', 'Custom range']]
 const STATUS = [['all', 'All Statuses'], ['delivered', 'Delivered'], ['failed', 'Failed'], ['pending', 'Pending'], ['received', 'Replied (inbound)']]
 
 export default function AdminSmsLogs() {
@@ -22,8 +29,10 @@ export default function AdminSmsLogs() {
   const [campaign, setCampaign] = useState('all')
   const [status, setStatus] = useState(sp.get('status') || 'all')
   const [scope, setScope] = useState('ghl')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [preset, setPreset] = useState('30')
+  const [cFrom, setCFrom] = useState('')
+  const [cTo, setCTo] = useState('')
+  const { from, to } = periodDates(preset, cFrom, cTo)
   const [page, setPage] = useState(1)
   const [chat, setChat] = useState(null)
   const [resend, setResend] = useState(null)
@@ -43,7 +52,7 @@ export default function AdminSmsLogs() {
   const meta = data?.meta || {}
   const k = d?.kpis || {}
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'smsMessages'] })
-  const filtersOn = q || direction !== 'all' || campaign !== 'all' || status !== 'all' || from || to
+  const filtersOn = q || direction !== 'all' || campaign !== 'all' || status !== 'all' || preset !== '30'
 
   const sync = useMutation({
     mutationFn: () => apiFetch('/admin/sms/sync-all', { method: 'POST' }),
@@ -60,7 +69,7 @@ export default function AdminSmsLogs() {
     try { await downloadCsv(`/admin/sms/messages${qs({ ...params, csv: 1 })}`, 'sms-logs.csv'); showToast('Exported the current results') }
     catch (e) { showToast(e.message) } finally { setExporting(false) }
   }
-  const reset = () => { setSearch(''); setDirection('all'); setCampaign('all'); setStatus('all'); setFrom(''); setTo('') }
+  const reset = () => { setSearch(''); setDirection('all'); setCampaign('all'); setStatus('all'); setPreset('30'); setCFrom(''); setCTo('') }
   const v = (x) => (isLoading ? '…' : x)
 
   return (
@@ -87,10 +96,18 @@ export default function AdminSmsLogs() {
         <KpiCard tone="gold" icon={<Icon name="ban" size={15} />} label="Opt-Outs" value={v(fmtNum(k.optOuts))} sub={k.sent ? `${fmtPct(k.optOutRate)} unsubscribe rate` : undefined} />
       </KpiGrid>
 
-      <section className="sms-card">
-        <div className="sms-card-head"><h3>SMS Activity {from || to ? '(Selected Period)' : '(Last 30 Days)'}{d?.period?.from ? <small className="sms-period">{fmtPeriod(d.period.from)} – {fmtPeriod(d.period.to)}</small> : null}</h3><ScopeToggle value={scope} onChange={setScope} /></div>
-        {d && (k.sent + k.replies > 0) ? <PerfChart series={d.series} height={190} compact /> : <p className="ea-note">{isLoading ? 'Loading…' : 'No SMS activity in this period.'}</p>}
-      </section>
+      <div className="sms-grid-2">
+        <section className="sms-card">
+          <div className="sms-card-head"><h3>SMS Activity <small className="sms-period">(Last 30 Days)</small></h3><ScopeToggle value={scope} onChange={setScope} /></div>
+          {d && d.series.some((p) => p.sent + p.replies > 0) ? <PerfChart series={d.series} height={190} compact /> : <p className="ea-note">{isLoading ? 'Loading…' : 'No SMS activity in the last 30 days.'}</p>}
+        </section>
+        <section className="sms-card">
+          <div className="sms-card-head"><h3>SMS Activity <small className="sms-period">(Selected Period)</small></h3></div>
+          {d && (k.sent + k.replies > 0) ? <PerfChart series={d.periodSeries || []} height={190} compact /> : (
+            <div className="sms-empty"><Icon name="sms" size={34} /><strong>{isLoading ? 'Loading…' : 'No activity'}</strong><span>{isLoading ? '' : 'No SMS messages found for the selected date range.'}</span></div>
+          )}
+        </section>
+      </div>
 
       <div className="um-toolbar ea-toolbar">
         <div className="um-search"><Icon name="search" size={15} /><input type="search" placeholder="Search by name, phone or message…" aria-label="Search messages" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
@@ -106,8 +123,11 @@ export default function AdminSmsLogs() {
         <Select className="um-select" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           {STATUS.map(([val, l]) => <option key={val} value={val}>{l}</option>)}
         </Select>
-        <label className="ea-date"><span>From</span><input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label="From date" /></label>
-        <label className="ea-date"><span>To</span><input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label="To date" /></label>
+        <label className="sms-datesel"><Icon name="calendar" size={14} /><Select className="um-select" aria-label="Date range" value={preset} onChange={(e) => setPreset(e.target.value)}>{PERIODS.map(([val, l]) => <option key={val} value={val}>{l}</option>)}</Select></label>
+        {preset === 'custom' && <>
+          <label className="ea-date"><span>From</span><input type="date" value={cFrom} max={cTo || undefined} onChange={(e) => setCFrom(e.target.value)} aria-label="From date" /></label>
+          <label className="ea-date"><span>To</span><input type="date" value={cTo} min={cFrom || undefined} onChange={(e) => setCTo(e.target.value)} aria-label="To date" /></label>
+        </>}
         {filtersOn && <button type="button" className="um-btn ghost sm" onClick={reset}>Reset</button>}
       </div>
 

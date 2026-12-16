@@ -152,3 +152,8 @@
 .sms-period { margin-left: 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .sms-quick > .um-btn { color: #8A6A00; border-color: #D4A72C; font-weight: 700; }
 .sms-quick > .um-btn:hover { background: #FFF8E1; border-color: #C49A00; }
+
+.sms-empty { height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--muted); }
+.sms-empty strong { font-size: 18px; color: var(--ink); font-weight: 750; }
+.sms-empty span { font-size: 12.5px; }
+.sms-card-head h3 .sms-period { margin-left: 0; font-size: inherit; font-weight: 500; color: var(--ink-2); }

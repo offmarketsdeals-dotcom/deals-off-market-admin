@@ -60,9 +60,20 @@ export const ScopeToggle = ({ value, onChange }) => (
 const GOLD = '#B8862F'
 const GREEN = '#16A34A'
 const RED = '#DC2626'
+// Soft gold wash that fades to white towards the axis, as in the reference.
+const fadeFill = (color) => (ctx) => {
+  const { chart } = ctx
+  const area = chart.chartArea
+  if (!area) return `${color}33`
+  const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom)
+  g.addColorStop(0, `${color}59`)
+  g.addColorStop(0.55, `${color}1F`)
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  return g
+}
 export const PerfChart = ({ series, height = 260, compact }) => {
   const labels = series.map((s) => new Date(`${s.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
-  const ds = (label, key, color, fill) => ({ label, data: series.map((s) => s[key]), borderColor: color, backgroundColor: fill ? `${color}22` : color, pointRadius: series.length > 40 ? 0 : 2, tension: 0.3, borderWidth: 2, fill: !!fill })
+  const ds = (label, key, color, fill) => ({ label, data: series.map((s) => s[key]), borderColor: color, backgroundColor: fill ? fadeFill(color) : color, pointRadius: series.length > 40 ? 0 : 2, tension: 0.3, borderWidth: 2, fill: !!fill })
   const data = { labels, datasets: [ds('Sent', 'sent', GOLD, true), ds('Delivered', 'delivered', GREEN), ds('Failed', 'failed', RED)] }
   const options = {
     responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
