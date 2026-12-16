@@ -4,11 +4,14 @@ import { useNavigate } from 'react-router-dom'
 import { Line, Doughnut } from 'react-chartjs-2'
 import '../components/Charts/chartSetup'
 import { Modal } from '../components/ui'
-import { Icon, StatusPill, apiFetch, qs, fmtDateTime } from './emailShared'
+import { Icon, StatusPill as BaseStatusPill, apiFetch, qs, fmtDateTime } from './emailShared'
 import './AdminEmailPages.css'
 import './AdminSmsPages.css'
 
 export * from './emailShared'
+
+// In the SMS pages a sent message is green; every other status keeps the shared colours.
+export const StatusPill = ({ status }) => (status === 'sent' ? <span className="ea-pill ea-ok">Sent</span> : <BaseStatusPill status={status} />)
 
 export const phoneFmt = (p) => {
   const d = String(p || '').replace(/\D/g, '')

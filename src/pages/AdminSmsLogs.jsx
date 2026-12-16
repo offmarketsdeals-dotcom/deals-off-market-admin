@@ -8,6 +8,7 @@ import {
 } from './smsShared'
 
 const LIMIT = 10
+const fmtPeriod = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '')
 const STATUS = [['all', 'All Statuses'], ['delivered', 'Delivered'], ['failed', 'Failed'], ['pending', 'Pending'], ['received', 'Replied (inbound)']]
 
 export default function AdminSmsLogs() {
@@ -87,8 +88,8 @@ export default function AdminSmsLogs() {
       </KpiGrid>
 
       <section className="sms-card">
-        <div className="sms-card-head"><h3>SMS Activity (Last 30 Days)</h3><ScopeToggle value={scope} onChange={setScope} /></div>
-        {d && (k.sent + k.replies > 0) ? <PerfChart series={d.series.slice(-30)} height={190} compact /> : <p className="ea-note">{isLoading ? 'Loading…' : 'No SMS activity in this period.'}</p>}
+        <div className="sms-card-head"><h3>SMS Activity {from || to ? '(Selected Period)' : '(Last 30 Days)'}{d?.period?.from ? <small className="sms-period">{fmtPeriod(d.period.from)} – {fmtPeriod(d.period.to)}</small> : null}</h3><ScopeToggle value={scope} onChange={setScope} /></div>
+        {d && (k.sent + k.replies > 0) ? <PerfChart series={d.series} height={190} compact /> : <p className="ea-note">{isLoading ? 'Loading…' : 'No SMS activity in this period.'}</p>}
       </section>
 
       <div className="um-toolbar ea-toolbar">
