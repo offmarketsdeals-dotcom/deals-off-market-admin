@@ -157,3 +157,8 @@
 .sms-empty strong { font-size: 18px; color: var(--ink); font-weight: 750; }
 .sms-empty span { font-size: 12.5px; }
 .sms-card-head h3 .sms-period { margin-left: 0; font-size: inherit; font-weight: 500; color: var(--ink-2); }
+
+/* Side-by-side cards: same header height so titles and charts line up */
+.sms-grid-2 > .sms-card { display: flex; flex-direction: column; }
+.sms-grid-2 > .sms-card > .sms-card-head { min-height: 40px; align-items: center; margin-bottom: 10px; }
+.sms-grid-2 > .sms-card > div:last-child, .sms-grid-2 > .sms-card > .sms-empty { flex: 1 1 auto; }
