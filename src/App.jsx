@@ -10,7 +10,10 @@ import AdminPropertyInsights from './pages/AdminPropertyInsights'
 import AdminViews from './pages/AdminViews'
 import AdminEmailActivity from './pages/AdminEmailActivity'
 import AdminCampaigns from './pages/AdminCampaigns'
-import AdminSmsReport from './pages/AdminSmsReport'
+import AdminSmsOverview from './pages/AdminSmsOverview'
+import AdminSmsCampaigns from './pages/AdminSmsCampaigns'
+import AdminSmsLogs from './pages/AdminSmsLogs'
+import AdminSmsRecipients from './pages/AdminSmsRecipients'
 import AdminPendingQueue from './pages/AdminPendingQueue'
 import AdminChats from './pages/AdminChats'
 import AdminPlaceholder from './pages/AdminPlaceholder'
@@ -60,7 +63,10 @@ function App() {
         <Route path="views" element={<AdminViews />} />
         <Route path="email" element={<AdminEmailActivity />} />
         <Route path="campaigns" element={<AdminCampaigns />} />
-        <Route path="sms" element={<AdminSmsReport />} />
+        <Route path="sms" element={<AdminSmsOverview />} />
+        <Route path="sms/campaigns" element={<AdminSmsCampaigns />} />
+        <Route path="sms/logs" element={<AdminSmsLogs />} />
+        <Route path="sms/recipients" element={<AdminSmsRecipients />} />
         <Route path="pending" element={<AdminPendingQueue />} />
         <Route path="chats" element={<AdminChats />} />
         {comingSoonRoutes.map((item) => (
