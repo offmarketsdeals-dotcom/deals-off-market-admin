@@ -135,3 +135,10 @@
 .sms-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .sms-filters { align-items: flex-end; }
 .ea-card .ea-table th { white-space: normal; line-height: 1.25; }
+
+/* Date range: one pill, the inner select button is borderless */
+.sms-datesel { padding: 0 6px 0 12px; gap: 2px; max-width: 100%; }
+.sms-datesel .ui-select { display: inline-flex; min-width: 0; }
+.sms-datesel .ui-select-btn { border: 0 !important; background: transparent !important; box-shadow: none !important; height: 36px; padding: 0 6px 0 4px; min-width: 120px; color: var(--ink, #101828); font-weight: 600; border-radius: 8px; }
+.sms-datesel .ui-select-btn:hover:not(:disabled) { background: #F5F6F8 !important; }
+.sms-datesel:focus-within { border-color: var(--ui-gold, #C49A00); }
