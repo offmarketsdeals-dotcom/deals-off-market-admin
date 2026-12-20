@@ -7,18 +7,14 @@ import { Modal } from '../components/ui'
 import { Icon, StatusPill as BaseStatusPill, apiFetch, qs, fmtDateTime } from './emailShared'
 import './AdminEmailPages.css'
 import './AdminSmsPages.css'
+import { formatPhone } from '../utils/phone'
 
 export * from './emailShared'
 
 // In the SMS pages a sent message is green; every other status keeps the shared colours.
 export const StatusPill = ({ status }) => (status === 'sent' ? <span className="ea-pill ea-ok">Sent</span> : <BaseStatusPill status={status} />)
 
-export const phoneFmt = (p) => {
-  const d = String(p || '').replace(/\D/g, '')
-  if (d.length === 11 && d.startsWith('1')) return `+1 (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}`
-  if (d.length === 10) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`
-  return p || 'N/A'
-}
+export const phoneFmt = (p) => formatPhone(p) || 'N/A'
 
 export const timeAgo = (d) => {
   if (!d) return null

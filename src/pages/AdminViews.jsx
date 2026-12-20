@@ -32,6 +32,7 @@ import { Modal, ActionButton, Avatar, ImageWithPlaceholder, Select, TableScroll 
 import './AdminUsers.css'
 import './AdminProperties.css'
 import './AdminViews.css'
+import { formatPhone } from '../utils/phone'
 
 const ICONS = {
   views: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
@@ -1267,7 +1268,7 @@ const AdminViews = () => {
                     <Avatar src={drawer.owner.imgUrl} name={drawer.owner.name} size={40} />
                     <div className="um-user-copy">
                       <strong>{drawer.owner.name || 'Seller'}</strong>
-                      <span>{drawer.owner.email}{drawer.owner.phone ? ` · ${drawer.owner.phone}` : ''}</span>
+                      <span>{drawer.owner.email}{drawer.owner.phone ? ` · ${formatPhone(drawer.owner.phone)}` : ''}</span>
                     </div>
                     <ActionButton size="sm" onClick={() => navigate(`/admin/users/${drawer.owner._id}`)}>Profile</ActionButton>
                   </div>

@@ -8,6 +8,7 @@ import { ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
 import config from '../api/config'
 import './AdminPages.css'
 import './AdminBuyBoxes.css'
+import { formatPhone } from '../utils/phone'
 
 const money = (n) => (n == null ? null : `$${Number(n).toLocaleString('en-US')}`)
 const moneyCompact = (n) => {
@@ -590,7 +591,7 @@ function DetailPanel({ userId, caps, onClose, onCompose, onToast }) {
                 <h2>{d?.name || 'Buy Box'}</h2>
                 {d && <span className="bb-verified">Verified Buyer</span>}
               </div>
-              {d && <div className="bb-drawer-contact">{d.email}{d.phone ? ` • ${d.phone}` : ''}</div>}
+              {d && <div className="bb-drawer-contact">{d.email}{d.phone ? ` • ${formatPhone(d.phone)}` : ''}</div>}
             </div>
           </div>
           <button type="button" className="bb-icon-btn" onClick={close} aria-label="Close"><IcoX size={20} /></button>
@@ -1091,7 +1092,7 @@ export default function AdminBuyBoxes() {
                     <div className="bb-buyer-copy">
                       <strong>{r.name || '—'}</strong>
                       <span className="bb-buyer-email">{r.email}</span>
-                      {r.phone && <span className="bb-buyer-phone">{r.phone}</span>}
+                      {r.phone && <span className="bb-buyer-phone">{formatPhone(r.phone)}</span>}
                     </div>
                   </div>
                   <div className="bb-chips bb-c-markets" data-label="Target Markets">

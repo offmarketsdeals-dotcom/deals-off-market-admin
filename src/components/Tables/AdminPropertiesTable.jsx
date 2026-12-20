@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, formatMoney, listingTypeLabel } from '../../utils/propertyAdmin'
 import { Select, TableScroll } from '../ui'
+import { formatPhone } from '../../utils/phone'
 
 const MENU = [
   { id: 'view', label: 'View Property' },
@@ -183,7 +184,7 @@ const AdminPropertiesTable = ({
                           <div className="um-user-copy">
                             <strong>{p.owner.name || 'Unknown'}</strong>
                             {p.owner.email ? <span>{p.owner.email}</span> : null}
-                            {p.owner.phone ? <span className="um-user-phone">{p.owner.phone}</span> : null}
+                            {p.owner.phone ? <span className="um-user-phone">{formatPhone(p.owner.phone)}</span> : null}
                           </div>
                         </button>
                       ) : (

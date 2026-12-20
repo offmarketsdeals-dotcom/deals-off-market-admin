@@ -14,6 +14,7 @@ import {
 import { Select, TableScroll } from '../components/ui'
 import config from '../api/config'
 import './AdminPendingQueue.css'
+import { formatPhone } from '../utils/phone'
 
 const CATEGORIES = ['Buy Box Match', 'Property Info', 'Property Approval', 'General Inquiry', 'Price Request', 'Financing', 'Support']
 const CHANNELS = ['Email', 'In-App']
@@ -1069,7 +1070,7 @@ export default function AdminPendingQueue() {
                           <div>
                             <strong>{t.user?.name || t.user?.fullName || 'Unknown'}</strong>
                             <em className="paq-email">{t.user?.email || '—'}</em>
-                            {t.user?.phone ? <em className="paq-email paq-phone">{t.user.phone}</em> : null}
+                            {t.user?.phone ? <em className="paq-email paq-phone">{formatPhone(t.user.phone)}</em> : null}
                             <span className={`paq-tag ${t.isVip ? 'vip' : ''}`}>{t.userTag}</span>
                           </div>
                         </div>

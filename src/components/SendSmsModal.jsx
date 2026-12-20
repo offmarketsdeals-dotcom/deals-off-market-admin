@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Modal } from './ui'
 import config from '../api/config'
+import { formatPhone } from '../utils/phone'
 
 // Send one text to one person through the system (GoHighLevel). The server waits for the
 // provider's real answer, so a rejected text is shown as failed with the reason, never as sent.
@@ -34,14 +35,14 @@ export default function SendSmsModal({ user, onClose, onToast }) {
       }
       qc.invalidateQueries({ queryKey: ['admin', 'smsLogs'] })
       qc.invalidateQueries({ queryKey: ['admin', 'smsStats'] })
-      onToast?.(`Text sent to ${user.name || user.phone}`)
+      onToast?.(`Text sent to ${user.name || formatPhone(user.phone)}`)
       onClose()
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
 
   return (
     <Modal open onClose={busy ? undefined : onClose} width={520} title="Send SMS"
-      subtitle={`To ${user.name || 'this user'} · ${user.phone || 'no phone on file'}`}
+      subtitle={`To ${user.name || 'this user'} · ${formatPhone(user.phone) || 'no phone on file'}`}
       footer={(
         <>
           {err && <span style={{ marginRight: 'auto', color: '#B91C1C', fontSize: 13, fontWeight: 600, maxWidth: 300 }}>{err}</span>}

@@ -8,6 +8,7 @@ import {
 } from '../../hooks/useAdminUserProfile'
 import { UPIcon } from './UPIcons'
 import { ago, fmtDate, fmtDateTime, money0, money2, LISTING_LABEL } from './upUtils'
+import { formatPhone } from '../../utils/phone'
 
 const ACTIVITY_ICON = {
   login: ['monitor', 'green'],
@@ -68,7 +69,7 @@ export const OverviewTab = ({ user, act }) => {
           </div>
           <div className="up-contact">
             <span className="up-ico gold"><UPIcon name="phoneCall" size={15} /></span>
-            <span className="up-contact-v">{user.phone || 'Not available'}</span>
+            <span className="up-contact-v">{formatPhone(user.phone) || 'Not available'}</span>
           </div>
         </div>
         <div className="up-card">

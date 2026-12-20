@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useDeleteAdminUser } from '../../hooks/useAdminQueries'
 import { useAuth } from '../../context/AuthContext'
 import { useEmailUser, useSmsUser, useSendDirectMessage } from '../../hooks/useAdminUserProfile'
+import { formatPhone } from '../../utils/phone'
 
 const STATUS_COPY = {
   paused: {
@@ -194,7 +195,7 @@ const UPDialogs = ({ modal, onClose, showToast, onApplyStatus, onDeleted, onMatc
     return shell(
       <>
         <h3>Send SMS</h3>
-        <p>To <strong>{user?.phone || 'no phone on file'}</strong>, via GoHighLevel.</p>
+        <p>To <strong>{formatPhone(user?.phone) || 'no phone on file'}</strong>, via GoHighLevel.</p>
         <label>Message <em>({text.length}/480)</em></label>
         <textarea rows={5} value={text} maxLength={480} onChange={(e) => setText(e.target.value)} placeholder="Write your text message…" autoFocus />
         <div className="um-modal-actions">
@@ -206,7 +207,7 @@ const UPDialogs = ({ modal, onClose, showToast, onApplyStatus, onDeleted, onMatc
             onClick={() => run(async () => {
               const res = await smsMut.mutateAsync({ userId: user._id, message: text.trim() })
               if (!res?.data?.sent) throw new Error(res?.data?.failed?.[0]?.reason || 'The SMS was not sent (account may be paused or suspended)')
-              showToast(`SMS sent to ${user.phone}`)
+              showToast(`SMS sent to ${formatPhone(user.phone)}`)
               onClose()
             })}
           >

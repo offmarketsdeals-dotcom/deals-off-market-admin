@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDate, timeAgo } from '../../utils/userAdmin'
 import { Select, TableScroll } from '../ui'
+import { formatPhone } from '../../utils/phone'
 
 const MENU = [
   {
@@ -206,7 +207,7 @@ const AdminUsersTable = ({
                         <div className="um-user-copy">
                           <strong>{u.name || 'Unnamed user'}</strong>
                           <span>{u.email || '—'}</span>
-                          {u.phone ? <span className="um-user-phone">{u.phone}</span> : null}
+                          {u.phone ? <span className="um-user-phone">{formatPhone(u.phone)}</span> : null}
                         </div>
                       </div>
                     </td>
