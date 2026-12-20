@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDeleteAdminUser } from '../../hooks/useAdminQueries'
+import { useAuth } from '../../context/AuthContext'
 import { useEmailUser, useSmsUser, useSendDirectMessage } from '../../hooks/useAdminUserProfile'
 
 const STATUS_COPY = {
@@ -27,6 +28,7 @@ const STATUS_COPY = {
  * verifyEmail, confirm. Reuses the page's .um-modal styles.
  */
 const UPDialogs = ({ modal, onClose, showToast, onApplyStatus, onDeleted, onMatchAlert, onVerifyEmail }) => {
+  const { user: viewer } = useAuth()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [subject, setSubject] = useState('')
@@ -79,13 +81,13 @@ const UPDialogs = ({ modal, onClose, showToast, onApplyStatus, onDeleted, onMatc
   }
 
   if (modal.type === 'delete') {
-    const blocked = Boolean(user?.isAdmin)
+    const blocked = Boolean(user?.isAdmin) && !viewer?.isSuperAdmin
     return shell(
       <>
         <h3>Delete user</h3>
         {blocked ? (
           <p>
-            <strong>{name}</strong> is an admin account. Admin accounts cannot be deleted here: remove their admin rights first.
+            <strong>{name}</strong> is an admin account. Only a super admin can delete admin accounts.
           </p>
         ) : (
           <p>

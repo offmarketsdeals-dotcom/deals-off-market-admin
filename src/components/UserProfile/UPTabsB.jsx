@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import {
   useUserConversations,
   useConversationMessages,
@@ -182,6 +183,7 @@ const ACTION_LABEL = {
 }
 
 export const SecurityTab = ({ user, act }) => {
+  const { user: viewer } = useAuth()
   const { data, isLoading, error, refetch } = useUserSecurity(user._id)
   const [all, setAll] = useState(false)
   if (isLoading) return <div className="up"><Loading /></div>
@@ -291,11 +293,11 @@ export const SecurityTab = ({ user, act }) => {
       <div className="up-card danger-zone">
         <h3 className="up-h xl">Danger Zone</h3>
         <p className="up-desc nm">
-          {d.account.isAdmin
-            ? 'Admin accounts cannot be deleted here. Remove admin rights first.'
+          {d.account.isAdmin && !viewer?.isSuperAdmin
+            ? 'Only a super admin can delete admin accounts.'
             : 'Permanently delete this user together with their listings, conversations and Buy Box. This cannot be undone.'}
         </p>
-        <button type="button" className="up-btn danger-solid" disabled={d.account.isAdmin} onClick={() => act('delete')}>
+        <button type="button" className="up-btn danger-solid" disabled={d.account.isAdmin && !viewer?.isSuperAdmin} onClick={() => act('delete')}>
           <UPIcon name="trash" size={14} /> Delete User
         </button>
       </div>
