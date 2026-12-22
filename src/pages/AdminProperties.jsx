@@ -24,6 +24,8 @@ import {
   listingTypeLabel,
   publicPropertyUrl,
   trend7d,
+  canPause,
+  canUnpause,
 } from '../utils/propertyAdmin'
 import { Select } from '../components/ui'
 import './AdminUsers.css'
@@ -441,11 +443,9 @@ const AdminProperties = () => {
         )
         break
       case 'pause':
-        applyPropertyPatch(
-          property,
-          { adminStatus: property.displayStatus === 'paused' ? 'ok' : 'paused' },
-          property.displayStatus === 'paused' ? 'Listing unpaused' : 'Listing paused'
-        )
+        if (canUnpause(property)) applyPropertyPatch(property, { adminStatus: 'ok' }, 'Listing unpaused')
+        else if (canPause(property)) applyPropertyPatch(property, { adminStatus: 'paused' }, 'Listing paused')
+        else showToast('Only live or paused listings can be paused or resumed. Use Approve or Reject instead.')
         break
       case 'approve':
         applyPropertyPatch(property, { adminStatus: 'ok' }, 'Listing approved')
@@ -701,7 +701,11 @@ const AdminProperties = () => {
           <div className="um-bulk-actions">
             <button type="button" className="um-btn sm" onClick={() => bulkStatus(null)}>Approve</button>
             <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { featured: true }, 'Featured selected listings')}>Feature</button>
-            <button type="button" className="um-btn sm" onClick={() => bulkStatus('paused')}>Pause</button>
+            <button type="button" className="um-btn sm" onClick={() => {
+              const live = selectedList.filter(canPause)
+              if (!live.length) { showToast('None of the selected listings can be paused'); return }
+              applyPropertyPatch(live, { adminStatus: 'paused' }, `Paused ${live.length} listing${live.length === 1 ? '' : 's'}`)
+            }}>Pause</button>
             <button type="button" className="um-btn sm" onClick={() => bulkStatus('rejected')}>Reject</button>
             <button type="button" className="um-btn sm" onClick={() => exportCsv(selectedList)}>Export</button>
             <button

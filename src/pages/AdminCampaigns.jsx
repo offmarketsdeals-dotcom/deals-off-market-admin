@@ -356,6 +356,17 @@ export default function AdminCampaigns() {
     setSendState(null)
     refresh()
   }
+  // Sending from the row menu or the detail view asks first, with the live audience size.
+  const confirmAndSend = async (c) => {
+    let n = null
+    try {
+      const r = await apiFetch('/admin/email-campaigns/audience-count', { method: 'POST', body: { audience: c.audience } })
+      n = r.data?.count
+    } catch (e) { showToast(e.message); return }
+    const who = n == null ? 'its audience' : `${fmtNum(n)} ${n === 1 ? 'person' : 'people'}`
+    if (!window.confirm(`Send “${c.name}” to ${who} now? This cannot be undone.`)) return
+    sendNow(c)
+  }
   const openMenu = (e, c) => {
     const r = e.currentTarget.getBoundingClientRect()
     const h = 190
@@ -461,7 +472,7 @@ export default function AdminCampaigns() {
           <div className="um-menu um-menu-fixed ea-menu" role="menu" style={{ top: menu.top, right: menu.right }}>
             <button type="button" role="menuitem" onClick={() => { setDetailId(menu.id); setMenu(null) }}>View details &amp; recipients</button>
             {['draft', 'scheduled'].includes(menu.c.status) && <button type="button" role="menuitem" onClick={() => { setEditor(menu.c); setMenu(null) }}>Edit campaign</button>}
-            {['draft', 'scheduled'].includes(menu.c.status) && <button type="button" role="menuitem" onClick={() => { sendNow(menu.c); setMenu(null) }}>Send now</button>}
+            {['draft', 'scheduled'].includes(menu.c.status) && <button type="button" role="menuitem" onClick={() => { confirmAndSend(menu.c); setMenu(null) }}>Send now</button>}
             {menu.c.status === 'sending' && <button type="button" role="menuitem" onClick={() => { sendNow(menu.c); setMenu(null) }}>Continue sending</button>}
             <button type="button" role="menuitem" onClick={() => { duplicate(menu.c); setMenu(null) }}>Duplicate</button>
             {['draft', 'scheduled'].includes(menu.c.status) && <><div className="um-menu-sep" /><button type="button" role="menuitem" className="danger" onClick={() => { remove(menu.c); setMenu(null) }}>Delete</button></>}
@@ -470,7 +481,7 @@ export default function AdminCampaigns() {
       )}
 
       <CampaignDetail id={detailId} onClose={() => setDetailId(null)} toast={showToast}
-        onEdit={(c) => { setDetailId(null); setEditor(c) }} onDuplicate={duplicate} onSend={sendNow} />
+        onEdit={(c) => { setDetailId(null); setEditor(c) }} onDuplicate={duplicate} onSend={(c) => (c.status === 'sending' ? sendNow(c) : confirmAndSend(c))} />
       <CampaignEditor campaign={editor} audiences={audiences} onClose={() => setEditor(undefined)}
         onSaved={(c, msg) => { showToast(msg || 'Campaign saved'); refresh() }}
         onSendNow={(c) => { setEditor(undefined); sendNow(c) }} />

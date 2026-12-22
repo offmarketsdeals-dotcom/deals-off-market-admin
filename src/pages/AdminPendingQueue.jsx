@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import SendSmsModal from '../components/SendSmsModal'
 import { openEmailApp } from '../utils/contact'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAddUserNote, useSendDirectMessage } from '../hooks/useAdminUserProfile'
 import {
   useAdminAllChats,
   useAdminChatMessages,
@@ -9,7 +10,6 @@ import {
   useAdminPendingQueue,
   useSendAdminChatMessage,
   useUpdateAdminProperty,
-  useUpdateAdminUser,
 } from '../hooks/useAdminQueries'
 import { Select, TableScroll } from '../components/ui'
 import config from '../api/config'
@@ -567,7 +567,8 @@ export default function AdminPendingQueue() {
   useAdminControlCenter()
   const sendChatMutation = useSendAdminChatMessage()
   const updatePropertyMutation = useUpdateAdminProperty()
-  const updateUserMutation = useUpdateAdminUser()
+  const addNote = useAddUserNote()
+  const sendDirect = useSendDirectMessage()
 
   const chatId = drawer?.kind === 'chat' ? drawer.raw._id : null
   const { data: messagesData, isLoading: messagesLoading } = useAdminChatMessages(chatId, 1, 100)
@@ -616,11 +617,22 @@ export default function AdminPendingQueue() {
       }
       return
     }
+    // A reply is a message to the seller. Approving only happens from the Approve button.
     if (drawer.kind === 'approval') {
-      await resolveApproval(drawer, 'ok', 'Listing approved')
-      setReplyDraft('')
-      setReplyAttachments([])
-      setEmojiOpen(false)
+      const userId = drawer.user?._id
+      if (!userId || !text) {
+        showToast(text ? 'No user linked to this ticket' : 'Type a reply first')
+        return
+      }
+      try {
+        await sendDirect.mutateAsync({ userId, message: text })
+        setReplyDraft('')
+        setReplyAttachments([])
+        setEmojiOpen(false)
+        showToast('Reply sent')
+      } catch (e) {
+        showToast(e?.message || 'Could not send reply')
+      }
       return
     }
     setReplyDraft('')
@@ -837,9 +849,8 @@ export default function AdminPendingQueue() {
     const buyerId = drawer.user?._id
     if (buyerId) {
       try {
-        const existing = drawer.user.adminNotes || ''
-        const next = existing ? `${existing}\n\n[Queue ${new Date().toLocaleString()}] ${text}` : text
-        await updateUserMutation.mutateAsync({ userId: buyerId, adminNotes: next })
+        // Appends to the user's note list; existing notes are never overwritten.
+        await addNote.mutateAsync({ userId: buyerId, content: text })
         setNotes((prev) => ({
           ...prev,
           [drawer.id]: [...(prev[drawer.id] || []), { text, at: new Date().toISOString(), persisted: true }],
@@ -1440,10 +1451,10 @@ export default function AdminPendingQueue() {
                       <button
                         type="button"
                         className="paq-send-btn"
-                        disabled={sendChatMutation.isPending || updatePropertyMutation.isPending}
+                        disabled={sendChatMutation.isPending || sendDirect.isPending}
                         onClick={sendReply}
                       >
-                        {sendChatMutation.isPending || updatePropertyMutation.isPending
+                        {sendChatMutation.isPending || sendDirect.isPending
                           ? 'Sending…'
                           : <><span>Send Reply</span><Ico size={16}>{ICONS.send}</Ico></>}
                       </button>

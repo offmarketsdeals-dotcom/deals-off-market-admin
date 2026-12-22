@@ -105,6 +105,7 @@ const AdminUsers = () => {
   const [metaTick, setMetaTick] = useState(0)
   const [toast, setToast] = useState('')
   const [modal, setModal] = useState(null)
+  const [planDraft, setPlanDraft] = useState('Premium')
   const [buyBoxFor, setBuyBoxFor] = useState(null)
   const [activeKpi, setActiveKpi] = useState(null)
   const [addUserOpen, setAddUserOpen] = useState(false)
@@ -388,6 +389,12 @@ const AdminUsers = () => {
     applyAccountStatus(selectedUsers, accountStatus, `marked ${status}`)
   }
 
+  const openUpgrade = (target) => {
+    const current = target.user?.subscription || target.users?.[0]?.subscription
+    setPlanDraft(current === 'Free' || current === 'VIP' || current === 'Pro' ? current : 'Premium')
+    setModal({ type: 'upgrade', ...target })
+  }
+
   const handleAction = (actionId, user) => {
     switch (actionId) {
       case 'view':
@@ -414,7 +421,7 @@ const AdminUsers = () => {
         setModal({ type: 'impersonate', user })
         break
       case 'upgrade':
-        setModal({ type: 'upgrade', user })
+        openUpgrade({ user })
         break
       case 'coupon':
         setModal({ type: 'coupon', user, users: [user] })
@@ -736,7 +743,7 @@ const AdminUsers = () => {
           <strong>{selected.size} user{selected.size === 1 ? '' : 's'} selected</strong>
           <div className="um-bulk-actions">
             <button type="button" className="um-btn sm" onClick={() => setModal({ type: 'coupon', users: selectedUsers })}>Give Coupon</button>
-            <button type="button" className="um-btn sm" onClick={() => setModal({ type: 'upgrade', users: selectedUsers })}>Upgrade Subscription</button>
+            <button type="button" className="um-btn sm" onClick={() => openUpgrade({ users: selectedUsers })}>Upgrade Subscription</button>
             <button type="button" className="um-btn sm" onClick={() => {
               const emails = selectedUsers.map((u) => u.email).filter(Boolean)
               if (emails.length) window.open(`mailto:${emails.join(',')}`)
@@ -880,7 +887,9 @@ const AdminUsers = () => {
                 <label>New plan</label>
                 <Select
                   id="um-plan"
-                  defaultValue={modal.user?.subscription || modal.users?.[0]?.subscription || 'Premium'}
+                  aria-label="New plan"
+                  value={planDraft}
+                  onChange={(e) => setPlanDraft(e.target.value)}
                 >
                   <option value="Free">Free</option>
                   <option value="Premium">Premium</option>
@@ -894,7 +903,7 @@ const AdminUsers = () => {
                     className="um-btn primary"
                     disabled={updateSubMutation.isPending}
                     onClick={async () => {
-                      const plan = document.getElementById('um-plan')?.value || 'Free'
+                      const plan = planDraft
                       const targets = modal.users?.length
                         ? modal.users
                         : (modal.user ? [modal.user] : [])

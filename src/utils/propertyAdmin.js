@@ -112,6 +112,11 @@ export const listingTypeLabel = (type) => {
   return map[type] || 'Standard'
 }
 
+// Pause only hides a live listing and Unpause only restores a paused one. Without this, pausing a
+// pending or rejected listing and then unpausing it would approve it.
+export const canPause = (p) => !p?.adminStatus || p.adminStatus === 'ok'
+export const canUnpause = (p) => p?.adminStatus === 'paused'
+
 export const resolveStatus = (property, meta) => {
   const dbAdmin = property?.adminStatus
   if (dbAdmin === 'paused' || dbAdmin === 'pending' || dbAdmin === 'rejected') return dbAdmin

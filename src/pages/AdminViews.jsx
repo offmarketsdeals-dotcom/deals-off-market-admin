@@ -27,6 +27,8 @@ import {
   propertyImage,
   cityState,
   addressLine,
+  canPause,
+  canUnpause,
 } from '../utils/propertyAdmin'
 import { Modal, ActionButton, Avatar, ImageWithPlaceholder, Select, TableScroll } from '../components/ui'
 import './AdminUsers.css'
@@ -441,6 +443,15 @@ const AdminViews = () => {
     }
   }
 
+  const bulkPatch = (eligible, payload, verb, question) => {
+    const list = selectedList.filter(eligible)
+    if (!list.length) { showToast(`None of the selected listings can be ${verb.toLowerCase()}`); return }
+    const skipped = selectedList.length - list.length
+    const note = skipped ? ` ${skipped} other selected listing${skipped === 1 ? ' is' : 's are'} not eligible and will be left as is.` : ''
+    if (!window.confirm(`${question} ${list.length} listing${list.length === 1 ? '' : 's'}?${note}`)) return
+    applyPropertyPatch(list, payload, `${verb} ${list.length} listing${list.length === 1 ? '' : 's'}`)
+  }
+
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
   const scrollTop = () => {
@@ -493,11 +504,9 @@ const AdminViews = () => {
         showToast('Link copied')
         break
       case 'pause':
-        applyPropertyPatch(
-          property,
-          { adminStatus: property.displayStatus === 'paused' ? 'ok' : 'paused' },
-          'Listing status updated'
-        )
+        if (canUnpause(property)) applyPropertyPatch(property, { adminStatus: 'ok' }, 'Listing unpaused')
+        else if (canPause(property)) applyPropertyPatch(property, { adminStatus: 'paused' }, 'Listing paused')
+        else showToast('Only live or paused listings can be changed here. Review it in Properties or the Pending Queue.')
         break
       case 'delete':
         if (!window.confirm(`Delete “${property.title || 'this listing'}”? This cannot be undone.`)) break
@@ -1057,8 +1066,8 @@ const AdminViews = () => {
           <strong>{selected.size} selected</strong>
           <div className="um-bulk-actions">
             <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { featured: true }, `Featured ${selected.size} listing${selected.size === 1 ? '' : 's'}`)}>Feature</button>
-            <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { adminStatus: 'paused' }, `Paused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)}>Pause</button>
-            <button type="button" className="um-btn sm" onClick={() => applyPropertyPatch(selectedList, { adminStatus: 'ok' }, `Unpaused ${selected.size} listing${selected.size === 1 ? '' : 's'}`)}>Unpause</button>
+            <button type="button" className="um-btn sm" onClick={() => bulkPatch(canPause, { adminStatus: 'paused' }, 'Paused', 'Pause')}>Pause</button>
+            <button type="button" className="um-btn sm" onClick={() => bulkPatch(canUnpause, { adminStatus: 'ok' }, 'Unpaused', 'Unpause')}>Unpause</button>
             <button type="button" className="um-btn sm" onClick={() => {
               const links = selectedList.map((p) => publicPropertyUrl(config.weburl, p._id)).join('\n')
               navigator.clipboard?.writeText(links)
